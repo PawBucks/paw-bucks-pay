@@ -1,0 +1,154 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { Search, MapPin, Package, Scissors, Store, Trees, Loader2, Navigation, Phone } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { useDebounce } from "@/hooks/useDebounce";
+import { useUserLocation } from "@/hooks/useUserLocation";
+
+type Results = { services: any[]; products: any[]; providers: any[]; places: any[] };
+const SAMPLES = ["Dog walker", "Primal pet food", "Groomer", "Teeth cleaning", "Dog beach", "Puppy training"];
+
+const miles = (d?: number | null) => (d == null ? null : `${d < 10 ? d.toFixed(1) : Math.round(d)} mi`);
+const usd = (n?: number | null) => (n == null ? null : `$${Number(n).toFixed(2)}`);
+const dirs = (q: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`;
+
+export function PetCareSearch({ bookingPetId, bookingIntent }: { bookingPetId?: string | null; bookingIntent?: string | null }) {
+  const [text, setText] = useState("");
+  const q = useDebounce(text.trim(), 300);
+  const loc = useUserLocation().userLocation;
+  const lat = loc?.latitude ?? null;
+  const lng = loc?.longitude ?? null;
+
+  const { data, isFetching, isError } = useQuery({
+    queryKey: ["pet-care-search", q, lat, lng],
+    enabled: q.length >= 2,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("search_pet_care_network" as any, {
+        p_query: q, p_user_lat: lat, p_user_lng: lng, p_limit: 8,
+      } as any);
+      if (error) throw error;
+      return data as unknown as Results;
+    },
+  });
+
+  const bookingQs = (() => {
+    const p = new URLSearchParams();
+    if (bookingPetId) p.set("petId", bookingPetId);
+    if (bookingIntent) p.set("intent", bookingIntent);
+    const s = p.toString();
+    return s ? `?${s}` : "";
+  })();
+
+  const total = data ? data.services.length + data.products.length + data.providers.length + data.places.length : 0;
+
+  return (
+    <section className="max-w-7xl mx-auto px-4 pt-4">
+      <div className="rounded-2xl border bg-card p-4 shadow-sm">
+        <h2 className="text-lg font-bold mb-1">What does your pet need?</h2>
+        <p className="text-sm text-muted-foreground mb-3">Search services, food, providers and pet-friendly places.</p>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input value={text} onChange={(e) => setText(e.target.value)} maxLength={100}
+            placeholder='Try "Dog walker" or "Primal pet food"' className="pl-9 h-11" aria-label="Search pet care" />
+          {isFetching && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />}
+        </div>
+        {!text && (
+          <div className="flex flex-wrap gap-2 mt-3">
+            {SAMPLES.map((s) => (
+              <button key={s} type="button" onClick={() => setText(s)}
+                className="text-xs rounded-full border px-3 py-1 hover:bg-primary/10 hover:border-primary/40">{s}</button>
+            ))}
+          </div>
+        )}
+
+        {q.length >= 2 && data && (
+          <div className="mt-4 space-y-5">
+            {isError && <p className="text-sm text-destructive">Search isn't available right now. Please try again.</p>}
+            {total === 0 && !isFetching && (
+              <p className="text-sm text-muted-foreground">No matches for “{q}”. Try a broader term like “pet store”, “groomer” or “vet”.</p>
+            )}
+
+            {data.services.length > 0 && (
+              <Group icon={<Scissors className="h-4 w-4" />} title="Services">
+                {data.services.map((s) => (
+                  <Card key={s.id} title={s.name} sub={`${s.business_name}${s.duration_minutes ? ` · ${s.duration_minutes} min` : ""}`}
+                    meta={[usd(s.price), miles(s.dist)]}>
+                    <Button asChild size="sm"><Link to={`/merchant/${s.merchant_id}${bookingQs || "?intent=book"}`}>Book</Link></Button>
+                  </Card>
+                ))}
+              </Group>
+            )}
+
+            {data.products.length > 0 && (
+              <Group icon={<Package className="h-4 w-4" />} title="Food & products">
+                {data.products.map((p) => (
+                  <Card key={p.id} title={p.name} sub={p.business_name ?? "PawBucks Store"} meta={[usd(p.price), p.category, miles(p.dist)]}>
+                    <Button asChild size="sm" variant="outline">
+                      <Link to={p.merchant_id ? `/merchant/${p.merchant_id}` : `/pet-store/${p.id}`}>View</Link>
+                    </Button>
+                  </Card>
+                ))}
+              </Group>
+            )}
+
+            {data.providers.length > 0 && (
+              <Group icon={<Store className="h-4 w-4" />} title="Providers">
+                {data.providers.map((p) => (
+                  <Card key={`${p.source}-${p.id}`} title={p.business_name} sub={p.category} meta={[miles(p.dist), p.address]}>
+                    {p.source === "network" ? (
+                      <Button asChild size="sm" variant="outline"><Link to={`/merchant/${p.id}${bookingQs}`}>View</Link></Button>
+                    ) : p.phone ? (
+                      <Button asChild size="sm" variant="outline"><a href={`tel:${p.phone}`}><Phone className="h-3.5 w-3.5 mr-1" />Call</a></Button>
+                    ) : null}
+                    {p.address && (
+                      <Button asChild size="sm" variant="ghost"><a href={dirs(p.address)} target="_blank" rel="noopener noreferrer"><Navigation className="h-3.5 w-3.5" /></a></Button>
+                    )}
+                  </Card>
+                ))}
+              </Group>
+            )}
+
+            {data.places.length > 0 && (
+              <Group icon={<Trees className="h-4 w-4" />} title="Places">
+                {data.places.map((p) => (
+                  <Card key={p.id} title={p.name} sub={p.area} meta={[p.tag_label, p.leash_rules]}>
+                    <Button asChild size="sm" variant="ghost">
+                      <a href={dirs(`${p.name} ${p.area ?? ""}`)} target="_blank" rel="noopener noreferrer"><MapPin className="h-3.5 w-3.5 mr-1" />Directions</a>
+                    </Button>
+                  </Card>
+                ))}
+              </Group>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Group({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="flex items-center gap-2 text-sm font-semibold mb-2 text-primary">{icon}{title}</div>
+      <div className="grid gap-2 sm:grid-cols-2">{children}</div>
+    </div>
+  );
+}
+
+function Card({ title, sub, meta, children }: { title: string; sub?: string | null; meta: (string | null | undefined)[]; children?: React.ReactNode }) {
+  const m = meta.filter(Boolean).join(" · ");
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border p-3">
+      <div className="min-w-0">
+        <div className="font-medium truncate">{title}</div>
+        {sub && <div className="text-xs text-muted-foreground truncate">{sub}</div>}
+        {m && <div className="text-xs text-muted-foreground truncate mt-0.5">{m}</div>}
+      </div>
+      <div className="flex items-center gap-1 shrink-0">{children}</div>
+    </div>
+  );
+}

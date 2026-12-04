@@ -19053,6 +19053,15 @@ export type Database = {
         Returns: undefined
       }
       revoke_pet_digital_id_token: { Args: { p_pet_id: string }; Returns: Json }
+      search_pet_care_network: {
+        Args: {
+          p_limit?: number
+          p_query: string
+          p_user_lat?: number
+          p_user_lng?: number
+        }
+        Returns: Json
+      }
       send_pawbucks_expiry_reminders: {
         Args: Record<PropertyKey, never>
         Returns: number

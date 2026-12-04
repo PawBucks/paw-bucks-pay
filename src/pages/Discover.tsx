@@ -41,6 +41,7 @@ import { useUserLocation } from "@/hooks/useUserLocation";
 import { calculateDistance } from "@/lib/geo";
 import { DiscoverTabs, DiscoverGuidePanel, type DiscoverTab } from "@/components/discover/DiscoverGuidePanel";
 import { PetProDirectory } from "@/components/pros/PetProDirectory";
+import { PetCareSearch } from "@/components/search/PetCareSearch";
 
 type MerchantWithRating = {
   id: string;
@@ -478,6 +479,7 @@ const Discover = () => {
             </div>
           </div>
         )}
+        <PetCareSearch bookingPetId={bookingPetId} bookingIntent={bookingIntent} />
         <PetProDirectory bookingPetId={bookingPetId} bookingIntent={bookingIntent} />
       </main>
       {user && <BottomNav />}
