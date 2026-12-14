@@ -18925,6 +18925,11 @@ export type Database = {
         }[]
       }
       normalize_email: { Args: { raw_email: string }; Returns: string }
+      pet_search_roots: { Args: { p_query: string }; Returns: string[] }
+      pet_search_score: {
+        Args: { p_doc: string; p_roots: string[] }
+        Returns: number
+      }
       process_checkin: {
         Args: { p_token: string; p_user_id: string }
         Returns: {

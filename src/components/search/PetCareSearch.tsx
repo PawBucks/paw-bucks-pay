@@ -101,7 +101,7 @@ export function PetCareSearch({ bookingPetId, bookingIntent }: { bookingPetId?: 
             {data.providers.length > 0 && (
               <Group icon={<Store className="h-4 w-4" />} title="Providers">
                 {data.providers.map((p) => (
-                  <Card key={`${p.source}-${p.id}`} title={p.business_name} sub={p.category} meta={[miles(p.dist), p.address]}>
+                  <Card key={`${p.source}-${p.id}`} title={p.business_name} sub={p.matched_service ? `Offers: ${p.matched_service}` : p.category} meta={[miles(p.dist), p.address]}>
                     {p.source === "network" ? (
                       <Button asChild size="sm" variant="outline"><Link to={`/merchant/${p.id}${bookingQs}`}>View</Link></Button>
                     ) : p.phone ? (

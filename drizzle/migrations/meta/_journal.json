@@ -267,6 +267,13 @@
       "when": 1797207852636,
       "tag": "0037_brand_campaign_invoice_link_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797208927483,
+      "tag": "0038_pet_care_search_stemming",
+      "breakpoints": true
     }
   ]
 }
