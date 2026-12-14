@@ -17,3 +17,4 @@
 - Internal reward, wallet, fund, referral and stats DB functions are executable by service_role only; client-callable RPCs bind identity to auth.uid(), never a passed user ID — why: prevents crediting or reading other users' value.
 - Paid Merchant Market reports check an active purchase server-side via `_shared/market-entitlement.ts` — why: entitlement cannot rely on the UI.
 - Pet-care search personalization (booking/care-event affinity, pet species weighting) lives inside search_pet_care_network; search history is written only via log_pet_care_search (binds auth.uid()) and suggestions come from get_pet_care_suggestions, which only returns real platform entities — why: one ranking source and no fabricated suggestions.
+- Scheduled edge functions are called through private.invoke_edge_function and check checkInternalSecret; Stripe return URLs use _shared/safe-origin.ts with exact approved hosts and no ports — why: outsiders cannot trigger jobs or redirect payers.
