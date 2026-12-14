@@ -85,7 +85,7 @@ Invoices always count as records worth adding to the pet's medical history, so s
         const attachableTypes = ["application/pdf", "image/png", "image/jpeg", "image/jpg", "image/webp", "image/heic"];
         if (doc.file_url && doc.file_type && attachableTypes.includes(String(doc.file_type).toLowerCase())) {
           try {
-            const fileRes = await fetch(doc.file_url);
+            const fileRes = await fetch(doc.fetch_url || doc.file_url);
             if (fileRes.ok) {
               const buf = new Uint8Array(await fileRes.arrayBuffer());
               if (buf.length > 0 && buf.length < 15_000_000) {

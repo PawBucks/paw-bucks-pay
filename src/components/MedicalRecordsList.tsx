@@ -1,3 +1,4 @@
+import { openFileUrl } from "@/lib/petEmailFiles";
 import { useEffect, useState } from"react";
 import { supabase } from"@/integrations/supabase/client";
 import { Badge } from"@/components/ui/badge";
@@ -230,8 +231,8 @@ export const MedicalRecordsList = ({ petId, refreshTrigger }: MedicalRecordsList
  }
  };
 
- const handleDownload = (fileUrl: string, title: string) => {
- window.open(fileUrl,"_blank");
+ const handleDownload = (fileUrl: string, _title: string) => {
+ void openFileUrl(fileUrl);
  };
 
  const handleEditRecord = (record: MedicalRecord) => {

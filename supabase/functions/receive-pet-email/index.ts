@@ -365,12 +365,8 @@ serve(async (req) => {
           continue;
         }
 
-        // Get signed URL for access
-        const { data: urlData } = await supabase.storage
-          .from("pet-email-attachments")
-          .createSignedUrl(storagePath, 60 * 60 * 24 * 365); // 1 year
-
-        const fileUrl = urlData?.signedUrl || storagePath;
+        // Store a storage reference; the app creates short-lived links on open.
+        const fileUrl = `pet-email-attachments:${storagePath}`;
 
         // Insert document record (uncategorized initially)
         const { data: doc } = await supabase
@@ -412,17 +408,13 @@ serve(async (req) => {
         console.error("Email body upload error:", bodyUploadError);
       }
 
-      const { data: urlData } = await supabase.storage
-        .from("pet-email-attachments")
-        .createSignedUrl(bodyPath, 60 * 60 * 24 * 365);
-
       const { data: doc, error: docError } = await supabase
         .from("pet_inbound_documents")
         .insert({
           pet_id: petEmail.pet_id,
           email_id: inboundEmail.id,
           file_name: `Email: ${emailData.subject || "No Subject"}`,
-          file_url: urlData?.signedUrl || bodyPath,
+          file_url: `pet-email-attachments:${bodyPath}`,
           file_type: "text/plain",
           file_size_bytes: bodyBlob.length,
           category: "uncategorized",
@@ -450,16 +442,20 @@ serve(async (req) => {
             "x-internal-secret": Deno.env.get("INTERNAL_TRIGGER_SECRET") ?? "",
           },
           body: JSON.stringify({
-            documents: documents.map((d) => ({
+            documents: await Promise.all(documents.map(async (d) => ({
               id: d.id,
               file_name: d.file_name,
               file_type: d.file_type,
               file_url: d.file_url,
+              fetch_url: d.file_url?.startsWith("pet-email-attachments:")
+                ? (await supabase.storage.from("pet-email-attachments")
+                    .createSignedUrl(d.file_url.slice("pet-email-attachments:".length), 600)).data?.signedUrl ?? null
+                : null,
               sender_email: senderEmail,
               sender_name: senderName,
               email_subject: emailData.subject,
               email_body_snippet: (emailData.text || "").substring(0, 1000),
-            })),
+            }))),
 
             pet_id: petEmail.pet_id,
           }),

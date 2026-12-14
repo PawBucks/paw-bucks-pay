@@ -1,3 +1,4 @@
+import { openFileUrl } from "@/lib/petEmailFiles";
 import { useState, useEffect, useCallback } from"react";
 import { supabase } from"@/integrations/supabase/client";
 import { Card } from"@/components/ui/card";
@@ -407,9 +408,8 @@ export const PetEmailInbox = ({ petId, petName }: PetEmailInboxProps) => {
  className="flex-shrink-0"
  >
  <a
- href={doc.file_url}
- target="_blank"
- rel="noopener noreferrer"
+ href="#"
+ onClick={(e) => { e.preventDefault(); void openFileUrl(doc.file_url!); }}
  >
  <ExternalLink className="w-4 h-4" />
  </a>
