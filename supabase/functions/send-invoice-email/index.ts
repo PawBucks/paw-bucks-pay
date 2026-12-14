@@ -40,6 +40,8 @@ function isDateDueToday(dateString: string): boolean {
   return dateString === getEasternTodayString();
 }
 
+const escInv = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -241,8 +243,8 @@ serve(async (req) => {
       <!-- Footer / contact -->
       <div style="background:#f7fbfa; padding:22px 24px; text-align:center; border-top:1px solid #e6f5f3;">
         <p style="margin:0; color:#1a1a1a; font-size:13px; font-weight:600;">Questions about this invoice?</p>
-        ${merchant.phone ? `<p style="margin:6px 0 0;"><a href="tel:${merchant.phone}" style="color:#2E9E8F; text-decoration:none; font-weight:600; font-size:14px;">${merchant.phone}</a></p>` : ""}
-        ${merchant.email ? `<p style="margin:4px 0 0;"><a href="mailto:${merchant.email}" style="color:#2E9E8F; text-decoration:none; font-size:13px;">${merchant.email}</a></p>` : ""}
+        ${merchant.phone ? `<p style="margin:6px 0 0;"><a href="tel:${encodeURIComponent(String(merchant.phone).replace(/[^\d+]/g, ""))}" style="color:#2E9E8F; text-decoration:none; font-weight:600; font-size:14px;">${escInv(String(merchant.phone))}</a></p>` : ""}
+        ${merchant.email ? `<p style="margin:4px 0 0;"><a href="mailto:${encodeURIComponent(String(merchant.email))}" style="color:#2E9E8F; text-decoration:none; font-size:13px;">${escInv(String(merchant.email))}</a></p>` : ""}
         <p style="margin:14px 0 0; color:#6b7280; font-size:12px;">${escapeHtml(merchant.business_name)} accepts PawBucks, Cash, Checks,<br>Credit Cards, Venmo and Zelle</p>
         <p style="margin:14px 0 0; color:#9ca3af; font-size:12px;">🐾 Powered by <a href="https://pawbucks.app" style="color:#2E9E8F; text-decoration:none; font-weight:600;">pawbucks.app</a></p>
       </div>

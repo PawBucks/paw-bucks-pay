@@ -1,0 +1,3 @@
+-- lovable-cron-fallback-reviewed: existing 15-minute reminder job, cadence unchanged; only adds the internal secret header
+SELECT cron.schedule('process-booking-reminders', '*/15 * * * *', $$SELECT private.invoke_edge_function('process-booking-reminders', jsonb_build_object('scheduled_at', now()));$$);
+SELECT cron.schedule('merchant-daily-summary', '0 * * * *', $$SELECT private.invoke_edge_function('merchant-daily-summary', jsonb_build_object('scheduled_at', now()));$$);

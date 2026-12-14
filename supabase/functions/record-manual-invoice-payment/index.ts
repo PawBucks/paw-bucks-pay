@@ -118,7 +118,21 @@ Deno.serve(async (req) => {
 
     let matchedUserId: string | null = null;
     
+    // Only link to a registered customer who already has a relationship with
+    // this business (prior booking or transaction). The invoice email is
+    // merchant-editable, so it alone must not attach records to an account.
+    let hasRelationship = false;
     if (petOwnerProfile) {
+      const [{ count: bookingCount }, { count: txCount }] = await Promise.all([
+        supabase.from("service_bookings").select("id", { count: "exact", head: true })
+          .eq("merchant_id", invoice.merchant_id).eq("user_id", petOwnerProfile.id),
+        supabase.from("transactions").select("id", { count: "exact", head: true })
+          .eq("merchant_id", invoice.merchant_id).eq("user_id", petOwnerProfile.id),
+      ]);
+      hasRelationship = (bookingCount ?? 0) > 0 || (txCount ?? 0) > 0;
+    }
+
+    if (petOwnerProfile && hasRelationship) {
       matchedUserId = petOwnerProfile.id;
       console.log(`[record-manual-invoice-payment] Found pet owner: ${petOwnerProfile.id} (${petOwnerProfile.email})`);
     } else {

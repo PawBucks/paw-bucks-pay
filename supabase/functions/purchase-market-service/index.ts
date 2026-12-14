@@ -70,7 +70,7 @@ const sendAdminNotification = async (merchant: MerchantInfo, purchase: ServicePu
     await resend.emails.send({
       from: "PawBucks <noreply@pawbucks.app>",
       to: ["admin@pawbucks.app"],
-      subject: `Merchant Market Purchase Order #${orderNumber}: ${purchase.serviceName}`,
+      subject: `Merchant Market Purchase Order #${orderNumber}: ${escHtml(String(purchase.serviceName))}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 700px; margin: 0 auto; border: 1px solid #e0e0e0;">
           <div style="background: linear-gradient(135deg, #7DD4D4, #5BC0C0); padding: 25px; text-align: center;">
@@ -87,13 +87,13 @@ const sendAdminNotification = async (merchant: MerchantInfo, purchase: ServicePu
             <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 25px;">
               <h3 style="color: #7DD4D4; margin: 0 0 15px 0; font-size: 16px; text-transform: uppercase; letter-spacing: 1px;">Merchant Information</h3>
               <table style="width: 100%; border-collapse: collapse;">
-                <tr><td style="padding: 8px 0; color: #666; width: 140px;"><strong>Business Name:</strong></td><td style="padding: 8px 0; color: #333;">${merchant.business_name}</td></tr>
-                <tr><td style="padding: 8px 0; color: #666;"><strong>Business Type:</strong></td><td style="padding: 8px 0; color: #333;">${merchant.business_type || 'N/A'}</td></tr>
-                <tr><td style="padding: 8px 0; color: #666;"><strong>Owner Name:</strong></td><td style="padding: 8px 0; color: #333;">${merchant.owner_name || 'N/A'}</td></tr>
-                <tr><td style="padding: 8px 0; color: #666;"><strong>Contact Person:</strong></td><td style="padding: 8px 0; color: #333;">${merchant.contact_person || 'N/A'}</td></tr>
-                <tr><td style="padding: 8px 0; color: #666;"><strong>Email Address:</strong></td><td style="padding: 8px 0; color: #333;"><a href="mailto:${merchant.email}" style="color: #7DD4D4;">${merchant.email || 'N/A'}</a></td></tr>
-                <tr><td style="padding: 8px 0; color: #666;"><strong>Phone Number:</strong></td><td style="padding: 8px 0; color: #333;">${merchant.phone || 'N/A'}</td></tr>
-                <tr><td style="padding: 8px 0; color: #666;"><strong>Address:</strong></td><td style="padding: 8px 0; color: #333;">${merchant.address || 'N/A'}</td></tr>
+                <tr><td style="padding: 8px 0; color: #666; width: 140px;"><strong>Business Name:</strong></td><td style="padding: 8px 0; color: #333;">${escHtml(String(merchant.business_name))}</td></tr>
+                <tr><td style="padding: 8px 0; color: #666;"><strong>Business Type:</strong></td><td style="padding: 8px 0; color: #333;">${escHtml(String(merchant.business_type || 'N/A'))}</td></tr>
+                <tr><td style="padding: 8px 0; color: #666;"><strong>Owner Name:</strong></td><td style="padding: 8px 0; color: #333;">${escHtml(String(merchant.owner_name || 'N/A'))}</td></tr>
+                <tr><td style="padding: 8px 0; color: #666;"><strong>Contact Person:</strong></td><td style="padding: 8px 0; color: #333;">${escHtml(String(merchant.contact_person || 'N/A'))}</td></tr>
+                <tr><td style="padding: 8px 0; color: #666;"><strong>Email Address:</strong></td><td style="padding: 8px 0; color: #333;"><a href="mailto:${escHtml(String(merchant.email))}" style="color: #7DD4D4;">${escHtml(String(merchant.email || 'N/A'))}</a></td></tr>
+                <tr><td style="padding: 8px 0; color: #666;"><strong>Phone Number:</strong></td><td style="padding: 8px 0; color: #333;">${escHtml(String(merchant.phone || 'N/A'))}</td></tr>
+                <tr><td style="padding: 8px 0; color: #666;"><strong>Address:</strong></td><td style="padding: 8px 0; color: #333;">${escHtml(String(merchant.address || 'N/A'))}</td></tr>
               </table>
             </div>
             
@@ -106,18 +106,18 @@ const sendAdminNotification = async (merchant: MerchantInfo, purchase: ServicePu
                   <th style="padding: 12px; text-align: right; border-bottom: 2px solid #7DD4D4;">Amount</th>
                 </tr></thead>
                 <tbody><tr>
-                  <td style="padding: 15px 12px; border-bottom: 1px solid #e0e0e0;"><strong>${purchase.serviceName}</strong><br><span style="color: #888; font-size: 12px;">ID: ${purchase.serviceId}</span></td>
-                  <td style="padding: 15px 12px; text-align: center; border-bottom: 1px solid #e0e0e0; color: #666;">${purchase.billingPeriod}</td>
-                  <td style="padding: 15px 12px; text-align: right; border-bottom: 1px solid #e0e0e0;"><strong>${purchase.amount}</strong></td>
+                  <td style="padding: 15px 12px; border-bottom: 1px solid #e0e0e0;"><strong>${escHtml(String(purchase.serviceName))}</strong><br><span style="color: #888; font-size: 12px;">ID: ${escHtml(String(purchase.serviceId))}</span></td>
+                  <td style="padding: 15px 12px; text-align: center; border-bottom: 1px solid #e0e0e0; color: #666;">${escHtml(String(purchase.billingPeriod))}</td>
+                  <td style="padding: 15px 12px; text-align: right; border-bottom: 1px solid #e0e0e0;"><strong>${escHtml(String(purchase.amount))}</strong></td>
                 </tr></tbody>
               </table>
             </div>
             
             <div style="background: #f0fafa; padding: 20px; border-radius: 8px; border-left: 4px solid #7DD4D4;">
               <table style="width: 100%; border-collapse: collapse;">
-                <tr><td style="padding: 8px 0; color: #666;"><strong>Payment Method:</strong></td><td style="padding: 8px 0; text-align: right;">${purchase.paymentMethod}</td></tr>
+                <tr><td style="padding: 8px 0; color: #666;"><strong>Payment Method:</strong></td><td style="padding: 8px 0; text-align: right;">${escHtml(String(purchase.paymentMethod))}</td></tr>
                 <tr><td style="padding: 8px 0; color: #666;"><strong>USD Equivalent:</strong></td><td style="padding: 8px 0; text-align: right;">$${purchase.priceUSD.toFixed(2)}</td></tr>
-                <tr style="font-size: 18px;"><td style="padding: 12px 0 0 0;"><strong>Total:</strong></td><td style="padding: 12px 0 0 0; text-align: right; color: #7DD4D4;"><strong>${purchase.amount}</strong></td></tr>
+                <tr style="font-size: 18px;"><td style="padding: 12px 0 0 0;"><strong>Total:</strong></td><td style="padding: 12px 0 0 0; text-align: right; color: #7DD4D4;"><strong>${escHtml(String(purchase.amount))}</strong></td></tr>
               </table>
             </div>
           </div>

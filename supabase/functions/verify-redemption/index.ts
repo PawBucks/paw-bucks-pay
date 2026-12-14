@@ -219,7 +219,7 @@ serve(async (req) => {
         .maybeSingle();
       ownerPartnerId = offerRow?.partner_id ?? null;
     }
-    if (ownerPartnerId && ownerPartnerId !== partnerCheck.id) {
+    if (!ownerPartnerId || ownerPartnerId !== partnerCheck.id) {
       return new Response(
         JSON.stringify({ valid: false, message: "This redemption code is not for your business" }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 403 }

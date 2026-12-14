@@ -458,7 +458,19 @@ async function getCompetitorBenchmark(supabase: any, merchantId: string, merchan
     },
     ranking: merchantRank,
     totalCompetitors: competitorData.length + 1,
-    topCompetitors: competitorData.sort((a, b) => b.rankingScore - a.rankingScore).slice(0, 5),
+    // Competitors are anonymized: no IDs, names or raw counts leave the server.
+    topCompetitors: competitorData
+      .sort((a, b) => b.rankingScore - a.rankingScore)
+      .slice(0, 5)
+      .map((c, i) => ({
+        id: `competitor-${i + 1}`,
+        name: `Competitor ${i + 1}`,
+        impressions: 0,
+        clicks: 0,
+        ctr: Math.round(c.ctr * 10) / 10,
+        avgPosition: Math.round(c.avgPosition * 10) / 10,
+        rankingScore: c.rankingScore,
+      })),
     performanceScore: Math.round((merchantRankingScore / Math.max(...allScores, 1)) * 100),
   };
 }

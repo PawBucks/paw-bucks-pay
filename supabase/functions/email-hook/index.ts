@@ -299,7 +299,6 @@ serve(async (req: Request): Promise<Response> => {
     const payload: EmailHookPayload = JSON.parse(rawBody);
     
     console.log("Email hook received:", JSON.stringify({
-      email: payload.user?.email,
       action_type: payload.email_data?.email_action_type,
       redirect_to: payload.email_data?.redirect_to,
       site_url: payload.email_data?.site_url,
@@ -338,7 +337,7 @@ serve(async (req: Request): Promise<Response> => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || site_url;
     const confirmationUrl = `${supabaseUrl}/auth/v1/verify?token=${token_hash}&type=${email_action_type}&redirect_to=${encodeURIComponent(safeRedirect)}`;
     
-    console.log("Generated confirmation URL:", confirmationUrl);
+    console.log("Generated confirmation link");
 
     let subject: string;
     let html: string;

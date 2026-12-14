@@ -2,7 +2,7 @@
 // personal names in serialized objects) in every console.* call made by the
 // function, so diagnostics never persist PII to server logs.
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
-const PHONE_RE = /(\+\d[\d\s().-]{7,}\d)|(\(\d{3}\)\s?\d{3}[-.\s]\d{4})|(\b\d{3}[-.]\d{3}[-.]\d{4}\b)/g;
+const PHONE_RE = /(\+\d[\d\s().-]{7,}\d)|(\(\d{3}\)\s?\d{3}[-.\s]\d{4})|(\b\d{3}[-.]\d{3}[-.]\d{4}\b)|(\b1?\d{10}\b)/g;
 const NAME_KEY_RE = /("(?:full_name|fullName|name|first_name|last_name|customer_name|customerName|inviterName|inviteeName|client_name|clientName|phone|phone_number|email|customerEmail|to|cc|bcc)"\s*:\s*)("(?:[^"\\]|\\.)*"|\[[^\]]*\])/g;
 
 export function redactText(s: string): string {

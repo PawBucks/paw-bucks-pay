@@ -76,6 +76,12 @@ serve(async (req: Request) => {
       }
     }
 
+    // Scheduled (all-merchant) runs must come from the platform scheduler.
+    if (!singleMerchantId && !forceRun) {
+      const schedDenied = await checkInternalSecret(req, corsHeaders);
+      if (schedDenied) return schedDenied;
+    }
+
     // Platform rule: this digest must arrive at 9:00 PM Eastern, regardless
     // of DST. The cron fires hourly in UTC; only proceed when ET hour == 21.
     // On-demand calls (with merchant_id, or force/manual flag) bypass the gate.

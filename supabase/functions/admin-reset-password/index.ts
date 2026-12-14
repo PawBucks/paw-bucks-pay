@@ -88,15 +88,15 @@ serve(async (req) => {
     if (resetError) {
       console.error("Error sending reset email:", resetError);
       return new Response(
-        JSON.stringify({ error: "Failed to send reset email" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ success: true, message: "If an admin account exists with this email, a password reset link has been sent." }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     console.log("Password reset email sent successfully");
 
     return new Response(
-      JSON.stringify({ success: true, message: "Password reset email sent successfully" }),
+      JSON.stringify({ success: true, message: "If an admin account exists with this email, a password reset link has been sent." }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error: unknown) {

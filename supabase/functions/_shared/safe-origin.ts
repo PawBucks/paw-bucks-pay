@@ -8,12 +8,14 @@ function isAllowedOrigin(origin: string): boolean {
     const u = new URL(origin);
     const host = u.hostname.toLowerCase();
     if (u.protocol === "https:") {
+      if (u.port !== "") return false;
       if (host === "pawbucks.app" || host === "www.pawbucks.app") return true;
       if (host === "paw-bucks-pay.lovable.app") return true;
-      if (host.endsWith(".lovable.app") && host.includes("42786380-3966-427e-b3d0-08c5bc7581ed")) return true;
-      if (host.endsWith(".lovableproject.com") && host.includes("42786380-3966-427e-b3d0-08c5bc7581ed")) return true;
+      if (host === "id-preview--42786380-3966-427e-b3d0-08c5bc7581ed.lovable.app") return true;
+      if (host === "42786380-3966-427e-b3d0-08c5bc7581ed.lovableproject.com") return true;
+      return false;
     }
-    if (u.protocol === "http:" && (host === "localhost" || host === "127.0.0.1")) return true;
+    if (u.protocol === "http:" && (host === "localhost" || host === "127.0.0.1") && Deno.env.get("ALLOW_LOCALHOST_ORIGIN") === "true") return true;
     if (u.protocol === "capacitor:" || u.protocol === "ionic:") return false;
     return false;
   } catch {

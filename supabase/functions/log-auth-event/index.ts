@@ -196,7 +196,7 @@ Deno.serve(async (req) => {
     }
 
     // Check for rapid requests from same IP
-    await checkForRapidRequests(supabaseAdmin, ip_address);
+    if (isAuthenticated) await checkForRapidRequests(supabaseAdmin, ip_address);
 
     // Send email notification for critical security events
     // Only send if we have a verified authenticated user — otherwise the

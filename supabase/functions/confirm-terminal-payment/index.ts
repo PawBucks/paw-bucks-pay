@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
       .eq("id", sale.id).eq("status", "awaiting_payment");
     if (updateError) throw new HttpError(500, "Payment received, but the sale could not be updated");
     try {
-      const receipts = await sendPosReceipts(admin, sale.id, { email: parsed.data.email || pi.receipt_email || undefined });
+      const receipts = await sendPosReceipts(admin, sale.id, {});
       return json({ status: "completed", receipts });
     } catch (error) {
       console.error("[TERMINAL-RECEIPTS]", error);

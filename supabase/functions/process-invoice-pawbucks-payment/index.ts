@@ -45,7 +45,7 @@ serve(async (req) => {
       pawbucksAmountCents, 
       pawbucksUsed: pawbucksUsedFromClient,
       tipAmountCents,
-      userId,
+      userId: requestedUserId,
       accessToken,
       isGuestCheckout,
     } = await req.json();
@@ -60,6 +60,19 @@ serve(async (req) => {
     }
 
     logStep("Request validated", { invoiceId, totalAmountCents, pawbucksAmountCents });
+    // Bind the paying user to the signed-in caller; never trust a body userId.
+    let userId: string | null = null;
+    if (requestedUserId) {
+      const authHeader = req.headers.get("Authorization") ?? "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      const { data: authData } = token ? await supabase.auth.getUser(token) : { data: { user: null } };
+      if (!authData?.user || authData.user.id !== requestedUserId) {
+        return new Response(JSON.stringify({ error: "Please sign in again to use your PawBucks." }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 401,
+        });
+      }
+      userId = authData.user.id;
+    }
     // Shared-account members spend from the owner wallet; the member stays the payer.
     const walletUserId = (userId ? await resolveWalletUserId(supabase, userId) : null) as string;
 

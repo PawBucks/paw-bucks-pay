@@ -69,6 +69,7 @@ serve(async (req) => {
       .from('refund_attempts')
       .select('*')
       .eq('idempotency_key', idempotencyKey)
+      .eq('merchant_id', merchant.id)
       .maybeSingle();
 
     if (existingAttempt) {
@@ -161,7 +162,7 @@ serve(async (req) => {
       // Race: another request inserted with the same key
       if (attemptError.code === '23505') {
         const { data: winner } = await supabaseAdmin
-          .from('refund_attempts').select('*').eq('idempotency_key', idempotencyKey).maybeSingle();
+          .from('refund_attempts').select('*').eq('idempotency_key', idempotencyKey).eq('merchant_id', merchant.id).maybeSingle();
         if (winner) {
           return jsonResponse({
             success: true,

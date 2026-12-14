@@ -140,8 +140,18 @@ serve(async (req) => {
 
     // Only accept events for real, existing merchants.
     const uniqueMerchantIds = Array.from(new Set(events.map((e: { merchant_id: string }) => e.merchant_id)));
-    const { data: knownMerchants } = await supabase.from('merchants').select('id').in('id', uniqueMerchantIds);
-    if ((knownMerchants?.length ?? 0) !== uniqueMerchantIds.length) {
+    // Only publicly visible businesses can receive events, and owners can't
+    // inflate their own numbers.
+    const { data: knownMerchants } = await supabase.from('merchants')
+      .select('id, user_id, approval_status, is_paused')
+      .in('id', uniqueMerchantIds);
+    const visible = (knownMerchants ?? []).filter((m: any) => m.approval_status === 'approved' && !m.is_paused);
+    if (userId && visible.some((m: any) => m.user_id === userId)) {
+      return new Response(JSON.stringify({ success: true, ignored: true }), {
+        status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    if (visible.length !== uniqueMerchantIds.length) {
       return new Response(
         JSON.stringify({ error: 'Unknown merchant' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

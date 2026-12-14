@@ -211,7 +211,7 @@ serve(async (req) => {
 
   try {
     console.log('[STRIPE-WEBHOOK] Processing webhook request');
-    console.log('[STRIPE-WEBHOOK] Headers:', JSON.stringify(Object.fromEntries(req.headers.entries())));
+    console.log('[STRIPE-WEBHOOK] Request received');
     
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') || '', {
       apiVersion: '2024-12-18.acacia',

@@ -179,7 +179,18 @@ const handler = async (req: Request): Promise<Response> => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      recipientEmail = supplied;
+      // Recipient must be the account email of someone with a consultation booking.
+      const { data: prof } = await adminClient.from("profiles").select("id, email").ilike("email", supplied).maybeSingle();
+      const { count: bookingCount } = prof
+        ? await adminClient.from("consultation_bookings").select("id", { count: "exact", head: true }).eq("user_id", prof.id)
+        : { count: 0 };
+      if (!prof?.email || !bookingCount) {
+        return new Response(JSON.stringify({ error: "No consultation found for this recipient" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      recipientEmail = prof.email;
       requesterEmail = body.requesterEmail;
     }
 

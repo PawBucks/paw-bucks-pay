@@ -76,7 +76,8 @@ export const ItemsSoldReport = ({ merchantId, merchantName }: Props) => {
     const lines = [header.join(",")];
     for (const r of rows) {
       const esc = (v: unknown) => {
-        const s = String(v ?? "");
+        let s = String(v ?? "");
+        if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
         return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
       };
       lines.push(

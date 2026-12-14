@@ -4,9 +4,12 @@
 
 const escapeHtml = (text: string | null | undefined): string => {
   if (!text) return "";
-  const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 };
 
 export interface MerchantQRFlyerOptions {
@@ -33,9 +36,10 @@ export const generateMerchantQRFlyerHTML = (opts: MerchantQRFlyerOptions): strin
   );
   const earnLeft = opts.earnLeft ? escapeHtml(opts.earnLeft) : null;
   const earnRight = opts.earnRight ? escapeHtml(opts.earnRight) : null;
-  const brandFrom = opts.brandFrom ?? "#0a4a52";
-  const brandTo = opts.brandTo ?? "#062228";
-  const qrSrc = opts.qrImageDataUrl;
+  const hex = (v: string | undefined, d: string) => (v && /^#[0-9a-fA-F]{3,8}$/.test(v) ? v : d);
+  const brandFrom = hex(opts.brandFrom, "#0a4a52");
+  const brandTo = hex(opts.brandTo, "#062228");
+  const qrSrc = /^data:image\/(png|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(opts.qrImageDataUrl) ? opts.qrImageDataUrl : "";
 
   const initials = merchantName
     .split(/\s+/)

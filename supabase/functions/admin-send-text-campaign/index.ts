@@ -185,7 +185,7 @@ serve(async (req) => {
           }
         } catch (error: unknown) {
           const errorMessage = error instanceof Error ? error.message : "Send failed";
-          console.error(`Error sending to ${recipient.phone}:`, error);
+          console.error("Error sending campaign SMS to a recipient:", errorMessage);
           
           await supabaseAdmin
             .from("text_message_logs")

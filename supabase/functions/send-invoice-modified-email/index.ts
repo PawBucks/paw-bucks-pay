@@ -37,7 +37,9 @@ serve(async (req) => {
 
     const { invoiceId, changes } = await req.json();
     if (!invoiceId) throw new Error("invoiceId is required");
-    const changesList: string[] = Array.isArray(changes) ? changes.filter(Boolean) : [];
+    const changesList: string[] = Array.isArray(changes)
+      ? changes.filter((c: unknown): c is string => typeof c === "string" && c.trim().length > 0).map((c) => c.replace(/https?:\/\/\S+/gi, "").slice(0, 200)).slice(0, 20)
+      : [];
     if (changesList.length === 0) {
       return new Response(JSON.stringify({ success: true, skipped: "no_changes" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },

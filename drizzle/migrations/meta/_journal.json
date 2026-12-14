@@ -288,6 +288,20 @@
       "when": 1797209289881,
       "tag": "0040_pet_search_history_policy_perf",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797210184637,
+      "tag": "0041_security_hardening_rpcs_accountants",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797210261261,
+      "tag": "0042_cron_internal_secret_reminders_summary",
+      "breakpoints": true
     }
   ]
 }
