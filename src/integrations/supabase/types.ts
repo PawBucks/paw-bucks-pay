@@ -2197,6 +2197,8 @@ export type Database = {
           media_path: string | null
           media_type: string | null
           media_url: string | null
+          merchant_id: string | null
+          merchant_update_id: string | null
           pet_id: string | null
           pet_name: string | null
           post_kind: string
@@ -2223,6 +2225,8 @@ export type Database = {
           media_path?: string | null
           media_type?: string | null
           media_url?: string | null
+          merchant_id?: string | null
+          merchant_update_id?: string | null
           pet_id?: string | null
           pet_name?: string | null
           post_kind?: string
@@ -2248,6 +2252,8 @@ export type Database = {
           media_path?: string | null
           media_type?: string | null
           media_url?: string | null
+          merchant_id?: string | null
+          merchant_update_id?: string | null
           pet_id?: string | null
           pet_name?: string | null
           post_kind?: string
@@ -2259,6 +2265,27 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "community_posts_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_posts_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_posts_merchant_update_id_fkey"
+            columns: ["merchant_update_id"]
+            isOneToOne: true
+            referencedRelation: "merchant_updates"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "community_posts_pet_id_fkey"
             columns: ["pet_id"]

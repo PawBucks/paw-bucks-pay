@@ -10,7 +10,7 @@ export function BusinessUpdates({ merchantId, limit = 3, title = "Latest updates
   const { data = [] } = useQuery({
     queryKey: ["business-updates", merchantId ?? "all", limit],
     queryFn: async () => {
-      let q = supabase.from("merchant_updates").select("id, title, body, link_url, created_at, merchant_id, merchants(business_name)").eq("is_hidden", false).order("created_at", { ascending: false }).limit(limit);
+      let q = supabase.from("merchant_updates").select("id, title, body, link_url, created_at, merchant_id, merchants(business_name), community_posts(id, likes_count, comments_count)").eq("is_hidden", false).order("created_at", { ascending: false }).limit(limit);
       if (merchantId) q = q.eq("merchant_id", merchantId);
       const { data } = await q;
       return (data ?? []) as any[];
@@ -27,6 +27,7 @@ export function BusinessUpdates({ merchantId, limit = 3, title = "Latest updates
           <p className="text-muted-foreground whitespace-pre-line break-words mt-1">{u.body}</p>
           <div className="flex justify-between items-center mt-2 text-xs text-muted-foreground">
             <span>{fmt(u.created_at)}</span>
+            {(() => { const p = Array.isArray(u.community_posts) ? u.community_posts[0] : u.community_posts; return p ? <Link to={`/community#${p.id}`} className="text-primary">{p.likes_count} likes · {p.comments_count} comments</Link> : null; })()}
             {u.link_url && <a href={u.link_url} target="_blank" rel="noopener noreferrer nofollow" className="text-primary inline-flex items-center gap-1">Learn more<ArrowUpRight className="h-3 w-3" /></a>}
           </div>
         </article>

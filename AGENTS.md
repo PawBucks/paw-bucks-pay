@@ -18,3 +18,4 @@
 - Paid Merchant Market reports check an active purchase server-side via `_shared/market-entitlement.ts` — why: entitlement cannot rely on the UI.
 - Pet-care search personalization (booking/care-event affinity, pet species weighting) lives inside search_pet_care_network; search history is written only via log_pet_care_search (binds auth.uid()) and suggestions come from get_pet_care_suggestions, which only returns real platform entities — why: one ranking source and no fabricated suggestions.
 - Scheduled edge functions are called through private.invoke_edge_function and check checkInternalSecret; Stripe return URLs use _shared/safe-origin.ts with exact approved hosts and no ports — why: outsiders cannot trigger jobs or redirect payers.
+- Business updates (merchant_updates) are mirrored into community_posts by the merchant_updates_sync_feed trigger (merchant_update_id/merchant_id); likes/comments use the post — why: one interaction model for web and mobile feeds.
