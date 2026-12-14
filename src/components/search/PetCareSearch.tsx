@@ -65,9 +65,12 @@ export function PetCareSearch({ bookingPetId, bookingIntent }: { bookingPetId?: 
           </div>
         )}
 
+        {q.length >= 2 && isError && (
+          <p className="mt-4 text-sm text-destructive">Search isn't available right now. Please try again.</p>
+        )}
+
         {q.length >= 2 && data && (
           <div className="mt-4 space-y-5">
-            {isError && <p className="text-sm text-destructive">Search isn't available right now. Please try again.</p>}
             {total === 0 && !isFetching && (
               <p className="text-sm text-muted-foreground">No matches for “{q}”. Try a broader term like “pet store”, “groomer” or “vet”.</p>
             )}
