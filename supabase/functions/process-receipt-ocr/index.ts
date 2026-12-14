@@ -39,10 +39,12 @@ serve(async (req) => {
       throw new Error('Missing LOVABLE_API_KEY');
     }
 
-    const { imageBase64, imageUrl } = await req.json();
+    const { imageBase64 } = await req.json();
+    // Only inline image data is accepted; arbitrary remote URLs are never forwarded.
+    const imageUrl: string | null = null;
 
-    if (!imageBase64 && !imageUrl) {
-      throw new Error('Either imageBase64 or imageUrl is required');
+    if (!imageBase64 || typeof imageBase64 !== 'string' || imageBase64.length > 15_000_000 || !/^[A-Za-z0-9+/=\s]+$/.test(imageBase64)) {
+      throw new Error('imageBase64 is required');
     }
 
     // Build the image content for the vision model

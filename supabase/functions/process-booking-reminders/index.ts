@@ -2,6 +2,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 
+const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 const LOGO_URL = "https://yxpnkipcoxksmnsvpvwi.supabase.co/storage/v1/object/public/email-assets/pawbucks-logo-email.png";
 
@@ -103,12 +105,12 @@ serve(async (req: Request) => {
           </div>
           <h1 style="margin:0;font-size:24px;color:#92400e;">Appointment Tomorrow!</h1>
         </div>
-        <p style="color:#374151;line-height:1.6;">Hi ${booking.customer_name || "there"},</p>
+        <p style="color:#374151;line-height:1.6;">Hi ${esc(booking.customer_name || "there")},</p>
         <p style="color:#374151;line-height:1.6;">Just a friendly reminder — your appointment is <strong>tomorrow</strong>.</p>
         <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:20px;margin:24px 0;">
           <table width="100%" cellpadding="0" cellspacing="0">
-            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Service</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${serviceName}</td></tr>
-            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Business</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${merchantName}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Service</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${esc(serviceName)}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Business</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${esc(merchantName)}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Date</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${dateFormatted}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted} PT</td></tr>
           </table>
@@ -180,12 +182,12 @@ serve(async (req: Request) => {
           </div>
           <h1 style="margin:0;font-size:24px;color:#1e40af;">Your Appointment is in 1 Hour</h1>
         </div>
-        <p style="color:#374151;line-height:1.6;">Hi ${booking.customer_name || "there"},</p>
+        <p style="color:#374151;line-height:1.6;">Hi ${esc(booking.customer_name || "there")},</p>
         <p style="color:#374151;line-height:1.6;">Your appointment starts <strong>in about 1 hour</strong>. Time to get ready!</p>
         <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:20px;margin:24px 0;">
           <table width="100%" cellpadding="0" cellspacing="0">
-            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Service</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${serviceName}</td></tr>
-            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Business</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${merchantName}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Service</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${esc(serviceName)}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Business</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${esc(merchantName)}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted} PT</td></tr>
           </table>
         </div>

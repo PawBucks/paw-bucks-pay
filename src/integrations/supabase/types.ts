@@ -18404,6 +18404,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      caller_is_platform_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       cancel_pos_sale: { Args: { _sale_id: string }; Returns: undefined }
       check_pos_sale_payment: { Args: { _sale_id: string }; Returns: string }
       check_welcome_credit_abuse: {

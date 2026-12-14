@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { hasActiveMarketService } from "../_shared/market-entitlement.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -47,6 +48,17 @@ serve(async (req) => {
     if (merchantError || !merchant) {
       return new Response(JSON.stringify({ error: 'Merchant not found or access denied' }), {
         status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const PAID_ACTIONS: Record<string, string[]> = {
+      getKeywordInsights: ["Search Ranking Booster", "Keyword Performance Insights"],
+      getAIRecommendations: ["Search Ranking Booster"],
+    };
+    if (PAID_ACTIONS[action] && !(await hasActiveMarketService(supabase, merchantId, PAID_ACTIONS[action]))) {
+      return new Response(JSON.stringify({ error: 'This report requires an active Search Ranking Booster purchase' }), {
+        status: 402,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }

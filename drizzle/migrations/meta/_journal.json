@@ -253,6 +253,20 @@
       "when": 1796409575544,
       "tag": "0035_pet_care_search",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797207308232,
+      "tag": "0036_security_hardening_rewards_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797207852636,
+      "tag": "0037_brand_campaign_invoice_link_guard",
+      "breakpoints": true
     }
   ]
 }

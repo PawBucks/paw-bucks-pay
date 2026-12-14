@@ -222,19 +222,12 @@ serve(async (req) => {
       );
     }
 
-    // Get ticket owner info
+    // Look up the ticket (result is not revealed until the caller is authorized)
     const { data: ticket } = await supabaseAdmin
       .from("support_tickets")
       .select("user_id, submitter_type")
       .eq("id", ticketId)
-      .single();
-
-    if (!ticket) {
-      return new Response(
-        JSON.stringify({ error: "Ticket not found" }),
-        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+      .maybeSingle();
 
     // AuthZ: allow internal cross-function calls via the shared secret, or a
     // JWT-bearing caller that is either the ticket owner or an admin/superadmin.
@@ -258,7 +251,7 @@ serve(async (req) => {
           status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      const isOwner = callerId === ticket.user_id;
+      const isOwner = !!ticket && callerId === ticket.user_id;
       let isAdmin = false;
       if (!isOwner) {
         const { data: roles } = await supabaseAdmin
@@ -272,6 +265,13 @@ serve(async (req) => {
           status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+    }
+
+    if (!ticket) {
+      return new Response(
+        JSON.stringify({ error: "Ticket not found" }),
+        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     // Get ticket owner profile & email

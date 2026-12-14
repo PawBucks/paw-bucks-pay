@@ -50,6 +50,23 @@ serve(async (req) => {
     if (!accountId) {
       throw new Error('accountId is required');
     }
+    // The connected account must belong to a business the caller owns
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+    const { data: ownedMerchant } = await supabaseAdmin
+      .from('merchants')
+      .select('id')
+      .eq('stripe_account_id', accountId)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (!ownedMerchant) {
+      return new Response(JSON.stringify({ error: 'You can only add products to your own store' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
     if (!name) {
       throw new Error('Product name is required');
     }

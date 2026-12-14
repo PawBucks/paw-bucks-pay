@@ -19,7 +19,8 @@ Deno.serve(async (req) => {
 
     if (sale.status === "completed") {
       try {
-        const receipts = await sendPosReceipts(admin, sale.id, { email: parsed.data.email });
+        // Already-completed sales only resend to the customer saved on the sale.
+        const receipts = await sendPosReceipts(admin, sale.id, {});
         return json({ status: "completed", receipts });
       } catch (error) {
         console.error("[TERMINAL-RECEIPTS]", error);

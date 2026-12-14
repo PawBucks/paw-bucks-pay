@@ -237,7 +237,9 @@ serve(async (req: Request) => {
           .from("pet_profiles")
           .select("name")
           .eq("id", booking.pet_id)
+          .eq("user_id", booking.user_id)
           .maybeSingle();
+        // Only use the name when the pet belongs to the booking's customer.
         petName = pet?.name || null;
       }
 

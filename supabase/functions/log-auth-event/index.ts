@@ -1,3 +1,4 @@
+import "../_shared/redact-console.ts";
 import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 
@@ -166,7 +167,7 @@ Deno.serve(async (req) => {
       // Keep payload.email only for brute-force detection (not stored)
     }
 
-    console.log(`[Auth Event] ${payload.event_type} for ${payload.email || payload.user_id || "unknown"} - Success: ${payload.success}`);
+    console.log(`[Auth Event] ${payload.event_type} for ${isAuthenticated ? "verified user" : "anonymous caller"} - Success: ${payload.success}`);
 
     // Insert the auth event
     const { error: insertError } = await supabaseAdmin
@@ -189,7 +190,9 @@ Deno.serve(async (req) => {
 
     // Check for suspicious patterns if this was a failed login
     if (!payload.success && payload.event_type === "login") {
-      await checkForSuspiciousActivity(supabaseAdmin, ip_address, payload.email);
+      // Only verified identities may drive per-email history lookups; anonymous
+      // callers are tracked by IP only.
+      await checkForSuspiciousActivity(supabaseAdmin, ip_address, isAuthenticated ? payload.email : undefined);
     }
 
     // Check for rapid requests from same IP

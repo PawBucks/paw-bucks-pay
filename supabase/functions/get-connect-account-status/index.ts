@@ -105,7 +105,24 @@ serve(async (req) => {
       );
     }
 
-    console.log('Fetching account status for:', accountId);
+    // Ownership / visibility is checked BEFORE calling Stripe: owners and admins
+    // may look up their account; anyone else only an approved, public business.
+    const ownerCheckClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+    const [{ data: ownedMerchant }, { data: adminRole }, { data: publicMerchant }] = await Promise.all([
+      ownerCheckClient.from('merchants').select('id').eq('stripe_account_id', accountId).eq('user_id', user.id).maybeSingle(),
+      ownerCheckClient.from('user_roles').select('role').eq('user_id', user.id).in('role', ['admin', 'superadmin']).limit(1).maybeSingle(),
+      ownerCheckClient.from('merchants').select('id').eq('stripe_account_id', accountId).eq('approval_status', 'approved').eq('is_paused', false).maybeSingle(),
+    ]);
+    if (!ownedMerchant && !adminRole && !publicMerchant) {
+      return new Response(
+        JSON.stringify({ error: 'Account not found' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 404 }
+      );
+    }
+
 
     // STEP 5: Retrieve the full account object from Stripe
     // This contains all onboarding status information
@@ -157,14 +174,6 @@ serve(async (req) => {
     console.log('Account status retrieved successfully');
 
     // Only the owning merchant (or an admin) may see full Stripe account details.
-    const ownerCheckClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    );
-    const [{ data: ownedMerchant }, { data: adminRole }] = await Promise.all([
-      ownerCheckClient.from('merchants').select('id').eq('stripe_account_id', account.id).eq('user_id', user.id).maybeSingle(),
-      ownerCheckClient.from('user_roles').select('role').eq('user_id', user.id).in('role', ['admin', 'superadmin']).limit(1).maybeSingle(),
-    ]);
     if (!ownedMerchant && !adminRole) {
       return new Response(
         JSON.stringify({

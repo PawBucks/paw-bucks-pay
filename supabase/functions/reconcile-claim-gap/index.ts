@@ -279,7 +279,33 @@ serve(async (req) => {
       }
 
       case "mark_funded": {
-        // Mark slice as funded after successful card payment
+        // Only the pet owner can confirm their own card payment, and only when a
+        // completed payment to the treating business covering the gap exists.
+        if (!ownerId || ownerId !== user.id) {
+          return new Response(JSON.stringify({ error: "Forbidden" }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 403,
+          });
+        }
+        if (slice.recovery_status === "funded") {
+          result = { success: true, action: "funded", already: true };
+          break;
+        }
+        const { data: paidTx } = await supabaseClient
+          .from("transactions")
+          .select("id")
+          .eq("user_id", ownerId)
+          .eq("merchant_id", merchantId ?? "")
+          .eq("status", "completed")
+          .gte("amount", Number(slice.gap_amount) || 0)
+          .gte("created_at", slice.created_at)
+          .limit(1)
+          .maybeSingle();
+        if (!paidTx) {
+          return new Response(JSON.stringify({ error: "No completed payment found for this balance" }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 409,
+          });
+        }
+        // Mark slice as funded after verified card payment
         await supabaseClient
           .from("invoice_slices")
           .update({

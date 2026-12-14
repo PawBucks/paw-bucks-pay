@@ -295,7 +295,9 @@ function Th({
   );
 }
 
-function escapeCsv(value: string): string {
-  if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
+function escapeCsv(raw: string): string {
+  // Neutralize spreadsheet formulas (=, +, -, @, tab, CR) before quoting.
+  const value = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\n\r']/.test(value)) return `"${value.replace(/"/g, '""')}"`;
   return value;
 }

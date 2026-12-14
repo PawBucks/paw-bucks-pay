@@ -13,3 +13,6 @@
 - Public Pet Pro listings use administrator-reviewed imports with source and reuse confirmation; linked claims resolve to existing merchant/vet accounts and disappear from external listings — why: source rights, business identity and disabled-account visibility must remain intact.
 - Pet Pro research uses bounded admin-only Firecrawl searches with cached candidates; the directory reuses Mapbox and exports only reviewed reusable records — why: prevent unbounded costs and mixing incompatible geographic providers.
 - Pet-care search goes through the search_pet_care_network RPC, which returns only publicly visible rows (approved, unpaused businesses; reviewed public listings) — why: one federated, safe search source for anon and signed-in users.
+- Edge functions that handle personal data import `_shared/redact-console.ts` so console output masks emails, phones and names — why: logs must never persist PII.
+- Internal reward, wallet, fund, referral and stats DB functions are executable by service_role only; client-callable RPCs bind identity to auth.uid(), never a passed user ID — why: prevents crediting or reading other users' value.
+- Paid Merchant Market reports check an active purchase server-side via `_shared/market-entitlement.ts` — why: entitlement cannot rely on the UI.

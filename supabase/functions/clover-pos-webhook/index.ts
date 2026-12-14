@@ -439,8 +439,19 @@ serve(async (req) => {
 
     const currentBalance = walletData?.balance ?? 0;
 
-    // If Clover sent a pawbucks_amount, verify the customer can cover it
-    const requestedPawbucks = pawbucks_amount || 0;
+    // POS-initiated PawBucks redemption is not allowed: a merchant API key
+    // cannot spend a customer's PawBucks without the customer's approval.
+    // Customers redeem PawBucks inside the PawBucks app checkout instead.
+    if ((pawbucks_amount || 0) > 0) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "PawBucks redemption must be approved by the customer in the PawBucks app",
+        }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const requestedPawbucks = 0;
 
     if (requestedPawbucks > 0 && requestedPawbucks > currentBalance) {
       // Record transaction as failed — insufficient balance
@@ -458,7 +469,7 @@ serve(async (req) => {
           pos_timestamp: timestamp ? new Date(timestamp).toISOString() : null,
           status: "failed",
           matched_user_id: matchedUser.id,
-          error_message: `Insufficient PawBucks: requested ${requestedPawbucks}, available ${currentBalance}`,
+          error_message: "Insufficient PawBucks",
         })
         .select("id")
         .single();
@@ -468,8 +479,6 @@ serve(async (req) => {
           success: false,
           transaction_id: posTx?.id || null,
           error: "Insufficient PawBucks balance",
-          available_balance: currentBalance,
-          requested: requestedPawbucks,
         }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
@@ -751,7 +760,6 @@ serve(async (req) => {
         },
         rewards: {
           pawbucks_earned: pawbucksEarned,
-          remaining_balance: currentBalance - requestedPawbucks + pawbucksEarned,
         },
         message: `Transaction finalized. ${networkFee.toFixed(2)} USD fee collected. ${pawbucksEarned} PawBucks earned.`,
       }),

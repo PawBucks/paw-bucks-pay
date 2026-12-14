@@ -150,6 +150,27 @@ serve(async (req: Request) => {
       );
     }
 
+    // The caller must have just submitted a receipt for this business; details
+    // in the email come from that stored submission, not from the request.
+    const { data: submission } = await supabase
+      .from("receipt_submissions")
+      .select("id, merchant_name, purchase_amount, receipt_date")
+      .eq("user_id", userData.user.id)
+      .eq("merchant_id", body.merchantId)
+      .gte("created_at", new Date(Date.now() - 60 * 60 * 1000).toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!submission) {
+      return new Response(
+        JSON.stringify({ error: "No recent receipt for this business" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    body.merchantName = submission.merchant_name;
+    body.purchaseAmount = Number(submission.purchase_amount) as typeof body.purchaseAmount;
+    body.receiptDate = submission.receipt_date;
+
     // Get the merchant's account user and direct business email
     const { data: merchant } = await supabase
       .from("merchants")

@@ -1,3 +1,4 @@
+import "../_shared/redact-console.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
@@ -541,12 +542,8 @@ serve(async (req) => {
         requirements: account.requirements?.currently_due 
       });
       
-      // Update merchant status in our database
-      await supabaseAdmin
-        .from("merchants")
-        .update({ onboarding_complete: false, stripe_account_status: "restricted" })
-        .eq("id", merchantId);
-      
+      // Merchant status is synced only by the verified Stripe webhook, never by
+      // a customer's request.
       throw new Error("Merchant's payment account is not active. They may need to complete verification.");
     }
     logStep("Connected account verified", { 

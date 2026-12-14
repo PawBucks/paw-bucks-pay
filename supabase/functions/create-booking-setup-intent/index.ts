@@ -42,9 +42,23 @@ serve(async (req) => {
 
     const { data: merchant } = await adminClient
       .from("merchants")
-      .select("stripe_account_id")
+      .select("stripe_account_id, approval_status, is_paused")
       .eq("id", merchantId)
-      .single();
+      .maybeSingle();
+
+    // Only allow setup intents for a bookable, active service at a public business
+    const { data: svc } = await adminClient
+      .from("merchant_services")
+      .select("id")
+      .eq("id", serviceId)
+      .eq("merchant_id", merchantId)
+      .eq("is_active", true)
+      .maybeSingle();
+    if (!svc || !merchant || merchant.approval_status !== "approved" || merchant.is_paused) {
+      return new Response(JSON.stringify({ error: "Service not available" }), {
+        status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     if (!merchant?.stripe_account_id) {
       return new Response(JSON.stringify({ error: "Merchant has not set up payment processing" }), {

@@ -1,3 +1,4 @@
+import "../_shared/redact-console.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
 import { Resend } from "https://esm.sh/resend@2.0.0";
@@ -77,9 +78,11 @@ serve(async (req: Request) => {
     }
 
     const accountantEmail = invitation.accountant_email;
-    const accountantName = invitation.accountant_name;
+    const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    const accountantName = invitation.accountant_name ? esc(invitation.accountant_name) : invitation.accountant_name;
     const accessToken = invitation.access_token;
-    const businessName = merchant.business_name;
+    const businessName = esc(merchant.business_name);
+    const businessNamePlain = String(merchant.business_name ?? "").replace(/[\r\n<>]/g, " ").slice(0, 120);
 
     logStep("Sending accountant invitation", { invitationId, accountantEmail, businessName });
 
@@ -175,7 +178,7 @@ serve(async (req: Request) => {
     const { error: emailError } = await resend.emails.send({
       from: "PawBucks <noreply@pawbucks.app>",
       to: [accountantEmail],
-      subject: `${businessName} has invited you to view their Tax Vault`,
+      subject: `${businessNamePlain} has invited you to view their Tax Vault`,
       html: emailHtml,
     });
 

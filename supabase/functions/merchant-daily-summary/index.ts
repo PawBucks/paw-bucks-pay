@@ -145,7 +145,21 @@ serve(async (req: Request) => {
     let emailsSent = 0;
     let errors: string[] = [];
 
+    // Scheduled (unauthenticated) runs are idempotent: a merchant whose digest
+    // already went out today is skipped, so extra triggers send nothing.
+    const isScheduledRun = !singleMerchantId && !forceRun;
+    let alreadySent = new Set<string>();
+    if (isScheduledRun) {
+      const { data: sentRows } = await supabase
+        .from("merchant_daily_summaries")
+        .select("merchant_id")
+        .eq("summary_date", todayEST)
+        .eq("email_sent", true);
+      alreadySent = new Set((sentRows || []).map((r: { merchant_id: string }) => r.merchant_id));
+    }
+
     for (const merchant of merchants) {
+      if (alreadySent.has(merchant.id)) continue;
       try {
         // Get today's completed transactions for this merchant
         const startOfDay = `${todayEST}T00:00:00${offsetStr}`;

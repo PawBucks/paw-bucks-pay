@@ -128,7 +128,9 @@ Deno.serve(async (req) => {
     }
 
     const ba = campaign.brand_accounts as any;
-    const recipientEmail = ba.billing_contact_email || ba.contact_email || user.email;
+    // Invoice emails carry a payment link, so they only go to the signed-in
+    // owner's verified account email, never to an editable contact field.
+    const recipientEmail = user.email;
     const recipientName = ba.billing_contact_name || ba.contact_name || ba.brand_name;
     if (!recipientEmail) {
       throw new Error("No billing email found for this brand account");
@@ -151,13 +153,20 @@ Deno.serve(async (req) => {
       | null = null;
     let alreadyExists = false;
 
+    if (campaign.funded_at || !["draft", "pending_payment"].includes(String(campaign.status))) {
+      return jsonResponse({ error: "This campaign is not awaiting payment" }, 409);
+    }
+
     if (campaign.admin_invoice_id) {
       alreadyExists = true;
       const { data: existingInvoice, error: existingInvoiceError } = await admin
         .from("admin_invoices")
         .select("id, invoice_number, access_token, recipient_email, recipient_name, due_date, total, status")
         .eq("id", campaign.admin_invoice_id)
-        .single();
+        .eq("recipient_id", ba.id)
+        .eq("recipient_type", "brand")
+        .eq("invoice_type", "brand_campaign")
+        .maybeSingle();
 
       if (existingInvoiceError || !existingInvoice) {
         throw existingInvoiceError || new Error("Existing invoice not found");
@@ -224,7 +233,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const emailTarget = invoice.recipient_email || recipientEmail;
+    const emailTarget = recipientEmail;
     await sendBrandInvoiceEmail({
       invoiceId: invoice.id,
       invoiceNumber: invoice.invoice_number,
@@ -256,6 +265,6 @@ Deno.serve(async (req) => {
     });
   } catch (e) {
     console.error("request-brand-campaign-invoice error:", e);
-    return jsonResponse({ error: (e as Error).message }, 500);
+    return jsonResponse({ error: "Could not issue the invoice" }, 500);
   }
 });

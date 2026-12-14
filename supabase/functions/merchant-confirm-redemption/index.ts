@@ -37,7 +37,7 @@ serve(async (req) => {
     }
 
     const body = await req.json();
-    const { redemption_code, offer_id } = body;
+    const { redemption_code } = body;
 
     if (!redemption_code) {
       throw new Error("Redemption code required");
@@ -122,7 +122,7 @@ serve(async (req) => {
       throw new Error("Redemption code not found");
     }
 
-    if (activity.partner_id && activity.partner_id !== merchant.id) {
+    if (!activity.partner_id || activity.partner_id !== merchant.id) {
       throw new Error("This redemption does not belong to your offers");
     }
 
@@ -142,7 +142,17 @@ serve(async (req) => {
     }
 
     // Best-effort: increment redemption_count on the offer.
-    const targetOfferId = activity.offer_id ?? offer_id ?? null;
+    // Only the activity's own offer, and only if it belongs to this merchant.
+    let targetOfferId: string | null = null;
+    if (activity.offer_id) {
+      const { data: ownOffer } = await supabaseClient
+        .from("partner_offers")
+        .select("id")
+        .eq("id", activity.offer_id)
+        .eq("partner_id", merchant.id)
+        .maybeSingle();
+      targetOfferId = ownOffer?.id ?? null;
+    }
     if (targetOfferId) {
       // Keep the pet owner's unlocked card in sync so it moves to "Redeemed".
       await supabaseClient

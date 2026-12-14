@@ -1,3 +1,4 @@
+import "../_shared/redact-console.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { resolveWalletUserId } from "../_shared/wallet-owner.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";

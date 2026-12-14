@@ -54,10 +54,17 @@ function shell(opts: {
 </body></html>`;
 }
 
+function escapeHtml(v: string) {
+  return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function plain(v: string) {
+  return String(v).replace(/[\r\n<>]/g, " ").slice(0, 200);
+}
+
 function quoteBlock(label: string, body: string) {
   return `<div style="margin:0 0 20px;padding:12px 16px;border-left:3px solid #7DD4D4;background:#f9fafb;border-radius:4px;">
     <p style="margin:0 0 4px;color:#6b7280;font-size:12px;text-transform:uppercase;letter-spacing:.04em;">${label}</p>
-    <p style="margin:0;color:#374151;font-size:14px;font-style:italic;line-height:1.5;">"${body.replace(/</g, "&lt;")}"</p>
+    <p style="margin:0;color:#374151;font-size:14px;font-style:italic;line-height:1.5;">"${escapeHtml(body)}"</p>
   </div>`;
 }
 
@@ -96,7 +103,7 @@ serve(async (req: Request) => {
       .from("brand_campaign_join_requests")
       .select(`
         id, status, message, response_message, requested_at, responded_at,
-        merchants:merchant_id ( id, business_name, owner_id, contact_email, logo_url ),
+        merchants:merchant_id ( id, business_name, user_id, contact_email, logo_url ),
         brand_campaigns:campaign_id (
           id, name, campaign_color,
           brand_accounts:brand_id ( id, brand_name, contact_email, contact_name, user_id )
@@ -116,25 +123,38 @@ serve(async (req: Request) => {
     const campaign = (joinReq as any).brand_campaigns;
     const brand = campaign?.brand_accounts;
 
+    // Bind the request to the caller: merchants announce their own requests,
+    // brand owners announce their own decisions, and the status must match.
+    const callerId = userData.user.id;
+    const allowed = body.event === "submitted"
+      ? merchant?.user_id === callerId && joinReq.status === "pending"
+      : brand?.user_id === callerId && joinReq.status === body.event;
+    if (!allowed) {
+      return new Response(JSON.stringify({ error: "Join request not found" }), {
+        status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     let merchantEmail: string | null = merchant?.contact_email || null;
-    if (!merchantEmail && merchant?.owner_id) {
+    if (!merchantEmail && merchant?.user_id) {
       const { data: p } = await supabase
-        .from("profiles").select("email").eq("user_id", merchant.owner_id).maybeSingle();
+        .from("profiles").select("email").eq("id", merchant.user_id).maybeSingle();
       merchantEmail = p?.email || null;
     }
     let brandEmail: string | null = brand?.contact_email || null;
     if (!brandEmail && brand?.user_id) {
       const { data: p } = await supabase
-        .from("profiles").select("email").eq("user_id", brand.user_id).maybeSingle();
+        .from("profiles").select("email").eq("id", brand.user_id).maybeSingle();
       brandEmail = p?.email || null;
     }
 
     const headerColor = campaign?.campaign_color || "#7DD4D4";
-    const merchantName = merchant?.business_name || "the merchant";
-    const brandName = brand?.brand_name || "the brand";
-    const campaignName = campaign?.name || "the campaign";
+    const merchantName = escapeHtml(merchant?.business_name || "the merchant");
+    const brandName = escapeHtml(brand?.brand_name || "the brand");
+    const campaignName = escapeHtml(campaign?.name || "the campaign");
+    const headerSafe = /^#[0-9a-fA-F]{3,8}$/.test(headerColor) ? headerColor : "#7DD4D4";
 
-    const sent: { to: string; subject: string }[] = [];
+    const sent: { subject: string }[] = [];
 
     if (body.event === "submitted") {
       if (!brandEmail) {
@@ -142,9 +162,9 @@ serve(async (req: Request) => {
           status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      const subject = `New campaign join request — ${merchantName} → ${campaignName}`;
+      const subject = plain(`New campaign join request — ${merchant?.business_name || "the merchant"} → ${campaign?.name || "the campaign"}`);
       const html = shell({
-        headerColor,
+        headerColor: headerSafe,
         headerLabel: "Brand Campaigns",
         title: `New join request 🐾`,
         intro: `<strong>${merchantName}</strong> has requested to join your campaign <strong>${campaignName}</strong>. Review the request and approve or decline from your Brand dashboard.`,
@@ -158,11 +178,11 @@ serve(async (req: Request) => {
       });
       if (sendErr) {
         console.error("Resend error (submitted)", sendErr);
-        return new Response(JSON.stringify({ error: "Failed to send email", details: sendErr }), {
+        return new Response(JSON.stringify({ error: "Failed to send email" }), {
           status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      sent.push({ to: brandEmail, subject });
+      sent.push({ subject });
     }
 
     if (body.event === "approved" || body.event === "declined") {
@@ -173,10 +193,10 @@ serve(async (req: Request) => {
       }
       const approved = body.event === "approved";
       const subject = approved
-        ? `🎉 You're in! ${brandName} approved your join request for ${campaignName}`
-        : `Update on your ${campaignName} join request`;
+        ? plain(`You're in! ${brand?.brand_name || "the brand"} approved your join request for ${campaign?.name || "the campaign"}`)
+        : plain(`Update on your ${campaign?.name || "the campaign"} join request`);
       const html = shell({
-        headerColor: approved ? "#10b981" : headerColor,
+        headerColor: approved ? "#10b981" : headerSafe,
         headerLabel: "Brand Campaigns",
         title: approved ? `Welcome to ${campaignName}!` : `Your join request was declined`,
         intro: approved
@@ -192,11 +212,11 @@ serve(async (req: Request) => {
       });
       if (sendErr) {
         console.error("Resend error (response)", sendErr);
-        return new Response(JSON.stringify({ error: "Failed to send email", details: sendErr }), {
+        return new Response(JSON.stringify({ error: "Failed to send email" }), {
           status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      sent.push({ to: merchantEmail, subject });
+      sent.push({ subject });
     }
 
     return new Response(JSON.stringify({ success: true, sent }), {
@@ -204,7 +224,7 @@ serve(async (req: Request) => {
     });
   } catch (err) {
     console.error("notify-brand-campaign-join-request error", err);
-    return new Response(JSON.stringify({ error: (err as Error).message }), {
+    return new Response(JSON.stringify({ error: "Internal server error" }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

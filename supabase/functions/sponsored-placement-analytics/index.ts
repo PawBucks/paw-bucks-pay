@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { hasActiveMarketService } from "../_shared/market-entitlement.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -48,6 +49,14 @@ serve(async (req) => {
     if (merchantError || !merchant) {
       return new Response(JSON.stringify({ error: "Merchant not found or access denied" }), {
         status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (["getAnalytics", "getCompetitorBenchmark", "getAIRecommendations"].includes(action)
+        && !(await hasActiveMarketService(supabase, merchantId, ["Sponsored Merchant Placement", "Premium Ad Placement"]))) {
+      return new Response(JSON.stringify({ error: "This report requires an active Sponsored Placement purchase" }), {
+        status: 402,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

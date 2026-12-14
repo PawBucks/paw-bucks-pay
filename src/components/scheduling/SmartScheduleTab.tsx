@@ -15,6 +15,22 @@ import mapboxgl from"mapbox-gl";
 import { Formatters } from "@/utils/formatters";
 import"mapbox-gl/dist/mapbox-gl.css";
 
+// Builds map popup content with text nodes only, so stored names and
+// addresses can never be interpreted as markup.
+function buildPopupContent(title: string, lines: string[]): HTMLElement {
+ const root = document.createElement("div");
+ const b = document.createElement("b");
+ b.textContent = title;
+ root.appendChild(b);
+ lines.filter(Boolean).forEach((line) => {
+ root.appendChild(document.createElement("br"));
+ const span = document.createElement("span");
+ span.textContent = line;
+ root.appendChild(span);
+ });
+ return root;
+}
+
 interface RouteStop {
  id: string;
  stop_order: number;
@@ -157,7 +173,7 @@ export function SmartScheduleTab({ merchantId }: Props) {
  if (routePlan?.start_latitude && routePlan?.start_longitude) {
  new mapboxgl.Marker({ color:"#22c55e" })
  .setLngLat([routePlan.start_longitude, routePlan.start_latitude])
-                .setPopup(new mapboxgl.Popup().setHTML("<b>Start</b><br/>" + (routePlan.start_address ||"Home base")))
+                .setPopup(new mapboxgl.Popup().setDOMContent(buildPopupContent("Start", [routePlan.start_address ||"Home base"])))
  .addTo(map);
  bounds.extend([routePlan.start_longitude, routePlan.start_latitude]);
  }
@@ -171,8 +187,8 @@ export function SmartScheduleTab({ merchantId }: Props) {
  new mapboxgl.Marker(el)
  .setLngLat([stop.longitude, stop.latitude])
  .setPopup(
- new mapboxgl.Popup().setHTML(
- `<b>${stop.customer_name ||"Client"}</b><br/>${stop.service_name ||""}<br/><small>${stop.address}</small>`
+ new mapboxgl.Popup().setDOMContent(
+ buildPopupContent(stop.customer_name ||"Client", [stop.service_name ||"", stop.address ||""])
  )
  )
  .addTo(map);

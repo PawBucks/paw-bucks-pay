@@ -1,3 +1,4 @@
+import "../_shared/redact-console.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
@@ -48,12 +49,15 @@ serve(async (req) => {
     // Get wellness plan details
     const { data: plan, error: planError } = await supabaseClient
       .from("vet_wellness_plans")
-      .select("*, partner_vets(user_id, name, merchant_id)")
+      .select("*, partner_vets(user_id, name, merchant_id, approval_status, is_paused)")
       .eq("id", planId)
       .single();
 
     if (planError || !plan) throw new Error("Wellness plan not found");
     if (!plan.is_active) throw new Error("This wellness plan is no longer available");
+    if (plan.partner_vets?.approval_status !== "approved" || plan.partner_vets?.is_paused) {
+      throw new Error("This wellness plan is no longer available");
+    }
     logStep("Plan retrieved", { planName: plan.name, monthlyPrice: plan.monthly_price });
 
     // Verify pet ownership
@@ -146,7 +150,9 @@ serve(async (req) => {
       await supabaseClient
         .from("vet_wellness_plans")
         .update({ stripe_product_id: product.id, stripe_price_id: price.id })
-        .eq("id", planId);
+        .eq("id", planId)
+        .eq("vet_id", plan.vet_id)
+        .is("stripe_price_id", null); // only fill a missing price, never overwrite
 
       logStep("Stripe product/price created", { productId: product.id, priceId });
     }
