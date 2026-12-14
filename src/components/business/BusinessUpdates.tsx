@@ -10,7 +10,7 @@ export function BusinessUpdates({ merchantId, limit = 3, title = "Latest updates
   const { data = [] } = useQuery({
     queryKey: ["business-updates", merchantId ?? "all", limit],
     queryFn: async () => {
-      let q = supabase.from("merchant_updates").select("id, title, body, link_url, created_at, merchant_id, merchants(business_name), community_posts(id, likes_count, comments_count)").eq("is_hidden", false).order("created_at", { ascending: false }).limit(limit);
+      let q = supabase.from("merchant_updates").select("id, title, body, link_url, created_at, merchant_id, merchants:merchants_public(business_name), community_posts(id, likes_count, comments_count)").eq("is_hidden", false).order("created_at", { ascending: false }).limit(limit);
       if (merchantId) q = q.eq("merchant_id", merchantId);
       const { data } = await q;
       return (data ?? []) as any[];

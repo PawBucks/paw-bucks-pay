@@ -30,3 +30,4 @@
 - [x] Build admin public-web research, reviewed CSV import, visibility controls, claim review and CSV export; deploy search and public map token functions.
 - [x] Verify public/signed-in directory browsing, search, phone layout and denial of non-admin research; check Firecrawl credentials.
 - [ ] Verify admin ingestion and claim approval end-to-end — requesting user's testing account has only the user role; no external listings published without source-rights confirmation.
+- [x] Restore business-update visibility in the pet-owner feed and profile cards; signed-in browser verified existing update, sidebar, profile, comments opening and engagement reads. Six Community tests passed; no settled records changed.

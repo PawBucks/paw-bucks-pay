@@ -316,6 +316,13 @@
       "when": 1797215830613,
       "tag": "0044_security_shared_ban_jobs_funding_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797221285923,
+      "tag": "0045_business_update_public_visibility",
+      "breakpoints": true
     }
   ]
 }
