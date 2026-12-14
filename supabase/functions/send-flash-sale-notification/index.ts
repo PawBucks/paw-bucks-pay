@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { cleanBroadcastText } from "../_shared/broadcast-text.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
@@ -104,7 +105,7 @@ serve(async (req) => {
         notifications.push({
           user_id: owner.id,
           title: `🔥 Flash Sale: ${savingsPercent}% Off!`,
-          message: `${merchant.business_name} is offering ${service.name} for just ${flashPrice.toLocaleString()} PB (was ${regularPawbucksPrice.toLocaleString()} PB). Limited time only!`,
+          message: `${cleanBroadcastText(merchant.business_name, 60)} is offering ${cleanBroadcastText(service.name, 60)} for just ${flashPrice.toLocaleString()} PB (was ${regularPawbucksPrice.toLocaleString()} PB). Limited time only!`,
           category: "marketing",
         });
         recipientsCount++;

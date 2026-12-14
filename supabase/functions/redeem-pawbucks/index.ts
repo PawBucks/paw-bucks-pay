@@ -107,7 +107,9 @@ serve(async (req) => {
     }
 
     // Generate unique redemption code
-    const redemptionCode = `PBK-${Math.random().toString(36).substring(2, 8).toUpperCase()}${Date.now().toString(36).toUpperCase()}`;
+    const codeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const codeBytes = crypto.getRandomValues(new Uint8Array(10));
+    const redemptionCode = `PBK-${Array.from(codeBytes, (b) => codeAlphabet[b % codeAlphabet.length]).join("")}`;
 
     // Deduct coins using service role client
     const { error: updateError } = await supabaseAdmin

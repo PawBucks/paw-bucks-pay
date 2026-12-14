@@ -41,7 +41,7 @@ serve(async (req) => {
     
     // Check rate limit
     if (isRateLimited(clientIP)) {
-      console.log(`Rate limit exceeded for IP: ${clientIP}`);
+      console.log("Rate limit exceeded");
       return new Response(
         JSON.stringify({ error: "Rate limit exceeded. Please try again later." }),
         { 

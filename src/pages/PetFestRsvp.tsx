@@ -81,7 +81,7 @@ const PetFestRsvp = () => {
       }
       // Fire-and-forget confirmation email (never blocks the success screen).
       supabase.functions
-        .invoke("send-petfest-rsvp-confirmation", { body: { email: v.email } })
+        .invoke("send-petfest-rsvp-confirmation", { body: { email: v.email, rsvpId: data?.id } })
         .catch((mailErr) => console.error("PetFest confirmation email failed", mailErr));
       const bonus = data?.bonus ?? null;
       if (bonus?.token) {

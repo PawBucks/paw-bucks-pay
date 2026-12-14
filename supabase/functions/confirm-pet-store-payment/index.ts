@@ -1,4 +1,5 @@
 import "../_shared/redact-console.ts";
+import { escapeHtml } from "../_shared/escape-html.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { resolveWalletUserId } from "../_shared/wallet-owner.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
@@ -420,7 +421,7 @@ serve(async (req) => {
         // Render every cart line item accurately
         const lineItemsHtml = lineItems.map((li) => `
             <tr>
-              <td style="padding:10px 0;font-size:14px;color:#1e293b;font-weight:500;border-bottom:1px solid #f1f5f9;">${li.name}</td>
+              <td style="padding:10px 0;font-size:14px;color:#1e293b;font-weight:500;border-bottom:1px solid #f1f5f9;">${escapeHtml(li.name)}</td>
               <td style="padding:10px 0;font-size:14px;color:#64748b;text-align:center;border-bottom:1px solid #f1f5f9;">x${li.qty}</td>
               <td style="padding:10px 0;font-size:14px;color:#1e293b;font-weight:600;text-align:right;border-bottom:1px solid #f1f5f9;">$${((li.priceCents * li.qty) / 100).toFixed(2)}</td>
             </tr>`).join('');
@@ -454,7 +455,7 @@ serve(async (req) => {
           <table width="100%" cellpadding="0" cellspacing="0">
             <tr>
               <td style="padding:8px 0;font-size:13px;color:#64748b;width:120px;">Name</td>
-              <td style="padding:8px 0;font-size:14px;color:#1e293b;font-weight:500;">${userProfile?.full_name || 'N/A'}</td>
+              <td style="padding:8px 0;font-size:14px;color:#1e293b;font-weight:500;">${escapeHtml(userProfile?.full_name || 'N/A')}</td>
             </tr>
             <tr>
               <td style="padding:8px 0;font-size:13px;color:#64748b;">Email</td>
@@ -462,7 +463,7 @@ serve(async (req) => {
             </tr>
             <tr>
               <td style="padding:8px 0;font-size:13px;color:#64748b;">Phone</td>
-              <td style="padding:8px 0;font-size:14px;color:#1e293b;font-weight:500;">${userProfile?.phone || 'N/A'}</td>
+              <td style="padding:8px 0;font-size:14px;color:#1e293b;font-weight:500;">${escapeHtml(userProfile?.phone || 'N/A')}</td>
             </tr>
             <tr>
               <td style="padding:8px 0;font-size:13px;color:#64748b;">User ID</td>

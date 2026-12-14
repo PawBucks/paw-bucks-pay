@@ -1037,12 +1037,16 @@ serve(async (req) => {
 
           let resolvedPayerUserId: string | null = invoicePayerUserId || null;
           if (!resolvedPayerUserId && invoiceForTx?.client_email) {
-            const email = invoiceForTx.client_email;
-            const { data: payerProfile } = await supabaseAdmin
-              .from('profiles')
-              .select('id')
-              .or(`email.eq.${email},normalized_email.eq.${email.toLowerCase()}`)
-              .maybeSingle();
+            const email = String(invoiceForTx.client_email).trim().toLowerCase();
+            // Bound lookups only (no filter-string interpolation of merchant-written text).
+            let payerProfile: { id: string } | null = null;
+            if (/^[^\s@,()]+@[^\s@,()]+\.[^\s@,()]+$/.test(email) && email.length <= 255) {
+              const byNormalized = await supabaseAdmin
+                .from('profiles').select('id').eq('normalized_email', email).limit(2);
+              const rows = byNormalized.data?.length ? byNormalized.data
+                : (await supabaseAdmin.from('profiles').select('id').eq('email', email).limit(2)).data;
+              payerProfile = rows && rows.length === 1 ? rows[0] : null;
+            }
             if (payerProfile?.id) {
               resolvedPayerUserId = payerProfile.id;
               console.log('[INVOICE_PAYMENT] Resolved payer user_id from client_email:', resolvedPayerUserId);

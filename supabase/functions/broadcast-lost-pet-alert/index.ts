@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { escapeHtml } from "../_shared/escape-html.ts";
 import { checkInternalSecret } from "../_shared/internal-auth.ts";
+import { cleanBroadcastText } from "../_shared/broadcast-text.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -79,6 +80,19 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: "lookup failed" }, 500);
   }
   if (!post) return json({ ok: true, skipped: "not found" });
+  // Author-written text is broadcast to many people: strip links and cap length.
+  const limits: Record<string, number> = {
+    pet_name: 50, pet_type: 30, breed: 60, color_markings: 80, size: 30,
+    collar_description: 100, identifying_features: 200, last_seen_location: 120,
+    last_seen_area_description: 200, contact_name: 60, contact_phone: 30, additional_notes: 400,
+  };
+  for (const [field, max] of Object.entries(limits)) {
+    if (post[field] != null) post[field] = cleanBroadcastText(post[field], max) || null;
+  }
+  const storagePrefix = `${Deno.env.get("SUPABASE_URL") ?? ""}/storage/v1/`;
+  const isOwnStorage = (u: unknown) => typeof u === "string" && u.startsWith(storagePrefix);
+  if (!isOwnStorage(post.photo_url)) post.photo_url = null;
+  if (Array.isArray(post.photo_urls)) post.photo_urls = post.photo_urls.filter(isOwnStorage);
   if (post.status !== "lost" || post.is_active !== true) {
     return json({ ok: true, skipped: "not an active lost post" });
   }

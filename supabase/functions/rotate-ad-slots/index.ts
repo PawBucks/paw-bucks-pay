@@ -171,6 +171,8 @@ serve(async (req) => {
         .eq('service_id', service_id)
         .eq('business_category', business_category)
         .eq('status', 'waiting')
+        // Only paid entries can be promoted into a live slot.
+        .not('purchase_id', 'is', null)
         .order('position', { ascending: true })
         .limit(slotsToFill);
 

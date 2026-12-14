@@ -12002,6 +12002,7 @@ export type Database = {
       }
       petfest_rsvps: {
         Row: {
+          confirmation_sent_at: string | null
           created_at: string
           email: string
           full_name: string
@@ -12017,6 +12018,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          confirmation_sent_at?: string | null
           created_at?: string
           email: string
           full_name: string
@@ -12031,6 +12033,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          confirmation_sent_at?: string | null
           created_at?: string
           email?: string
           full_name?: string

@@ -412,7 +412,7 @@ async function getCompetitorBenchmark(supabase: any, merchantId: string, merchan
     if (s.position !== null) competitorMetrics[s.merchant_id].positions.push(s.position);
   });
 
-  const competitorData = Object.entries(competitorMetrics).map(([id, data]) => {
+  const competitorDataAll = Object.entries(competitorMetrics).map(([id, data]) => {
     const avgPos = data.positions.length > 0
       ? data.positions.reduce((a, b) => a + b, 0) / data.positions.length
       : 10;
@@ -427,6 +427,8 @@ async function getCompetitorBenchmark(supabase: any, merchantId: string, merchan
     };
   });
 
+  // Require several competitors before sharing averages so no single business can be inferred.
+  const competitorData = competitorDataAll.length >= 3 ? competitorDataAll : [];
   const industryAvgImpressions = competitorData.length > 0
     ? competitorData.reduce((sum, c) => sum + c.impressions, 0) / competitorData.length
     : 0;
@@ -458,19 +460,8 @@ async function getCompetitorBenchmark(supabase: any, merchantId: string, merchan
     },
     ranking: merchantRank,
     totalCompetitors: competitorData.length + 1,
-    // Competitors are anonymized: no IDs, names or raw counts leave the server.
-    topCompetitors: competitorData
-      .sort((a, b) => b.rankingScore - a.rankingScore)
-      .slice(0, 5)
-      .map((c, i) => ({
-        id: `competitor-${i + 1}`,
-        name: `Competitor ${i + 1}`,
-        impressions: 0,
-        clicks: 0,
-        ctr: Math.round(c.ctr * 10) / 10,
-        avgPosition: Math.round(c.avgPosition * 10) / 10,
-        rankingScore: c.rankingScore,
-      })),
+    // Only aggregate industry figures leave the server; no per-competitor metrics.
+    topCompetitors: [],
     performanceScore: Math.round((merchantRankingScore / Math.max(...allScores, 1)) * 100),
   };
 }

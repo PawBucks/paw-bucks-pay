@@ -282,19 +282,29 @@ serve(async (req: Request) => {
 
     // Only send when a real RSVP for this address was just created.
     // This prevents the endpoint from being used to email arbitrary addresses.
+    // The caller must present the RSVP id returned only to the submitter, and
+    // each RSVP gets at most one confirmation (claimed atomically below).
+    const rsvpId = String(body?.rsvpId ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(rsvpId)) {
+      return new Response(JSON.stringify({ sent: false }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const cutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString();
     const { data: rsvp, error } = await admin
       .from("petfest_rsvps")
-      .select("id, full_name, email, pet_name, pet_breed, pet_count, created_at")
+      .update({ confirmation_sent_at: new Date().toISOString() })
+      .eq("id", rsvpId)
+      .is("confirmation_sent_at", null)
       .ilike("email", email)
       .gte("created_at", cutoff)
-      .order("created_at", { ascending: false })
-      .limit(1)
+      .select("id, full_name, email, pet_name, pet_breed, pet_count, created_at")
       .maybeSingle();
 
     if (error) throw error;
     if (!rsvp) {
-      return new Response(JSON.stringify({ sent: false, reason: "no_recent_rsvp" }), {
+      return new Response(JSON.stringify({ sent: false, reason: "not_eligible" }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

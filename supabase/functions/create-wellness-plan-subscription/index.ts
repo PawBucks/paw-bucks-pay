@@ -125,44 +125,29 @@ serve(async (req) => {
     }
     logStep("Stripe customer ready", { customerId });
 
-    // Create or get Stripe product/price for this plan
-    let priceId = plan.stripe_price_id;
-    if (!priceId) {
-      // Create product
-      const product = await stripe.products.create({
-        name: `${plan.name} - Wellness Plan`,
-        description: plan.description || `Monthly wellness plan from ${plan.partner_vets?.name || 'your vet'}`,
-        metadata: { plan_id: planId, vet_id: plan.vet_id },
-      });
-
-      // Create recurring price
-      const price = await stripe.prices.create({
-        product: product.id,
-        unit_amount: monthlyPriceCents,
-        currency: "usd",
-        recurring: { interval: "month" },
-        metadata: { plan_id: planId },
-      });
-
-      priceId = price.id;
-
-      // Save to database
-      await supabaseClient
-        .from("vet_wellness_plans")
-        .update({ stripe_product_id: product.id, stripe_price_id: price.id })
-        .eq("id", planId)
-        .eq("vet_id", plan.vet_id)
-        .is("stripe_price_id", null); // only fill a missing price, never overwrite
-
-      logStep("Stripe product/price created", { productId: product.id, priceId });
-    }
+    // Use the plan's saved price; otherwise price inline for this checkout only.
+    // The subscriber's request never writes to the vet's plan record.
+    const lineItem = plan.stripe_price_id
+      ? { price: plan.stripe_price_id, quantity: 1 }
+      : {
+          price_data: {
+            currency: "usd",
+            unit_amount: monthlyPriceCents,
+            recurring: { interval: "month" as const },
+            product_data: {
+              name: `${plan.name} - Wellness Plan`,
+              metadata: { plan_id: planId, vet_id: plan.vet_id },
+            },
+          },
+          quantity: 1,
+        };
 
     // Create checkout session for subscription
     const origin = safeOrigin(req);
     
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       customer: customerId,
-      line_items: [{ price: priceId, quantity: 1 }],
+      line_items: [lineItem],
       mode: "subscription",
       success_url: `${origin}/subscription-success?session_id={CHECKOUT_SESSION_ID}&type=wellness&plan_id=${planId}&pet_id=${petId}`,
       cancel_url: `${origin}/vet-dashboard?tab=wellness`,
