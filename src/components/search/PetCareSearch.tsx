@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Search, MapPin, Package, Scissors, Store, Trees, Loader2, Navigation, Phone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,7 +9,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useUserLocation } from "@/hooks/useUserLocation";
 
 type Results = { services: any[]; products: any[]; providers: any[]; places: any[] };
-const SAMPLES = ["Dog walker", "Primal pet food", "Groomer", "Teeth cleaning", "Dog beach", "Puppy training"];
+type Suggestion = { kind: "recent" | "book_again" | "service" | "event"; label: string; query?: string; merchant_id?: string };
 
 const miles = (d?: number | null) => (d == null ? null : `${d < 10 ? d.toFixed(1) : Math.round(d)} mi`);
 const usd = (n?: number | null) => (n == null ? null : `$${Number(n).toFixed(2)}`);
@@ -35,6 +35,24 @@ export function PetCareSearch({ bookingPetId, bookingIntent }: { bookingPetId?: 
     },
   });
 
+  const navigate = useNavigate();
+  const { data: suggestions } = useQuery({
+    queryKey: ["pet-care-suggestions"],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_pet_care_suggestions" as any);
+      if (error) throw error;
+      return (data as unknown as Suggestion[]) ?? [];
+    },
+  });
+
+  // Remember searches so suggestions learn from each pet owner (fire-and-forget)
+  useEffect(() => {
+    if (!data || q.length < 2) return;
+    const n = data.services.length + data.products.length + data.providers.length + data.places.length;
+    supabase.rpc("log_pet_care_search" as any, { p_query: q, p_result_count: n } as any).then(() => {}, () => {});
+  }, [data, q]);
+
   const bookingQs = (() => {
     const p = new URLSearchParams();
     if (bookingPetId) p.set("petId", bookingPetId);
@@ -56,11 +74,14 @@ export function PetCareSearch({ bookingPetId, bookingIntent }: { bookingPetId?: 
             placeholder='Try "Dog walker" or "Primal pet food"' className="pl-9 h-11" aria-label="Search pet care" />
           {isFetching && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />}
         </div>
-        {!text && (
-          <div className="flex flex-wrap gap-2 mt-3">
-            {SAMPLES.map((s) => (
-              <button key={s} type="button" onClick={() => setText(s)}
-                className="text-xs rounded-full border px-3 py-1 hover:bg-primary/10 hover:border-primary/40">{s}</button>
+        {!text && suggestions && suggestions.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-3" aria-label="Suggestions">
+            {suggestions.map((s, i) => (
+              <button key={`${s.kind}-${i}`} type="button"
+                onClick={() => s.kind === "book_again" && s.merchant_id ? navigate(`/merchant/${s.merchant_id}${bookingQs || "?intent=book"}`) : setText(s.query ?? s.label)}
+                className={`text-xs rounded-full border px-3 py-1 hover:bg-primary/10 hover:border-primary/40 ${s.kind === "book_again" ? "border-primary/40 text-primary" : ""}`}>
+                {s.kind === "recent" ? "↺ " : ""}{s.label}
+              </button>
             ))}
           </div>
         )}
@@ -78,7 +99,7 @@ export function PetCareSearch({ bookingPetId, bookingIntent }: { bookingPetId?: 
             {data.services.length > 0 && (
               <Group icon={<Scissors className="h-4 w-4" />} title="Services">
                 {data.services.map((s) => (
-                  <Card key={s.id} title={s.name} sub={`${s.business_name}${s.duration_minutes ? ` · ${s.duration_minutes} min` : ""}`}
+                  <Card key={s.id} title={s.name} sub={`${s.business_name}${s.duration_minutes ? ` · ${s.duration_minutes} min` : ""}${s.used_before ? " · Booked before" : ""}`}
                     meta={[usd(s.price), miles(s.dist)]}>
                     <Button asChild size="sm"><Link to={`/merchant/${s.merchant_id}${bookingQs || "?intent=book"}`}>Book</Link></Button>
                   </Card>
@@ -101,7 +122,7 @@ export function PetCareSearch({ bookingPetId, bookingIntent }: { bookingPetId?: 
             {data.providers.length > 0 && (
               <Group icon={<Store className="h-4 w-4" />} title="Providers">
                 {data.providers.map((p) => (
-                  <Card key={`${p.source}-${p.id}`} title={p.business_name} sub={p.matched_service ? `Offers: ${p.matched_service}` : p.category} meta={[miles(p.dist), p.address]}>
+                  <Card key={`${p.source}-${p.id}`} title={p.business_name} sub={`${p.matched_service ? `Offers: ${p.matched_service}` : p.category ?? ""}${p.used_before ? " · Booked before" : ""}`} meta={[miles(p.dist), p.address]}>
                     {p.source === "network" ? (
                       <Button asChild size="sm" variant="outline"><Link to={`/merchant/${p.id}${bookingQs}`}>View</Link></Button>
                     ) : p.phone ? (

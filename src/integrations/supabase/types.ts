@@ -11074,6 +11074,31 @@ export type Database = {
           },
         ]
       }
+      pet_search_history: {
+        Row: {
+          created_at: string
+          id: string
+          query: string
+          result_count: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          query: string
+          result_count?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          query?: string
+          result_count?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       pet_soap_notes: {
         Row: {
           amended_at: string | null
@@ -18790,6 +18815,10 @@ export type Database = {
           total_balance: number
         }[]
       }
+      get_pet_care_suggestions: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_pet_digital_id: { Args: { p_token: string }; Returns: Json }
       get_petfest_passport_booths_admin: {
         Args: Record<PropertyKey, never>
@@ -18909,6 +18938,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      log_pet_care_search: {
+        Args: { p_query: string; p_result_count: number }
+        Returns: undefined
+      }
       merchant_has_store_rewards_pro: {
         Args: { p_merchant_id: string }
         Returns: boolean
@@ -18925,6 +18958,13 @@ export type Database = {
         }[]
       }
       normalize_email: { Args: { raw_email: string }; Returns: string }
+      pet_search_affinity: {
+        Args: { p_uid: string }
+        Returns: {
+          merchant_id: string
+          weight: number
+        }[]
+      }
       pet_search_roots: { Args: { p_query: string }; Returns: string[] }
       pet_search_score: {
         Args: { p_doc: string; p_roots: string[] }

@@ -1,0 +1,2 @@
+ALTER POLICY "Own search history readable" ON public.pet_search_history USING (user_id = (select auth.uid()));
+ALTER POLICY "Own search history deletable" ON public.pet_search_history USING (user_id = (select auth.uid()));

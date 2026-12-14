@@ -16,3 +16,4 @@
 - Edge functions that handle personal data import `_shared/redact-console.ts` so console output masks emails, phones and names — why: logs must never persist PII.
 - Internal reward, wallet, fund, referral and stats DB functions are executable by service_role only; client-callable RPCs bind identity to auth.uid(), never a passed user ID — why: prevents crediting or reading other users' value.
 - Paid Merchant Market reports check an active purchase server-side via `_shared/market-entitlement.ts` — why: entitlement cannot rely on the UI.
+- Pet-care search personalization (booking/care-event affinity, pet species weighting) lives inside search_pet_care_network; search history is written only via log_pet_care_search (binds auth.uid()) and suggestions come from get_pet_care_suggestions, which only returns real platform entities — why: one ranking source and no fabricated suggestions.
