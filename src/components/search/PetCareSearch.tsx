@@ -15,8 +15,8 @@ const miles = (d?: number | null) => (d == null ? null : `${d < 10 ? d.toFixed(1
 const usd = (n?: number | null) => (n == null ? null : `$${Number(n).toFixed(2)}`);
 const dirs = (q: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`;
 
-export function PetCareSearch({ bookingPetId, bookingIntent }: { bookingPetId?: string | null; bookingIntent?: string | null }) {
-  const [text, setText] = useState("");
+export function PetCareSearch({ bookingPetId, bookingIntent, initialQuery }: { bookingPetId?: string | null; bookingIntent?: string | null; initialQuery?: string | null }) {
+  const [text, setText] = useState((initialQuery ?? "").slice(0, 100));
   const q = useDebounce(text.trim(), 300);
   const loc = useUserLocation().userLocation;
   const lat = loc?.latitude ?? null;

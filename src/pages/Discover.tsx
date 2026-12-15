@@ -479,7 +479,7 @@ const Discover = () => {
             </div>
           </div>
         )}
-        <PetCareSearch bookingPetId={bookingPetId} bookingIntent={bookingIntent} />
+        <PetCareSearch bookingPetId={bookingPetId} bookingIntent={bookingIntent} initialQuery={searchParams.get("q")} />
         <PetProDirectory bookingPetId={bookingPetId} bookingIntent={bookingIntent} />
       </main>
       {user && <BottomNav />}

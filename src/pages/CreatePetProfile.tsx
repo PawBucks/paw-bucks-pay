@@ -14,7 +14,9 @@ import { Textarea } from"@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from"@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from"@/components/ui/select";
 import { toast } from"sonner";
-import { Upload, Loader2 } from "lucide-react";
+import { Upload, Loader2, ChevronDown } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { CARE_INTENTS, afterPetSetupPath } from "@/lib/careIntents";
 import { Sparkles } from "@/components/ui/sparkles-emoji";
 import { PawBucksLogo } from "@/components/PawBucksLogo";
 
@@ -24,6 +26,8 @@ const CreatePetProfile = () => {
  const [isLoading, setIsLoading] = useState(false);
  const [photoFile, setPhotoFile] = useState<File | null>(null);
  const [photoPreview, setPhotoPreview] = useState<string>("");
+ const [careNeed, setCareNeed] = useState("");
+ const [showMore, setShowMore] = useState(false);
  
  // Form state
  const [formData, setFormData] = useState({
@@ -123,13 +127,13 @@ const CreatePetProfile = () => {
         throw new Error("Failed to create pet profile - no data returned");
       }
 
- toast.success(`${formData.name}'s profile created! Now let's discover their personality! 🐾`);
+ toast.success(`${formData.name.trim()} is all set! Here are local pros nearby 🐾`);
  
  // Clear the pet onboarding cache so ProtectedRoute knows we have a pet now
  invalidatePetCache(user!.id);
  
- // Navigate to personality quiz with the new pet's ID
- navigate(`/pet-personality-quiz?petId=${newPet.id}`);
+ // Straight to matching local pros; the personality quiz stays available from the pet's card
+ navigate(afterPetSetupPath(careNeed));
  } catch (error: any) {
  console.error("Error creating pet profile:", error);
  toast.error(error.message ||"Failed to create pet profile");
@@ -162,40 +166,12 @@ const CreatePetProfile = () => {
  Add Your Pet
  </CardTitle>
  <CardDescription>
- Tell us about your furry friend! This info can be used to quickly create lost pet flyers if needed.
+ Just the basics for now. You can add a photo and more details any time.
  </CardDescription>
  </CardHeader>
  <CardContent>
- <form onSubmit={handleSubmit} className="space-y-6">
- {/* Photo Upload */}
- <div className="space-y-2">
- <Label>Pet Photo</Label>
- <div className="flex flex-col items-center gap-4">
- {photoPreview ? (
- <img
- src={photoPreview}
- alt="Pet preview"
- className="w-32 h-32 rounded-full object-cover border-4 border-primary/20"
- />
- ) : (
- <div className="w-32 h-32 rounded-full bg-muted flex items-center justify-center border-2 border-dashed border-border">
- <Upload className="w-8 h-8 text-muted-foreground" />
- </div>
- )}
- <Input
- type="file"
- accept="image/*"
- onChange={handlePhotoChange}
- className="cursor-pointer max-w-xs"
- />
- </div>
- </div>
-
- {/* Pet Information Section */}
- <div className="space-y-4">
- <h3 className="font-semibold text-lg border-b pb-2">Pet Information</h3>
- 
- <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+<form onSubmit={handleSubmit} className="space-y-6">
+<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
  <div className="space-y-2">
  <Label htmlFor="name">Pet Name *</Label>
  <Input
@@ -223,7 +199,54 @@ const CreatePetProfile = () => {
  </SelectContent>
  </Select>
  </div>
+</div>
 
+<div className="space-y-2">
+<Label id="care-need-label">What does {formData.name.trim() || "your pet"} need right now?</Label>
+<div className="flex flex-wrap gap-2" role="group" aria-labelledby="care-need-label">
+{CARE_INTENTS.map((i) => (
+<button key={i.query} type="button" aria-pressed={careNeed === i.query}
+onClick={() => setCareNeed(careNeed === i.query ? "" : i.query)}
+className={`rounded-full border px-4 py-2 text-sm transition-colors ${careNeed === i.query ? "bg-primary text-primary-foreground border-primary" : "hover:bg-primary/10 hover:border-primary/40"}`}>
+{i.label}
+</button>
+))}
+</div>
+<p className="text-xs text-muted-foreground">Optional. We'll show you trusted local pros for it next.</p>
+</div>
+
+<Collapsible open={showMore} onOpenChange={setShowMore}>
+<CollapsibleTrigger asChild>
+<button type="button" className="flex items-center gap-1 text-sm font-medium text-primary">
+<ChevronDown className={`w-4 h-4 transition-transform ${showMore ? "rotate-180" : ""}`} />
+Add photo and more details (optional)
+</button>
+</CollapsibleTrigger>
+<CollapsibleContent className="space-y-6 pt-4">
+ <div className="space-y-2">
+ <Label>Pet Photo</Label>
+ <div className="flex flex-col items-center gap-4">
+ {photoPreview ? (
+ <img
+ src={photoPreview}
+ alt="Pet preview"
+ className="w-32 h-32 rounded-full object-cover border-4 border-primary/20"
+ />
+ ) : (
+ <div className="w-32 h-32 rounded-full bg-muted flex items-center justify-center border-2 border-dashed border-border">
+ <Upload className="w-8 h-8 text-muted-foreground" />
+ </div>
+ )}
+ <Input
+ type="file"
+ accept="image/*"
+ onChange={handlePhotoChange}
+ className="cursor-pointer max-w-xs"
+ />
+ </div>
+ </div>
+
+<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
  <div className="space-y-2">
  <Label htmlFor="breed">Breed</Label>
  <Input
@@ -298,8 +321,7 @@ const CreatePetProfile = () => {
  placeholder="e.g., 3 years old, puppy"
  />
  </div>
- </div>
- </div>
+</div>
 
  {/* Identification Section */}
  <div className="space-y-4">
@@ -338,6 +360,8 @@ const CreatePetProfile = () => {
  />
  </div>
  </div>
+</CollapsibleContent>
+</Collapsible>
 
  <div className="flex gap-3 pt-4">
  <Button type="submit" className="flex-1" disabled={isLoading}>
@@ -347,7 +371,7 @@ const CreatePetProfile = () => {
  Creating...
  </>
  ) : (
-"Create Profile"
+careNeed ? "Find local pros" : "Continue"
  )}
  </Button>
  </div>

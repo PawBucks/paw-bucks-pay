@@ -31,3 +31,6 @@
 - [x] Verify public/signed-in directory browsing, search, phone layout and denial of non-admin research; check Firecrawl credentials.
 - [ ] Verify admin ingestion and claim approval end-to-end — requesting user's testing account has only the user role; no external listings published without source-rights confirmation.
 - [x] Restore business-update visibility in the pet-owner feed and profile cards; signed-in browser verified existing update, sidebar, profile, comments opening and engagement reads. Six Community tests passed; no settled records changed.
+
+- [x] Shorten first-run pet setup to name, type and care need; skip the quiz; land on matching local pros in Discover.
+- [ ] Verify a brand-new signup end to end — no new account or pet was created during checks.
