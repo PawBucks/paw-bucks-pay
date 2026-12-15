@@ -5,6 +5,7 @@ import { supabase } from"@/integrations/supabase/client";
 import { SEO } from"@/components/SEO";
 import { seoMeta } from"@/lib/seoMeta";
 import { PremiumMerchantsBanner } from "@/components/PremiumMerchantsBanner";
+import { LandingCareSearch } from "@/components/search/LandingCareSearch";
 import logo from"@/assets/logo.png";
 
 const styles = `
@@ -129,6 +130,111 @@ const styles = `
  display: flex; align-items: center; justify-content: center;
  padding: 5rem 4rem 5rem 2rem;
  }
+
+ /* DISCOVERY SEARCH */
+ .pl-discovery-card {
+ background: var(--white); border: 1px solid var(--border);
+ border-radius: 12px; padding: 1.75rem;
+ width: 100%; max-width: 540px;
+ box-shadow: 0 24px 70px rgba(10,31,38,0.12);
+ position: relative; z-index: 1;
+ }
+ .pl-discovery-kicker {
+ display: flex; align-items: center; gap: 0.45rem;
+ color: var(--teal-dark); font-size: 0.7rem; font-weight: 600;
+ letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.65rem;
+ }
+ .pl-discovery-title {
+ font-size: 1.75rem; line-height: 1.2; font-weight: 800;
+ letter-spacing: -0.02em; margin-bottom: 0.45rem;
+ }
+ .pl-discovery-sub { color: var(--muted); font-size: 0.875rem; line-height: 1.55; }
+ .pl-discovery-form {
+ display: flex; align-items: center; position: relative;
+ margin-top: 1.25rem; border: 1px solid var(--border); border-radius: 6px;
+ background: var(--white); transition: border-color 0.2s, box-shadow 0.2s;
+ }
+ .pl-discovery-form:focus-within { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(18,168,179,0.12); }
+ .pl-discovery-search-icon { position: absolute; left: 0.9rem; width: 1rem; height: 1rem; color: var(--muted-light); pointer-events: none; }
+ .pl-discovery-form input {
+ width: 100%; min-width: 0; height: 3rem; border: 0; outline: 0;
+ background: transparent; padding: 0 3.25rem 0 2.65rem;
+ color: var(--ink); font: inherit; font-size: 0.875rem;
+ }
+ .pl-discovery-form input::placeholder { color: var(--muted-light); }
+ .pl-discovery-submit {
+ position: absolute; right: 0.3rem; width: 2.4rem; height: 2.4rem;
+ display: flex; align-items: center; justify-content: center;
+ border: 0; border-radius: 4px; background: var(--teal); color: #fff;
+ cursor: pointer; transition: background 0.2s;
+ }
+ .pl-discovery-submit:hover { background: var(--ink); }
+ .pl-quick-searches { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.9rem; }
+ .pl-quick-searches button {
+ display: inline-flex; align-items: center; gap: 0.35rem;
+ border: 1px solid var(--border); border-radius: 999px;
+ padding: 0.38rem 0.7rem; background: var(--white); color: var(--muted);
+ font: inherit; font-size: 0.72rem; line-height: 1.2; cursor: pointer;
+ transition: border-color 0.2s, background 0.2s, color 0.2s;
+ }
+ .pl-quick-searches button:hover, .pl-quick-searches button.active {
+ border-color: var(--teal); background: var(--teal-pale); color: var(--teal-dark);
+ }
+ .pl-discovery-location {
+ display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+ margin-top: 1rem; color: var(--muted-light); font-size: 0.7rem;
+ }
+ .pl-discovery-location button, .pl-discovery-location span {
+ display: inline-flex; align-items: center; gap: 0.35rem;
+ }
+ .pl-discovery-location button {
+ border: 0; padding: 0; background: none; color: var(--teal-dark);
+ font: inherit; cursor: pointer;
+ }
+ .pl-discovery-location button:disabled { opacity: 0.6; cursor: wait; }
+ .pl-discovery-start {
+ display: flex; flex-direction: column; gap: 0.25rem;
+ margin-top: 1.25rem; padding: 1rem 1.1rem;
+ border-radius: 6px; background: var(--section-alt);
+ }
+ .pl-discovery-start strong { font-size: 0.82rem; color: var(--ink); }
+ .pl-discovery-start span { font-size: 0.75rem; color: var(--muted); line-height: 1.55; }
+ .pl-discovery-results { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+ .pl-discovery-results-scroll { max-height: 350px; overflow-y: auto; padding-right: 0.25rem; }
+ .pl-result-group + .pl-result-group { margin-top: 1rem; }
+ .pl-result-group h3 {
+ font-family: 'DM Sans', system-ui, sans-serif;
+ color: var(--teal-dark); font-size: 0.68rem; font-weight: 600;
+ letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.45rem;
+ }
+ .pl-result-row {
+ display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+ padding: 0.7rem 0; border-bottom: 1px solid var(--border);
+ }
+ .pl-result-row:last-child { border-bottom: 0; }
+ .pl-result-copy { min-width: 0; display: flex; flex-direction: column; }
+ .pl-result-copy strong, .pl-result-copy span, .pl-result-copy small {
+ overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+ }
+ .pl-result-copy strong { color: var(--ink); font-size: 0.82rem; font-weight: 600; }
+ .pl-result-copy span { color: var(--muted); font-size: 0.72rem; line-height: 1.5; }
+ .pl-result-copy small { color: var(--muted-light); font-size: 0.68rem; line-height: 1.5; }
+ .pl-result-action {
+ flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.25rem;
+ color: var(--teal-dark); font-size: 0.72rem; font-weight: 600;
+ text-decoration: none; padding: 0.35rem 0.5rem; border-radius: 3px;
+ }
+ .pl-result-action:hover { background: var(--teal-pale); }
+ .pl-discovery-all {
+ display: inline-flex; align-items: center; gap: 0.35rem;
+ margin-top: 0.9rem; color: var(--teal-dark); font-size: 0.78rem;
+ font-weight: 600; text-decoration: none;
+ }
+ .pl-discovery-all:hover { color: var(--ink); }
+ .pl-discovery-empty { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem 0; }
+ .pl-discovery-empty strong { font-size: 0.82rem; }
+ .pl-discovery-empty span, .pl-discovery-error { color: var(--muted); font-size: 0.75rem; line-height: 1.55; }
+ .pl-discovery-error { margin-top: 1rem; color: #a43b3b; }
 
  /* EARN CARD */
  .pl-earn-card {
@@ -425,10 +531,12 @@ const styles = `
  .pl-cta { padding: 4rem 1.5rem; }
  .pl-footer { flex-direction: column; gap: 0.75rem; text-align: center; padding: 2rem 1.5rem; }
  .pl-hero { grid-template-columns: 1fr; min-height: auto; }
- .pl-hero-left { padding: 6rem 1.5rem 2rem; max-width: 100%; min-width: 0; }
- .pl-hero-right { padding: 0 1rem 4rem; justify-content: flex-start; max-width: 100%; min-width: 0; }
+ .pl-hero-left { padding: 3rem 1.5rem 1.5rem; max-width: 100%; min-width: 0; }
+ .pl-hero-right { padding: 0 1rem 3rem; justify-content: flex-start; max-width: 100%; min-width: 0; }
+ .pl-hero-left .pl-actions { display: none; }
+ .pl-hero-title { margin-bottom: 1rem; }
  .pl-hero-title { font-size: clamp(2.2rem, 9vw, 3rem); overflow-wrap: break-word; }
- .pl-hero-sub { font-size: 0.95rem; line-height: 1.6; margin-bottom: 2rem; max-width: 100%; }
+ .pl-hero-sub { font-size: 0.95rem; line-height: 1.6; margin-bottom: 0; max-width: 100%; }
  .pl-actions { flex-direction: column; align-items: stretch; gap: 1rem; }
  .pl-actions .pl-btn-primary { width: 100%; text-align: center; }
  .pl-actions .pl-btn-ghost { align-self: flex-start; }
@@ -511,29 +619,27 @@ const Index = () => {
   <main>
   <section className="pl-hero">
  <div className="pl-hero-left">
- <p className="pl-eyebrow">For Pet Parents</p>
+ <p className="pl-eyebrow">Local pet care starts here</p>
  <h1 className="pl-hero-title">
-              Find. Try. <em>Trust.</em><br />Local pet care, simplified.
+ Find care your pet will <em>love.</em>
  </h1>
  <p className="pl-hero-sub">
- Discover trusted local pet care providers near you, scan their QR code to
- unlock exclusive new customer offers, and earn PawBucks automatically every
- time you pay using the PawBucks platform. Free forever.
+ Search trusted local dog walkers, hikers, groomers, vets, daycare and more.
+ Explore real providers and services before you ever create an account.
  </p>
  <div className="pl-actions">
- <button className="pl-btn-primary" onClick={goSignup}>Start Earning Free</button>
- <button className="pl-btn-ghost" onClick={goDirectory}>Browse Pet Services →</button>
- <a className="pl-btn-link" onClick={() => document.querySelector('.pl-earn-card')?.scrollIntoView({behavior:'smooth'})}>See how it works</a>
+ <button className="pl-btn-primary" onClick={goDirectory}>Explore Local Pet Pros</button>
+ <button className="pl-btn-ghost" onClick={goSignup}>Sign Up to Book &amp; Earn →</button>
  </div>
  <div className="pl-hero-stats">
  <div className="pl-stat">
- <span className="pl-stat-num">$0</span>
- <span className="pl-stat-label">to join</span>
+ <span className="pl-stat-num">Free</span>
+ <span className="pl-stat-label">to search</span>
  </div>
  <div className="pl-stat-divider" />
  <div className="pl-stat">
- <span className="pl-stat-num">Instant</span>
- <span className="pl-stat-label">savings</span>
+ <span className="pl-stat-num">No account</span>
+ <span className="pl-stat-label">needed to browse</span>
  </div>
  <div className="pl-stat-divider" />
  <div className="pl-stat">
@@ -544,47 +650,7 @@ const Index = () => {
  </div>
 
  <div className="pl-hero-right">
- <div className="pl-earn-card">
- <h2 className="pl-earn-title">How it works</h2>
- <div className="pl-tier-row">
- <div>
- <div className="pl-tier-name">Free</div>
- <div className="pl-tier-price free-tag">Always free</div>
- </div>
- <div className="pl-tier-earn">
- <b>10</b>
- <em>PawBucks</em>
- <span>per $1 at partners</span>
- </div>
- </div>
- <div className="pl-tier-row featured">
- <div>
- <div className="pl-tier-name">PawPass</div>
- <div className="pl-tier-price free-tag">$10 / month</div>
- <div className="pl-tier-perks">+ Free deliveries on $50+ orders at partner merchants &amp; PawBucks Marketplace</div>
- </div>
- <div className="pl-tier-earn">
- <b>20</b>
- <em>PawBucks</em>
- <span>per $1 at partners</span>
- </div>
- </div>
- <div className="pl-tier-row">
- <div>
- <div className="pl-tier-name">PawPass+</div>
- <div className="pl-tier-price free-tag">$20 / month</div>
- <div className="pl-tier-perks">+ Free deliveries on $50+ orders at partner merchants &amp; PawBucks Marketplace, plus 1 round trip Pet Transport (10 miles total) to &amp; from partner merchants</div>
- </div>
- <div className="pl-tier-earn">
- <b>30</b>
- <em>PawBucks</em>
- <span>per $1 at partners</span>
- </div>
- </div>
- <div className="pl-earn-example">
- <strong>Example:</strong> Spend $200 at a partner on PawPass+ → earn <strong>6,000 PawBucks ($6 value)</strong> redeemable at any partner merchant.
- </div>
- </div>
+ <LandingCareSearch />
  </div>
  </section>
 

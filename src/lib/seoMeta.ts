@@ -18,17 +18,17 @@ export interface RouteMeta {
 
 export const seoMeta = {
  home: {
- title:"PawBucks – Pet Rewards & Local Pet Services",
+ title:"Find Local Pet Care & Trusted Pet Pros",
  description:
-"Earn PawBucks on every dollar you spend on your pet. Find trusted local pet stores, groomers, trainers, and vets — and get rewarded for everyday care.",
+"Search local dog walkers, hikers, groomers, vets, daycare, pet food and pet-friendly places. Discover real providers before you sign up with PawBucks.",
  keywords: [
-"pet rewards",
-"PawBucks",
-"pet wallet",
 "local pet services",
-"pet stores near me",
-"groomers",
-"pet cashback",
+"pet pros near me",
+"dog walkers near me",
+"dog hikes",
+"local groomers",
+"local vets",
+"PawBucks",
  ],
  canonical:"/",
  },

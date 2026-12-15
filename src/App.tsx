@@ -241,7 +241,7 @@ const AppRoutes = () => {
  <PageTransition>
  <PublicOrAuthRoute
  authedElement={<ProtectedRoute><Discover /></ProtectedRoute>}
- publicElement={<MerchantDirectory />}
+ publicElement={<Discover />}
  />
  </PageTransition>
  }

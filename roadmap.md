@@ -34,3 +34,4 @@
 
 - [x] Shorten first-run pet setup to name, type and care need; skip the quiz; land on matching local pros in Discover.
 - [ ] Verify a brand-new signup end to end — no new account or pet was created during checks.
+- [x] Re-anchor the landing page around account-free local pet-care search with service shortcuts, live results and full Discover handoff; two tests and desktop/phone browser checks passed.

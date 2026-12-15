@@ -22,3 +22,4 @@
 - Public business-update readers and visibility policies use merchants_public, not the owner-only merchants table — why: pet owners must see approved, unpaused business updates without accessing private business records.
 - Text broadcast to many recipients (lost-pet alerts, flash sales) passes through `_shared/broadcast-text.ts` (links stripped, length capped) — why: broadcasts must not carry phishing links or spam.
 - Brand campaign `pawbucks_pool` is derived from `budget_usd` by DB triggers for non-admins; booking `stripe_payment_method_id` is pinned after insert — why: payment amounts and charged cards cannot be tampered with by clients.
+- The public landing-page search lives in `LandingCareSearch` and uses `search_pet_care_network`; keep account-free discovery ahead of rewards conversion — why: finding relevant local care is the acquisition hook, while rewards support retention.
