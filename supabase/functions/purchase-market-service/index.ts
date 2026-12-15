@@ -26,6 +26,13 @@ const logStep = (step: string, details?: Record<string, unknown>) => {
   console.log(`[PURCHASE-MARKET-SERVICE] ${step}`, details ? JSON.stringify(details) : '');
 };
 
+const escHtml = (value: string): string => value
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
+
 interface MerchantInfo {
   id: string;
   business_name: string;
