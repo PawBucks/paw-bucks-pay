@@ -5,9 +5,9 @@ import { Loader2, Phone, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { knownFromPet, PRODUCT_INTENTS, questionsFor, type KnownPet, type ProductIntent } from "@/lib/searchQualifiers";
+import { knownFromPet, PRODUCT_INTENTS, profileFacts, questionsFor, type KnownPet, type ProductIntent } from "@/lib/searchQualifiers";
 
-type Pet = { id: string; name: string; type: string | null; breed: string | null; birthday: string | null; size: string | null };
+type Pet = { id: string; name: string; type: string | null; breed: string | null; birthday: string | null; size: string | null; personality_type: string | null; allergies: string[] };
 type Pick = {
   kind: "product" | "provider"; id: string; source?: string; title: string; sub: string | null; price: number | null;
   merchant_id: string | null; phone: string | null; dist: number | null; reason: string;
@@ -28,10 +28,15 @@ export function GuidedProductSearch({ intent, query, lat, lng }: { intent: Produ
     enabled: !!user,
     staleTime: 5 * 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("pet_profiles").select("id, name, type, breed, birthday, size")
+      const { data, error } = await supabase.from("pet_profiles").select("id, name, type, breed, birthday, size, personality_type")
         .eq("user_id", user!.id).order("created_at", { ascending: true }).limit(10);
       if (error) throw error;
-      return (data ?? []) as Pet[];
+      const rows = data ?? [];
+      // Allergies are a bonus: if they can't be read, the question is asked instead.
+      const { data: allergies } = rows.length
+        ? await supabase.from("pet_allergies").select("pet_id, allergy_name").eq("is_active", true).in("pet_id", rows.map((r) => r.id)).limit(100)
+        : { data: [] };
+      return rows.map((r) => ({ ...r, allergies: (allergies ?? []).filter((a) => a.pet_id === r.id).map((a) => a.allergy_name) })) as Pet[];
     },
   });
 
@@ -50,9 +55,10 @@ export function GuidedProductSearch({ intent, query, lat, lng }: { intent: Produ
         intent, query, lat, lng,
         pet: {
           name: known.name ?? undefined, species, life_stage: known.lifeStage ?? answers.life_stage,
-          size: known.size ?? undefined, breed: known.breed ?? undefined,
+          size: known.size ?? answers.size ?? undefined, breed: known.breed ?? undefined,
+          personality: known.personality ?? undefined, allergies: known.allergies?.length ? known.allergies : undefined,
         },
-        answers: Object.fromEntries(questions.filter((q) => q.id !== "species" && q.id !== "life_stage").map((q) => [q.id, answers[q.id]])),
+        answers: Object.fromEntries(questions.filter((q) => !["species", "life_stage", "size"].includes(q.id)).map((q) => [q.id, answers[q.id]])),
       };
       const { data, error } = await supabase.functions.invoke("pet-care-recommend", { body });
       if (error) throw error;
@@ -65,6 +71,7 @@ export function GuidedProductSearch({ intent, query, lat, lng }: { intent: Produ
 
   const label = PRODUCT_INTENTS[intent].label;
   const who = known.name ?? "your pet";
+  const facts = pet ? profileFacts(known) : [];
 
   if (!user) {
     return (
@@ -97,6 +104,12 @@ export function GuidedProductSearch({ intent, query, lat, lng }: { intent: Produ
         </fieldset>
       )}
 
+      {facts.length > 0 && (
+        <p className="mt-3 text-xs text-muted-foreground" data-testid="guided-profile-facts">
+          From {who}'s profile: {facts.join(" · ")}
+        </p>
+      )}
+
       {questions.map((q) => (pets && pets.length > 0 && petId === null ? null : (
         <fieldset key={q.id} className="mt-3">
           <legend className="text-xs font-medium text-muted-foreground mb-1.5">{q.prompt}</legend>
@@ -123,7 +136,7 @@ export function GuidedProductSearch({ intent, query, lat, lng }: { intent: Produ
         <div className="mt-4 space-y-3" aria-live="polite">
           {result.picks.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              We don't have a matching {label} option on PawBucks near you yet. {result.tips.length > 0 ? "Here's what to look for in the meantime:" : ""}
+              We don't have matching {label} on PawBucks near you yet. {result.tips.length > 0 ? "Here's what to look for in the meantime:" : ""}
             </p>
           ) : (
             <>

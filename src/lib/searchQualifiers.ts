@@ -1,8 +1,8 @@
 // Guided product search: when a pet owner searches something broad like "food" or
 // "treats", ask a few quick questions before recommending. Add a new entry to
-// PRODUCT_INTENTS to guide another product type (supplements, toys, shampoo…).
+// PRODUCT_INTENTS to guide another product type (shampoo, beds…).
 
-export type ProductIntent = "food" | "treats";
+export type ProductIntent = "supplements" | "toys" | "treats" | "food";
 export type Species = "dog" | "cat" | "other";
 export type LifeStage = "young" | "adult" | "senior";
 
@@ -18,6 +18,9 @@ export interface KnownPet {
   lifeStage?: LifeStage | null;
   size?: string | null;
   breed?: string | null;
+  personality?: string | null;
+  /** Active allergies recorded on the pet's profile. */
+  allergies?: string[];
 }
 
 const SPECIES_QUESTION: QualifierQuestion = {
@@ -52,12 +55,98 @@ const NEEDS_QUESTION: QualifierQuestion = {
   ],
 };
 
-export const PRODUCT_INTENTS: Record<ProductIntent, { label: string; pattern: RegExp; questions: QualifierQuestion[] }> = {
-  // Treats is checked first so "dog treats" is not read as a food search.
+const SIZE_QUESTION: QualifierQuestion = {
+  id: "size",
+  prompt: "What size?",
+  options: [
+    { value: "small", label: "Small" },
+    { value: "medium", label: "Medium" },
+    { value: "large", label: "Large" },
+  ],
+};
+
+const allergiesQuestion = (known: KnownPet): QualifierQuestion[] =>
+  known.allergies?.length ? [] : [{
+    id: "sensitivities",
+    prompt: "Any allergies or sensitivities?",
+    options: [
+      { value: "none", label: "None that I know of" },
+      { value: "food_allergies", label: "Food allergies" },
+      { value: "sensitive_stomach", label: "Sensitive stomach" },
+      { value: "on_medication", label: "Takes medication" },
+    ],
+  }];
+
+type IntentConfig = { label: string; pattern: RegExp; questions: (known: KnownPet) => QualifierQuestion[] };
+
+// Checked in this order: "chew toy" is a toy search, "dog treats" is not a food search.
+export const PRODUCT_INTENTS: Record<ProductIntent, IntentConfig> = {
+  supplements: {
+    label: "supplements",
+    pattern: /\b(supplements?|vitamins?|multivitamins?|probiotics?|glucosamine|fish oil|omega[- ]?3s?)\b/i,
+    questions: (known) => [
+      {
+        id: "goal",
+        prompt: "What do you want to support?",
+        options: [
+          { value: "joints", label: "Joints & mobility" },
+          { value: "skin_coat", label: "Skin & coat" },
+          { value: "digestion", label: "Digestion" },
+          { value: "calming", label: "Calming" },
+          { value: "general", label: "General wellness" },
+        ],
+      },
+      {
+        id: "form",
+        prompt: "Which form is easiest?",
+        options: [
+          { value: "chews", label: "Soft chews" },
+          { value: "powder", label: "Powder on food" },
+          { value: "liquid", label: "Liquid or oil" },
+          { value: "any", label: "No preference" },
+        ],
+      },
+      ...allergiesQuestion(known),
+    ],
+  },
+  toys: {
+    label: "toys",
+    pattern: /\b(toys?|balls?|frisbees?|plush(?:ies)?|squeak(?:y|ers?)|tug|puzzles?|catnip)\b/i,
+    questions: (known) => [
+      ...(known.size ? [] : [SIZE_QUESTION]),
+      {
+        id: "play",
+        prompt: known.name ? `How does ${known.name} like to play?` : "How do they like to play?",
+        options: known.species === "cat"
+          ? [
+              { value: "chase", label: "Chase & pounce" },
+              { value: "puzzle", label: "Puzzles & treats" },
+              { value: "catnip", label: "Catnip & kickers" },
+              { value: "solo", label: "Solo play" },
+            ]
+          : [
+              { value: "fetch", label: "Fetch" },
+              { value: "tug", label: "Tug" },
+              { value: "chew", label: "Chewing" },
+              { value: "puzzle", label: "Puzzles & treats" },
+              { value: "cuddle", label: "Cuddle toys" },
+            ],
+      },
+      ...(known.species === "cat" ? [] : [{
+        id: "chew_strength",
+        prompt: "How tough on toys?",
+        options: [
+          { value: "gentle", label: "Gentle" },
+          { value: "average", label: "Average" },
+          { value: "power", label: "Destroys everything" },
+        ],
+      }]),
+    ],
+  },
   treats: {
     label: "treats",
     pattern: /\b(treats?|chews?|snacks?|biscuits?|jerky)\b/i,
-    questions: [
+    questions: () => [
       {
         id: "purpose",
         prompt: "What are they for?",
@@ -74,7 +163,7 @@ export const PRODUCT_INTENTS: Record<ProductIntent, { label: string; pattern: Re
   food: {
     label: "food",
     pattern: /\b(foods?|kibble|diet|meals?|feed|feeding)\b/i,
-    questions: [
+    questions: () => [
       {
         id: "diet",
         prompt: "What kind of food?",
@@ -110,12 +199,38 @@ export function lifeStageFromBirthday(birthday?: string | null, species?: Specie
   return years >= (species === "cat" ? 10 : 7) ? "senior" : "adult";
 }
 
+const SIZES = ["small", "medium", "large"];
+
 export function knownFromPet(
-  pet: { name?: string | null; type?: string | null; birthday?: string | null; size?: string | null; breed?: string | null },
+  pet: {
+    name?: string | null; type?: string | null; birthday?: string | null; size?: string | null; breed?: string | null;
+    personality_type?: string | null; allergies?: string[] | null;
+  },
   now: Date = new Date(),
 ): KnownPet {
   const species: Species = pet.type === "dog" || pet.type === "cat" ? pet.type : "other";
-  return { name: pet.name, species, lifeStage: lifeStageFromBirthday(pet.birthday, species, now), size: pet.size, breed: pet.breed };
+  const size = (pet.size ?? "").trim().toLowerCase();
+  return {
+    name: pet.name, species, lifeStage: lifeStageFromBirthday(pet.birthday, species, now),
+    size: SIZES.includes(size) ? size : null, breed: pet.breed,
+    personality: pet.personality_type || null,
+    allergies: (pet.allergies ?? []).map((a) => a.trim()).filter(Boolean).slice(0, 10),
+  };
+}
+
+const words = (v: string) => { const t = v.replace(/_/g, " ").trim(); return t ? t[0].toUpperCase() + t.slice(1) : ""; };
+
+/** What the pet's profile already tells us, shown so the owner sees why fewer questions are asked. */
+export function profileFacts(known: KnownPet): string[] {
+  const stage = known.lifeStage === "young" ? (known.species === "cat" ? "Kitten" : known.species === "dog" ? "Puppy" : "Young") : known.lifeStage ? words(known.lifeStage) : null;
+  return [
+    known.species && known.species !== "other" ? words(known.species) : null,
+    stage,
+    known.size ? `${words(known.size)} size` : null,
+    known.breed ? known.breed.trim() : null,
+    known.personality ? `${words(known.personality)} personality` : null,
+    known.allergies?.length ? `Allergies: ${known.allergies.join(", ")}` : null,
+  ].filter(Boolean) as string[];
 }
 
 /** Questions still worth asking — anything the pet's profile already answers is skipped. */
@@ -123,5 +238,5 @@ export function questionsFor(intent: ProductIntent, known: KnownPet = {}): Quali
   const list: QualifierQuestion[] = [];
   if (!known.species) list.push(SPECIES_QUESTION);
   if (!known.lifeStage) list.push(lifeStageQuestion(known.species));
-  return [...list, ...PRODUCT_INTENTS[intent].questions];
+  return [...list, ...PRODUCT_INTENTS[intent].questions(known)];
 }
