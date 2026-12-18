@@ -1,0 +1,164 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Loader2, Phone, Sparkles } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
+import { knownFromPet, PRODUCT_INTENTS, questionsFor, type KnownPet, type ProductIntent } from "@/lib/searchQualifiers";
+
+type Pet = { id: string; name: string; type: string | null; breed: string | null; birthday: string | null; size: string | null };
+type Pick = {
+  kind: "product" | "provider"; id: string; source?: string; title: string; sub: string | null; price: number | null;
+  merchant_id: string | null; phone: string | null; dist: number | null; reason: string;
+};
+type Recommendation = { summary: string | null; picks: Pick[]; tips: string[]; candidate_count: number };
+
+const pill = (active: boolean) =>
+  `text-xs rounded-full border px-3 py-1.5 transition-colors ${active ? "bg-primary text-primary-foreground border-primary" : "hover:bg-primary/10 hover:border-primary/40"}`;
+
+/** Quick qualifying questions for broad product searches, then picks from what the platform offers. */
+export function GuidedProductSearch({ intent, query, lat, lng }: { intent: ProductIntent; query: string; lat: number | null; lng: number | null }) {
+  const { user } = useAuth();
+  const [petId, setPetId] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+
+  const { data: pets } = useQuery({
+    queryKey: ["guided-search-pets", user?.id],
+    enabled: !!user,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("pet_profiles").select("id, name, type, breed, birthday, size")
+        .eq("user_id", user!.id).order("created_at", { ascending: true }).limit(10);
+      if (error) throw error;
+      return (data ?? []) as Pet[];
+    },
+  });
+
+  // Start with the owner's first pet so its profile answers what it can.
+  useEffect(() => { if (pets?.length && petId === null) setPetId(pets[0].id); }, [pets, petId]);
+
+  const pet = pets?.find((p) => p.id === petId) ?? null;
+  const known: KnownPet = useMemo(() => (pet ? knownFromPet(pet) : {}), [pet]);
+  const questions = useMemo(() => questionsFor(intent, known), [intent, known]);
+  const ready = questions.every((q) => answers[q.id]);
+
+  const recommend = useMutation({
+    mutationFn: async () => {
+      const species = known.species ?? answers.species;
+      const body = {
+        intent, query, lat, lng,
+        pet: {
+          name: known.name ?? undefined, species, life_stage: known.lifeStage ?? answers.life_stage,
+          size: known.size ?? undefined, breed: known.breed ?? undefined,
+        },
+        answers: Object.fromEntries(questions.filter((q) => q.id !== "species" && q.id !== "life_stage").map((q) => [q.id, answers[q.id]])),
+      };
+      const { data, error } = await supabase.functions.invoke("pet-care-recommend", { body });
+      if (error) throw error;
+      return data as Recommendation;
+    },
+  });
+
+  // New search type or a different pet: earlier picks no longer apply.
+  useEffect(() => { setAnswers({}); recommend.reset(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [intent, petId]);
+
+  const label = PRODUCT_INTENTS[intent].label;
+  const who = known.name ?? "your pet";
+
+  if (!user) {
+    return (
+      <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm" data-testid="guided-search">
+        <div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-primary" />Not sure which {label} to pick?</div>
+        <p className="text-muted-foreground mt-1">
+          <Link to="/auth" className="text-primary underline underline-offset-2">Sign in</Link> and answer a few quick questions to get picks matched to your pet.
+        </p>
+      </div>
+    );
+  }
+
+  const result = recommend.data;
+
+  return (
+    <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-3" data-testid="guided-search">
+      <div className="flex items-center gap-2 text-sm font-semibold">
+        <Sparkles className="h-4 w-4 text-primary" />Let's find the right {label} for {who}
+      </div>
+
+      {pets && pets.length > 0 && (
+        <fieldset className="mt-3">
+          <legend className="text-xs font-medium text-muted-foreground mb-1.5">Who is it for?</legend>
+          <div className="flex flex-wrap gap-2">
+            {pets.map((p) => (
+              <button key={p.id} type="button" aria-pressed={petId === p.id} className={pill(petId === p.id)} onClick={() => setPetId(p.id)}>{p.name}</button>
+            ))}
+            <button type="button" aria-pressed={petId === ""} className={pill(petId === "")} onClick={() => setPetId("")}>Another pet</button>
+          </div>
+        </fieldset>
+      )}
+
+      {questions.map((q) => (pets && pets.length > 0 && petId === null ? null : (
+        <fieldset key={q.id} className="mt-3">
+          <legend className="text-xs font-medium text-muted-foreground mb-1.5">{q.prompt}</legend>
+          <div className="flex flex-wrap gap-2">
+            {q.options.map((o) => (
+              <button key={o.value} type="button" aria-pressed={answers[q.id] === o.value} className={pill(answers[q.id] === o.value)}
+                onClick={() => { setAnswers((a) => ({ ...a, [q.id]: o.value })); recommend.reset(); }}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )))}
+
+      <Button size="sm" className="mt-4" disabled={!ready || recommend.isPending} onClick={() => recommend.mutate()}>
+        {recommend.isPending ? <><Loader2 className="h-4 w-4 mr-1.5 animate-spin" />Finding matches…</> : `Show picks for ${who}`}
+      </Button>
+
+      {recommend.isError && (
+        <p className="mt-3 text-sm text-destructive" role="alert">Recommendations aren't available right now. Your search results are still below.</p>
+      )}
+
+      {result && (
+        <div className="mt-4 space-y-3" aria-live="polite">
+          {result.picks.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              We don't have a matching {label} option on PawBucks near you yet. {result.tips.length > 0 ? "Here's what to look for in the meantime:" : ""}
+            </p>
+          ) : (
+            <>
+              {result.summary && <p className="text-sm">{result.summary}</p>}
+              <div className="grid gap-2 sm:grid-cols-2">
+                {result.picks.map((p) => (
+                  <div key={`${p.kind}-${p.source ?? ""}-${p.id}`} className="rounded-xl border bg-card p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-medium truncate">{p.title}</div>
+                        <div className="text-xs text-muted-foreground truncate">
+                          {[p.sub, p.price != null ? `$${Number(p.price).toFixed(2)}` : null, p.dist != null ? `${p.dist < 10 ? p.dist.toFixed(1) : Math.round(p.dist)} mi` : null].filter(Boolean).join(" · ")}
+                        </div>
+                      </div>
+                      {p.merchant_id ? (
+                        <Button asChild size="sm" variant="outline" className="shrink-0"><Link to={`/merchant/${p.merchant_id}`}>View</Link></Button>
+                      ) : p.kind === "product" ? (
+                        <Button asChild size="sm" variant="outline" className="shrink-0"><Link to={`/pet-store/${p.id}`}>View</Link></Button>
+                      ) : p.phone ? (
+                        <Button asChild size="sm" variant="outline" className="shrink-0"><a href={`tel:${p.phone}`}><Phone className="h-3.5 w-3.5 mr-1" />Call</a></Button>
+                      ) : null}
+                    </div>
+                    <p className="text-xs mt-2 text-foreground/80">{p.reason}</p>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          {result.tips.length > 0 && (
+            <ul className="text-xs text-muted-foreground list-disc pl-5 space-y-1">
+              {result.tips.map((t) => <li key={t}>{t}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

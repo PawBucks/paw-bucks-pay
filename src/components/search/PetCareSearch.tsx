@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useUserLocation } from "@/hooks/useUserLocation";
+import { detectProductIntent } from "@/lib/searchQualifiers";
+import { GuidedProductSearch } from "./GuidedProductSearch";
 
 type Results = { services: any[]; products: any[]; providers: any[]; places: any[] };
 type Suggestion = { kind: "recent" | "book_again" | "service" | "event"; label: string; query?: string; merchant_id?: string };
@@ -61,6 +63,7 @@ export function PetCareSearch({ bookingPetId, bookingIntent, initialQuery }: { b
     return s ? `?${s}` : "";
   })();
 
+  const productIntent = detectProductIntent(q);
   const total = data ? data.services.length + data.products.length + data.providers.length + data.places.length : 0;
 
   return (
@@ -85,6 +88,8 @@ export function PetCareSearch({ bookingPetId, bookingIntent, initialQuery }: { b
             ))}
           </div>
         )}
+
+        {productIntent && <GuidedProductSearch intent={productIntent} query={q} lat={lat} lng={lng} />}
 
         {q.length >= 2 && isError && (
           <p className="mt-4 text-sm text-destructive">Search isn't available right now. Please try again.</p>

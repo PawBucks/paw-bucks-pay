@@ -35,3 +35,7 @@
 - [x] Shorten first-run pet setup to name, type and care need; skip the quiz; land on matching local pros in Discover.
 - [ ] Verify a brand-new signup end to end — no new account or pet was created during checks.
 - [x] Re-anchor the landing page around account-free local pet-care search with service shortcuts, live results and full Discover handoff; two tests and desktop/phone browser checks passed.
+
+- [x] Guided food and treats search on Discover: quick questions pre-filled from the pet's profile, then AI picks limited to what the platform lists; 4 tests and a signed-in phone check passed.
+- [ ] Add the guided questions to the landing-page search and to more product types (supplements, toys, grooming products).
+- [ ] Product picks need products: the store has no active items, so picks are currently local shops only.

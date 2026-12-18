@@ -14,6 +14,7 @@
   "dependencies": {
     "@capacitor/core": "^8.1.0",
     "@hookform/resolvers": "^3.10.0",
+    "@lovable.dev/ai-gateway": "^0.3.7",
     "@lovable.dev/cloud-auth-js": "^1.0.0",
     "@lovable.dev/mcp-js": "1.0.0",
     "@radix-ui/react-accordion": "^1.2.11",
