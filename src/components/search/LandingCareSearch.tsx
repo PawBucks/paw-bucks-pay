@@ -52,6 +52,9 @@ type ProviderResult = {
   address?: string | null;
   phone?: string | null;
   dist?: number | null;
+  website_url?: string | null;
+  instagram_url?: string | null;
+  booking_url?: string | null;
 };
 
 type ProductResult = {
@@ -198,6 +201,8 @@ export function LandingCareSearch() {
                         <Link className="pl-result-action" to={`/merchant/${provider.id}`} aria-label={`View ${provider.business_name}`}>View</Link>
                       ) : provider.phone ? (
                         <a className="pl-result-action" href={`tel:${provider.phone}`} aria-label={`Call ${provider.business_name}`}><Phone className="h-3.5 w-3.5" aria-hidden="true" /> Call</a>
+                      ) : provider.booking_url || provider.website_url || provider.instagram_url ? (
+                        <a className="pl-result-action" href={(provider.booking_url || provider.website_url || provider.instagram_url)!} target="_blank" rel="noopener noreferrer" aria-label={`${provider.booking_url ? "Book with" : provider.website_url ? "Visit the website of" : "See"} ${provider.business_name}${provider.booking_url || provider.website_url ? "" : " on Instagram"}`}>{provider.booking_url ? "Book" : provider.website_url ? "Website" : "Instagram"}</a>
                       ) : (
                         <Link className="pl-result-action" to="/directory" aria-label={`Find ${provider.business_name} in the directory`}>Directory</Link>
                       )}

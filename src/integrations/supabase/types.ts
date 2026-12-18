@@ -12678,11 +12678,15 @@ export type Database = {
       public_pet_pros: {
         Row: {
           address: string | null
+          booking_url: string | null
           business_name: string
           category: string
           created_at: string
+          details_checked_at: string | null
           email: string | null
+          facebook_url: string | null
           id: string
+          instagram_url: string | null
           is_hidden: boolean
           latitude: number | null
           linked_merchant_id: string | null
@@ -12692,17 +12696,22 @@ export type Database = {
           reuse_confirmed: boolean
           source_key: string
           source_url: string
+          tiktok_url: string | null
           updated_at: string
           website_url: string | null
         }
         ComputedFields: never
         Insert: {
           address?: string | null
+          booking_url?: string | null
           business_name: string
           category?: string
           created_at?: string
+          details_checked_at?: string | null
           email?: string | null
+          facebook_url?: string | null
           id?: string
+          instagram_url?: string | null
           is_hidden?: boolean
           latitude?: number | null
           linked_merchant_id?: string | null
@@ -12712,16 +12721,21 @@ export type Database = {
           reuse_confirmed?: boolean
           source_key: string
           source_url: string
+          tiktok_url?: string | null
           updated_at?: string
           website_url?: string | null
         }
         Update: {
           address?: string | null
+          booking_url?: string | null
           business_name?: string
           category?: string
           created_at?: string
+          details_checked_at?: string | null
           email?: string | null
+          facebook_url?: string | null
           id?: string
+          instagram_url?: string | null
           is_hidden?: boolean
           latitude?: number | null
           linked_merchant_id?: string | null
@@ -12731,6 +12745,7 @@ export type Database = {
           reuse_confirmed?: boolean
           source_key?: string
           source_url?: string
+          tiktok_url?: string | null
           updated_at?: string
           website_url?: string | null
         }

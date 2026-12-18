@@ -9,6 +9,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useUserLocation } from "@/hooks/useUserLocation";
 import { detectGuidedIntent } from "@/lib/searchQualifiers";
 import { GuidedCareSearch } from "./GuidedCareSearch";
+import { ProLinks } from "@/components/pros/ProLinks";
 
 type Results = { services: any[]; products: any[]; providers: any[]; places: any[] };
 type Suggestion = { kind: "recent" | "book_again" | "service" | "event"; label: string; query?: string; merchant_id?: string };
@@ -133,6 +134,7 @@ export function PetCareSearch({ bookingPetId, bookingIntent, initialQuery }: { b
                     ) : p.phone ? (
                       <Button asChild size="sm" variant="outline"><a href={`tel:${p.phone}`}><Phone className="h-3.5 w-3.5 mr-1" />Call</a></Button>
                     ) : null}
+                    {p.source === "public" && <ProLinks compact name={p.business_name} links={{ booking: p.booking_url, website: p.website_url, instagram: p.instagram_url, tiktok: p.tiktok_url, facebook: p.facebook_url }} />}
                     {p.address && (
                       <Button asChild size="sm" variant="ghost"><a href={dirs(p.address)} target="_blank" rel="noopener noreferrer"><Navigation className="h-3.5 w-3.5" /></a></Button>
                     )}

@@ -8,22 +8,23 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Search, Map, List, MapPin, Phone, Globe, ArrowUpRight, Store, ShieldCheck } from "lucide-react";
+import { Search, Map, List, MapPin, Phone, ArrowUpRight, Store, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { DirectoryPro, filterPros } from "@/lib/petPros";
 import { PetProMap } from "./PetProMap";
+import { ProLinks } from "./ProLinks";
 const categories = ["all", "grooming", "veterinary", "training", "boarding", "daycare", "walker", "pet_store", "mobile_groomer"];
 export async function loadDirectoryPros(): Promise<DirectoryPro[]> {
   const [merchants, vets, external] = await Promise.all([
     supabase.from("merchants_public").select("id,business_name,business_type,business_categories,logo_url,address,phone,website_url,latitude,longitude"),
     supabase.from("partner_vets_public").select("id,name,clinic_name,location,website_url"),
-    supabase.from("public_pet_pros").select("id,business_name,category,address,phone,website_url,latitude,longitude,source_url").eq("is_hidden", false).eq("reuse_confirmed", true).is("linked_merchant_id", null).is("linked_vet_id", null),
+    supabase.from("public_pet_pros").select("id,business_name,category,address,phone,website_url,latitude,longitude,source_url,instagram_url,facebook_url,tiktok_url,booking_url").eq("is_hidden", false).eq("reuse_confirmed", true).is("linked_merchant_id", null).is("linked_vet_id", null),
   ]);
   for (const r of [merchants, vets, external]) if (r.error) throw r.error;
   return [
     ...(merchants.data ?? []).map((p) => ({ id: p.id ?? "", name: p.business_name ?? "", category: p.business_type ?? "other", categories: p.business_categories ?? [], logo: p.logo_url, address: p.address, phone: p.phone, website: p.website_url, latitude: p.latitude, longitude: p.longitude, network: "pawbucks" as const, href: `/merchant/${p.id}` })),
     ...(vets.data ?? []).map((p) => ({ id: p.id ?? "", name: p.clinic_name || p.name || "Veterinary clinic", category: "veterinary", address: p.location, website: p.website_url, network: "pawbucks" as const })),
-    ...(external.data ?? []).map((p) => ({ id: p.id, name: p.business_name, category: p.category, address: p.address, phone: p.phone, website: p.website_url, latitude: p.latitude, longitude: p.longitude, network: "public" as const, sourceUrl: p.source_url })),
+    ...(external.data ?? []).map((p) => ({ id: p.id, name: p.business_name, category: p.category, address: p.address, phone: p.phone, website: p.website_url, latitude: p.latitude, longitude: p.longitude, network: "public" as const, sourceUrl: p.source_url, instagram: p.instagram_url, facebook: p.facebook_url, tiktok: p.tiktok_url, booking: p.booking_url })),
   ].sort((a, b) => a.name.localeCompare(b.name));
 }
 export function PetProDirectory({ bookingPetId, bookingIntent }: { bookingPetId?: string | null; bookingIntent?: string | null } = {}) {
@@ -45,7 +46,7 @@ export function PetProDirectory({ bookingPetId, bookingIntent }: { bookingPetId?
     <div className="flex gap-3"><div className="bg-muted text-primary rounded-md h-11 w-11 flex shrink-0 items-center justify-center">{p.logo ? <img src={p.logo} alt="" className="h-11 w-11 object-contain rounded-md" /> : <Store className="h-5 w-5" />}</div><div className="min-w-0"><h3 className="font-semibold break-words">{p.name}</h3><p className="text-sm capitalize text-muted-foreground">{p.category.replace(/_/g, " ")}</p></div></div>
     <Badge variant="outline">{p.network === "pawbucks" ? "PawBucks network" : "Public listing · Unclaimed"}</Badge>
     {p.address && <p className="text-sm text-muted-foreground flex gap-2"><MapPin className="h-4 w-4 shrink-0 mt-0.5" />{p.address}</p>}
-    <div className="flex flex-wrap gap-2">{p.phone && <Button size="sm" variant="outline" asChild><a href={`tel:${p.phone.replace(/[^+\d]/g, "")}`}><Phone className="h-3 w-3 mr-1" />Call</a></Button>}{p.address && <Button size="sm" variant="outline" asChild><a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.address)}`} target="_blank" rel="noopener noreferrer"><MapPin className="h-3 w-3 mr-1" />Directions</a></Button>}{p.website && <Button size="sm" variant="outline" asChild><a href={p.website} target="_blank" rel="noopener noreferrer"><Globe className="h-3 w-3 mr-1" />Website</a></Button>}{p.href && <Button size="sm" asChild><Link to={withBooking(p.href)!}>View profile<ArrowUpRight className="h-3 w-3 ml-1" /></Link></Button>}</div>
+    <div className="flex flex-wrap gap-2">{p.phone && <Button size="sm" variant="outline" asChild><a href={`tel:${p.phone.replace(/[^+\d]/g, "")}`}><Phone className="h-3 w-3 mr-1" />Call</a></Button>}{p.address && <Button size="sm" variant="outline" asChild><a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.address)}`} target="_blank" rel="noopener noreferrer"><MapPin className="h-3 w-3 mr-1" />Directions</a></Button>}<ProLinks name={p.name} links={p} />{p.href && <Button size="sm" asChild><Link to={withBooking(p.href)!}>View profile<ArrowUpRight className="h-3 w-3 ml-1" /></Link></Button>}</div>
     {p.sourceUrl && <a className="text-xs text-muted-foreground underline" href={p.sourceUrl} target="_blank" rel="noopener noreferrer">Public source</a>}
     {p.network === "public" && <Button className="w-full" variant="ghost" onClick={() => { setClaim(p); setEmail(user?.email ?? ""); }}><ShieldCheck className="h-4 w-4 mr-2" />Claim this listing</Button>}
   </article>;

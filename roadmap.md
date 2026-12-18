@@ -40,3 +40,7 @@
 - [x] Guided search extended to supplements, toys and services (grooming, walking and hikes, boarding and daycare, training).
 - [x] Add guided questions and AI recommendations to landing-page search for guests and signed-in owners; real guest phone check and 92 tests passed.
 - [ ] Product picks need products: the store has no active items, so picks are currently local shops only.
+
+- [x] Pet Pro research at scale: several areas and categories per run (12 searches max), directory sites filtered out, website lookups for address, phone, booking and social links, and those links on directory and search cards; 12 tests, a live Santa Monica search and a phone-screen check passed.
+- [ ] Verify a full admin run (search, look up, publish) — requesting user's testing account has only the user role; no listings were published.
+- [ ] Decide whether to add Google Maps business data as a second source — waiting on the owner's answer.
