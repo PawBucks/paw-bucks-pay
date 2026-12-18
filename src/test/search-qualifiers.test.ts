@@ -1,20 +1,20 @@
 import { describe, it, expect } from "vitest";
-import { detectProductIntent, knownFromPet, lifeStageFromBirthday, profileFacts, questionsFor } from "@/lib/searchQualifiers";
+import { detectGuidedIntent, knownFromPet, lifeStageFromBirthday, profileFacts, questionsFor } from "@/lib/searchQualifiers";
 
 const now = new Date("2026-12-17T00:00:00Z");
 
 describe("guided product search", () => {
   it("asks qualifying questions for food and treats searches", () => {
-    expect(detectProductIntent("food")).toBe("food");
-    expect(detectProductIntent("Pet Food")).toBe("food");
-    expect(detectProductIntent("treats")).toBe("treats");
-    expect(detectProductIntent("dog treats")).toBe("treats");
+    expect(detectGuidedIntent("food")).toBe("food");
+    expect(detectGuidedIntent("Pet Food")).toBe("food");
+    expect(detectGuidedIntent("treats")).toBe("treats");
+    expect(detectGuidedIntent("dog treats")).toBe("treats");
   });
 
   it("asks qualifying questions for supplements and toys searches", () => {
-    for (const q of ["supplements", "joint supplement", "Dog vitamins", "probiotics", "fish oil"]) expect(detectProductIntent(q)).toBe("supplements");
-    for (const q of ["toys", "dog toy", "chew toy", "tennis ball", "catnip"]) expect(detectProductIntent(q)).toBe("toys");
-    expect(detectProductIntent("dental chews")).toBe("treats");
+    for (const q of ["supplements", "joint supplement", "Dog vitamins", "probiotics", "fish oil"]) expect(detectGuidedIntent(q)).toBe("supplements");
+    for (const q of ["toys", "dog toy", "chew toy", "tennis ball", "catnip"]) expect(detectGuidedIntent(q)).toBe("toys");
+    expect(detectGuidedIntent("dental chews")).toBe("treats");
   });
 
   it("uses pet profile details to skip supplement and toy questions", () => {
@@ -28,8 +28,27 @@ describe("guided product search", () => {
     expect(profileFacts(fiona)).toEqual(["Dog", "Adult", "Medium size", "Guard dog personality", "Allergies: Chicken"]);
   });
 
-  it("does not interrupt service searches", () => {
-    for (const q of ["Dog walker", "Groomer", "Dog hikes", "Vet", "f", ""]) expect(detectProductIntent(q)).toBeNull();
+  it("asks qualifying questions for service searches", () => {
+    for (const q of ["Groomer", "dog grooming", "bath", "nail trim"]) expect(detectGuidedIntent(q)).toBe("grooming");
+    for (const q of ["Dog walker", "Walker", "Dog hikes", "Hiker"]) expect(detectGuidedIntent(q)).toBe("walking");
+    for (const q of ["boarding", "dog daycare", "pet sitter", "kennel"]) expect(detectGuidedIntent(q)).toBe("boarding");
+    for (const q of ["dog training", "Trainer", "obedience", "puppy classes"]) expect(detectGuidedIntent(q)).toBe("training");
+    expect(detectGuidedIntent("training treats")).toBe("treats");
+  });
+
+  it("uses pet profile details to skip service questions", () => {
+    const ids = (i: "grooming" | "walking" | "boarding" | "training", k = {}) => questionsFor(i, k).map((q) => q.id);
+    expect(ids("grooming")).toEqual(["species", "life_stage", "size", "groom_type", "handling"]);
+    const fiona = knownFromPet({ name: "Fiona", type: "dog", birthday: "2023-06-01", size: "Medium" }, now);
+    expect(ids("grooming", fiona)).toEqual(["groom_type", "handling"]);
+    expect(ids("walking", fiona)).toEqual(["outing", "frequency", "energy"]);
+    expect(ids("boarding", fiona)).toEqual(["stay", "social", "care_needs"]);
+    expect(ids("boarding", knownFromPet({ name: "Milo", type: "cat", birthday: "2023-06-01" }, now))).toEqual(["size", "stay", "social", "care_needs"]);
+    expect(ids("training", fiona)).toEqual(["focus", "format"]);
+  });
+
+  it("does not interrupt other searches", () => {
+    for (const q of ["Vet", "Dog park", "Rawvolution", "f", ""]) expect(detectGuidedIntent(q)).toBeNull();
   });
 
   it("works out life stage from the pet's birthday", () => {

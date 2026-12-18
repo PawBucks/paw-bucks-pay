@@ -37,5 +37,6 @@
 - [x] Re-anchor the landing page around account-free local pet-care search with service shortcuts, live results and full Discover handoff; two tests and desktop/phone browser checks passed.
 
 - [x] Guided food and treats search on Discover: quick questions pre-filled from the pet's profile, then AI picks limited to what the platform lists; 4 tests and a signed-in phone check passed.
-- [ ] Add the guided questions to the landing-page search and to more product types (supplements, toys, grooming products).
+- [x] Guided search extended to supplements, toys and services (grooming, walking and hikes, boarding and daycare, training).
+- [ ] Add the guided questions to the landing-page search.
 - [ ] Product picks need products: the store has no active items, so picks are currently local shops only.

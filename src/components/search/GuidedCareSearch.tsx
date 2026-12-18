@@ -5,11 +5,11 @@ import { Loader2, Phone, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { knownFromPet, PRODUCT_INTENTS, profileFacts, questionsFor, type KnownPet, type ProductIntent } from "@/lib/searchQualifiers";
+import { GUIDED_INTENTS, knownFromPet, profileFacts, questionsFor, type GuidedIntent, type KnownPet } from "@/lib/searchQualifiers";
 
 type Pet = { id: string; name: string; type: string | null; breed: string | null; birthday: string | null; size: string | null; personality_type: string | null; allergies: string[] };
 type Pick = {
-  kind: "product" | "provider"; id: string; source?: string; title: string; sub: string | null; price: number | null;
+  kind: "product" | "service" | "provider"; id: string; source?: string; title: string; sub: string | null; price: number | null;
   merchant_id: string | null; phone: string | null; dist: number | null; reason: string;
 };
 type Recommendation = { summary: string | null; picks: Pick[]; tips: string[]; candidate_count: number };
@@ -17,13 +17,13 @@ type Recommendation = { summary: string | null; picks: Pick[]; tips: string[]; c
 const pill = (active: boolean) =>
   `text-xs rounded-full border px-3 py-1.5 transition-colors ${active ? "bg-primary text-primary-foreground border-primary" : "hover:bg-primary/10 hover:border-primary/40"}`;
 
-/** Quick qualifying questions for broad product searches, then picks from what the platform offers. */
-export function GuidedProductSearch({ intent, query, lat, lng }: { intent: ProductIntent; query: string; lat: number | null; lng: number | null }) {
+/** Quick qualifying questions for broad product and service searches, then picks from what the platform offers. */
+export function GuidedCareSearch({ intent, query, lat, lng }: { intent: GuidedIntent; query: string; lat: number | null; lng: number | null }) {
   const { user } = useAuth();
   const [petId, setPetId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
 
-  const { data: pets } = useQuery({
+  const { data: pets, isLoading: petsLoading } = useQuery({
     queryKey: ["guided-search-pets", user?.id],
     enabled: !!user,
     staleTime: 5 * 60_000,
@@ -46,7 +46,9 @@ export function GuidedProductSearch({ intent, query, lat, lng }: { intent: Produ
   const pet = pets?.find((p) => p.id === petId) ?? null;
   const known: KnownPet = useMemo(() => (pet ? knownFromPet(pet) : {}), [pet]);
   const questions = useMemo(() => questionsFor(intent, known), [intent, known]);
-  const ready = questions.every((q) => answers[q.id]);
+  // Hold the questions until the owner's pets load, so answers aren't wiped when a pet is picked for them.
+  const waiting = petsLoading || (!!pets?.length && petId === null);
+  const ready = !waiting && questions.every((q) => answers[q.id]);
 
   const recommend = useMutation({
     mutationFn: async () => {
@@ -69,7 +71,9 @@ export function GuidedProductSearch({ intent, query, lat, lng }: { intent: Produ
   // New search type or a different pet: earlier picks no longer apply.
   useEffect(() => { setAnswers({}); recommend.reset(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [intent, petId]);
 
-  const label = PRODUCT_INTENTS[intent].label;
+  const { label, plural } = GUIDED_INTENTS[intent];
+  // Booking links carry the chosen pet so the business page opens ready to book for them.
+  const bookQs = `?intent=book${pet ? `&petId=${pet.id}` : ""}`;
   const who = known.name ?? "your pet";
   const facts = pet ? profileFacts(known) : [];
 
@@ -110,7 +114,7 @@ export function GuidedProductSearch({ intent, query, lat, lng }: { intent: Produ
         </p>
       )}
 
-      {questions.map((q) => (pets && pets.length > 0 && petId === null ? null : (
+      {questions.map((q) => (waiting ? null : (
         <fieldset key={q.id} className="mt-3">
           <legend className="text-xs font-medium text-muted-foreground mb-1.5">{q.prompt}</legend>
           <div className="flex flex-wrap gap-2">
@@ -136,7 +140,7 @@ export function GuidedProductSearch({ intent, query, lat, lng }: { intent: Produ
         <div className="mt-4 space-y-3" aria-live="polite">
           {result.picks.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              We don't have matching {label} on PawBucks near you yet. {result.tips.length > 0 ? "Here's what to look for in the meantime:" : ""}
+              We don't have matching {plural} on PawBucks near you yet. {result.tips.length > 0 ? "Here's what to look for in the meantime:" : ""}
             </p>
           ) : (
             <>
@@ -151,7 +155,9 @@ export function GuidedProductSearch({ intent, query, lat, lng }: { intent: Produ
                           {[p.sub, p.price != null ? `$${Number(p.price).toFixed(2)}` : null, p.dist != null ? `${p.dist < 10 ? p.dist.toFixed(1) : Math.round(p.dist)} mi` : null].filter(Boolean).join(" · ")}
                         </div>
                       </div>
-                      {p.merchant_id ? (
+                      {p.kind === "service" && p.merchant_id ? (
+                        <Button asChild size="sm" className="shrink-0"><Link to={`/merchant/${p.merchant_id}${bookQs}`}>Book</Link></Button>
+                      ) : p.merchant_id ? (
                         <Button asChild size="sm" variant="outline" className="shrink-0"><Link to={`/merchant/${p.merchant_id}`}>View</Link></Button>
                       ) : p.kind === "product" ? (
                         <Button asChild size="sm" variant="outline" className="shrink-0"><Link to={`/pet-store/${p.id}`}>View</Link></Button>
