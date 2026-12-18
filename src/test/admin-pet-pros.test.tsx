@@ -41,4 +41,23 @@ describe("AdminPetPros batch research", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Run at most 12 searches at a time");
     expect(invokeMock).not.toHaveBeenCalled();
   });
+
+  it("locks Google candidates until their own website replaces the Google details", async () => {
+    invokeMock.mockImplementation((name: string) => Promise.resolve(name === "admin-pet-pro-google-research"
+      ? { data: { results: [{ business_name: "Google Groomer", category: "grooming", address: "1 Google Way", phone: "(310) 555-0100", source_url: "https://www.google.com/maps/search/?api=1&query_place_id=abc", website_url: "https://paws.example/" }], cached: false, searches: 1, failures: [] }, error: null }
+      : { data: { results: [{ url: "https://paws.example/", business_name: "Confirmed Groomer", address: "2 Independent Ave", phone: "(424) 555-0100" }] }, error: null }));
+    renderAdmin();
+    fireEvent.click(screen.getByRole("button", { name: "Google Maps" }));
+    fireEvent.click(screen.getByRole("button", { name: "Find candidates (1 search)" }));
+    await screen.findByDisplayValue("Google Groomer");
+    expect(screen.getByAltText("Powered by Google")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Publish reviewed listings" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Look up details for 1 website" }));
+    await screen.findByDisplayValue("Confirmed Groomer");
+    expect(screen.getByDisplayValue("2 Independent Ave")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("1 Google Way")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(screen.getByRole("button", { name: "Publish reviewed listings" })).toBeEnabled();
+  });
 });

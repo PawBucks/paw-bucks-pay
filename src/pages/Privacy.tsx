@@ -330,7 +330,7 @@ const Privacy = () => {
           </Section>
 
           <Section num="14" title="Third-Party Links and Services">
-            <p>The Platform may contain links to third-party websites or integrations (including Stripe and authentication providers). Their privacy practices are governed by their own policies, and we are not responsible for them.</p>
+            <p>The Platform may contain links to third-party websites or integrations (including Stripe, Google Maps and authentication providers). Their privacy practices are governed by their own policies, and we are not responsible for them. Information processed by Google through Google Maps features is subject to the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>.</p>
           </Section>
 
           <Section num="15" title="Automated Decision-Making">

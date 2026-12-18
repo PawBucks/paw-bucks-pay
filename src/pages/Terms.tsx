@@ -281,7 +281,7 @@ const Terms = () => {
           </Section>
 
           <Section num="10" title="Third-Party Services">
-            <p>The Platform integrates third-party services (e.g., Stripe, Mapbox, Google authentication, SMS/email providers). PawBucks is not responsible for, and disclaims all liability arising from, third-party services, websites, or content. Your use of third-party services is governed by their terms.</p>
+            <p>The Platform integrates third-party services (e.g., Stripe, Mapbox, Google authentication and Maps, SMS/email providers). PawBucks is not responsible for, and disclaims all liability arising from, third-party services, websites, or content. Your use of third-party services is governed by their terms. For features that use Google Maps, the <a href="https://cloud.google.com/maps-platform/terms" target="_blank" rel="noopener noreferrer">Google Maps Platform Terms</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer">Google Terms of Service</a> are incorporated by reference.</p>
           </Section>
 
           <Section num="11" title="Beta and Experimental Features">

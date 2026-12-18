@@ -43,4 +43,5 @@
 
 - [x] Pet Pro research at scale: several areas and categories per run (12 searches max), directory sites filtered out, website lookups for address, phone, booking and social links, and those links on directory and search cards; 12 tests, a live Santa Monica search and a phone-screen check passed.
 - [ ] Verify a full admin run (search, look up, publish) — requesting user's testing account has only the user role; no listings were published.
-- [ ] Decide whether to add Google Maps business data as a second source — waiting on the owner's answer.
+- [x] Add Google Places as a metered second Pet Pro discovery source with attribution, no results cache, bounded admin searches and own-website confirmation before publishing; credential check and 10 focused tests passed.
+- [ ] Verify a full Google-to-directory admin run — requesting user's testing account has only the user role; no external listings published.

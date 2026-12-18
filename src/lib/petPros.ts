@@ -12,6 +12,15 @@ export function mergeDetails<T extends Record<string, unknown>>(row: T, found: R
   return out as T;
 }
 
+export const isGoogleCandidate = (row: Pick<ImportRow, "source_url">) => {
+  try {
+    const host = new URL(row.source_url).hostname.toLowerCase();
+    return host === "google.com" || host.endsWith(".google.com");
+  } catch {
+    return false;
+  }
+};
+
 const clean = (v: unknown, max = 300) => String(v ?? "").trim().slice(0, max);
 const url = (v: unknown) => { const s = clean(v, 500); if (!s) return ""; try { const u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`); return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : ""; } catch { return ""; } };
 const withScheme = (v: unknown) => { const s = clean(v, 500); return !s ? "" : /^https?:\/\//i.test(s) ? s : s.startsWith("@") ? s : `https://${s}`; };
@@ -27,6 +36,26 @@ export function normalizeImportRow(raw: Record<string, unknown>): ImportRow | nu
   return { business_name, category: clean(raw.category, 60).toLowerCase() || "other", address: clean(raw.address) || undefined, phone: clean(raw.phone, 40) || undefined, email: clean(raw.email, 200) || undefined, website_url: url(raw.website_url ?? raw.website) || undefined, source_url, latitude: num(raw.latitude, -90, 90), longitude: num(raw.longitude, -180, 180),
     // A social link is kept only when it really points at that service; anything else is dropped.
     instagram_url: instagramUrl(withScheme(raw.instagram_url ?? raw.instagram)), facebook_url: facebookUrl(withScheme(raw.facebook_url ?? raw.facebook)), tiktok_url: tiktokUrl(withScheme(raw.tiktok_url ?? raw.tiktok)), booking_url: secure(raw.booking_url) };
+}
+
+/** Replaces transient Google review data with details independently found on the business's own website. */
+export function confirmGoogleCandidateFromWebsite(row: ImportRow, found: Record<string, unknown>): ImportRow {
+  const website = url(found.url);
+  return {
+    business_name: clean(found.business_name, 200),
+    category: row.category,
+    address: clean(found.address) || undefined,
+    phone: clean(found.phone, 40) || undefined,
+    email: clean(found.email, 200).toLowerCase() || undefined,
+    website_url: website || undefined,
+    source_url: website,
+    latitude: num(found.latitude, -90, 90),
+    longitude: num(found.longitude, -180, 180),
+    instagram_url: instagramUrl(found.instagram_url),
+    facebook_url: facebookUrl(found.facebook_url),
+    tiktok_url: tiktokUrl(found.tiktok_url),
+    booking_url: secure(found.booking_url),
+  };
 }
 
 export function filterPros(pros: DirectoryPro[], q: string, category: string, network: "all" | ProNetwork) {

@@ -10,7 +10,7 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 const Body = z.object({ urls: z.array(z.string().trim().url().max(500)).min(1).max(10) });
 const CACHE_MS = 30 * 86400000;
 const text = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
-type Details = { url: string; error?: string; address?: string; phone?: string; email?: string; instagram_url?: string; facebook_url?: string; tiktok_url?: string; booking_url?: string; latitude?: number; longitude?: number };
+type Details = { url: string; error?: string; business_name?: string; address?: string; phone?: string; email?: string; instagram_url?: string; facebook_url?: string; tiktok_url?: string; booking_url?: string; latitude?: number; longitude?: number };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -35,15 +35,16 @@ Deno.serve(async (req) => {
         method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           url: pageUrl, onlyMainContent: false,
-          formats: ["links", { type: "json", prompt: "Extract only details that are written on the page. Leave a field empty when it is not shown.", schema: { type: "object", properties: { street_address: { type: "string" }, phone: { type: "string" }, email: { type: "string" } } } }],
+          formats: ["links", { type: "json", prompt: "Extract only details that are written on the page. Leave a field empty when it is not shown.", schema: { type: "object", properties: { business_name: { type: "string" }, street_address: { type: "string" }, phone: { type: "string" }, email: { type: "string" } } } }],
         }),
       });
       const body = await r.text();
       if (!r.ok) { console.error(`Website lookup failed [${r.status}]: ${body.slice(0, 300)}`); if (r.status === 402 || r.status === 429) outOfCredits = r.status; return { url: pageUrl, error: `Could not read this website (${r.status})` }; }
       const data = JSON.parse(body)?.data ?? {};
       const found = extractContactLinks(Array.isArray(data.links) ? data.links : []);
-      const address = text(data.json?.street_address, 300); const phone = text(data.json?.phone, 40); const email = text(data.json?.email, 200).toLowerCase();
+      const businessName = text(data.json?.business_name, 200); const address = text(data.json?.street_address, 300); const phone = text(data.json?.phone, 40); const email = text(data.json?.email, 200).toLowerCase();
       const out: Details = { url: pageUrl, ...found };
+      if (businessName.length >= 2) out.business_name = businessName;
       // An address needs a street number; a phone needs ten digits. Anything else is left blank for the reviewer.
       if (/\d/.test(address) && address.length >= 8) out.address = address;
       if (!out.phone && phone.replace(/\D/g, "").length >= 10) out.phone = phone;
