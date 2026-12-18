@@ -45,3 +45,5 @@
 - [ ] Verify a full admin run (search, look up, publish) — requesting user's testing account has only the user role; no listings were published.
 - [x] Add Google Places as a metered second Pet Pro discovery source with attribution, no results cache, bounded admin searches and own-website confirmation before publishing; credential check and 10 focused tests passed.
 - [ ] Verify a full Google-to-directory admin run — requesting user's testing account has only the user role; no external listings published.
+- [x] Google Maps candidates publish directly (place reference kept, duplicates skipped, map pins added); every public listing has its own page with a claim prompt; approving a claim sets up the business account in one step. 107 tests passed.
+- [ ] Verify a real Google publish and a real claim approval — requesting user's testing account has only the user role, so neither was run against live data.

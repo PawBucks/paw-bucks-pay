@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
 
     const failures: { location: string; category: string; status: number; error: string }[] = [];
     const runOne = async ({ location, category }: { location: string; category: (typeof CATEGORIES)[number] }) => {
-      // Deliberately no database cache: Google's Places content may be reviewed but not retained as a directory copy.
+      // No search cache: each run is a fresh, metered request and only listings an admin publishes are kept.
       const response = await fetch("https://connector-gateway.lovable.dev/google_maps/places/v1/places:searchText", {
         method: "POST",
         headers: {

@@ -7,7 +7,11 @@ import { extractContactLinks, isDirectoryUrl } from "../_shared/pet-pro-extract.
 // Looks up contact, social and booking details on a business's own website.
 // Admin-only, at most 10 pages per request, and each page is cached for 30 days.
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-const Body = z.object({ urls: z.array(z.string().trim().url().max(500)).min(1).max(10) });
+const Body = z.object({
+  urls: z.array(z.string().trim().url().max(500)).max(10).default([]),
+  // Addresses to place on the map (Mapbox). No website is read for these.
+  addresses: z.array(z.string().trim().min(5).max(300)).max(50).default([]),
+}).refine((b) => b.urls.length + b.addresses.length > 0, { message: "Provide urls or addresses" });
 const CACHE_MS = 30 * 86400000;
 const text = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 type Details = { url: string; error?: string; business_name?: string; address?: string; phone?: string; email?: string; instagram_url?: string; facebook_url?: string; tiktok_url?: string; booking_url?: string; latitude?: number; longitude?: number };
@@ -21,8 +25,17 @@ Deno.serve(async (req) => {
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", u.user.id).in("role", ["admin", "superadmin"]); if (!roles?.length) return json({ error: "Not authorized" }, 403);
     const parsed = Body.safeParse(await req.json().catch(() => null)); if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400);
-    const apiKey = Deno.env.get("FIRECRAWL_API_KEY"); if (!apiKey) return json({ error: "Website lookup is not configured" }, 500);
+    const apiKey = Deno.env.get("FIRECRAWL_API_KEY"); if (parsed.data.urls.length && !apiKey) return json({ error: "Website lookup is not configured" }, 500);
     const mapbox = Deno.env.get("MAPBOX_PUBLIC_TOKEN");
+    const geocode = async (address: string): Promise<{ latitude: number; longitude: number } | null> => {
+      if (!mapbox) return null;
+      try {
+        const g = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json?access_token=${mapbox}&limit=1&country=US`);
+        const f = g.ok ? (await g.json())?.features?.[0] : null;
+        // Only street-level matches: a city-level guess would put the pin in the wrong place.
+        return f && Array.isArray(f.center) && (f.place_type ?? []).includes("address") ? { longitude: f.center[0], latitude: f.center[1] } : null;
+      } catch (e) { console.error("Geocoding failed", e); return null; }
+    };
     let outOfCredits = 0;
 
     const lookup = async (pageUrl: string): Promise<Details> => {
@@ -49,21 +62,16 @@ Deno.serve(async (req) => {
       if (/\d/.test(address) && address.length >= 8) out.address = address;
       if (!out.phone && phone.replace(/\D/g, "").length >= 10) out.phone = phone;
       if (!out.email && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email)) out.email = email;
-      if (out.address && mapbox) {
-        try {
-          const g = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(out.address)}.json?access_token=${mapbox}&limit=1&country=US`);
-          const f = g.ok ? (await g.json())?.features?.[0] : null;
-          // Only street-level matches: a city-level guess would put the pin in the wrong place.
-          if (f && Array.isArray(f.center) && (f.place_type ?? []).includes("address")) { out.longitude = f.center[0]; out.latitude = f.center[1]; }
-        } catch (e) { console.error("Geocoding failed", e); }
-      }
+      if (out.address) { const pin = await geocode(out.address); if (pin) Object.assign(out, pin); }
       await admin.from("pet_pro_search_cache").upsert({ search_key: key, results: out, created_at: new Date().toISOString() });
       return out;
     };
 
     const urls = [...new Set(parsed.data.urls)]; const results: Details[] = [];
     for (let i = 0; i < urls.length; i += 3) results.push(...await Promise.all(urls.slice(i, i + 3).map((p) => lookup(p).catch((e) => { console.error("lookup", e); return { url: p, error: "Could not read this website" } as Details; }))));
-    if (outOfCredits && results.every((r) => r.error)) return json({ error: outOfCredits === 402 ? "Website lookups are out of credits." : "Too many lookups right now. Try again in a minute.", status: outOfCredits }, outOfCredits);
-    return json({ results });
+    const addresses = [...new Set(parsed.data.addresses)]; const geocoded: { address: string; latitude: number; longitude: number }[] = [];
+    for (let i = 0; i < addresses.length; i += 5) for (const [j, pin] of (await Promise.all(addresses.slice(i, i + 5).map(geocode))).entries()) if (pin) geocoded.push({ address: addresses[i + j], ...pin });
+    if (urls.length && outOfCredits && results.every((r) => r.error)) return json({ error: outOfCredits === 402 ? "Website lookups are out of credits." : "Too many lookups right now. Try again in a minute.", status: outOfCredits }, outOfCredits);
+    return json({ results, geocoded });
   } catch (e) { console.error("admin-pet-pro-enrich", e); return json({ error: "Unable to look up website details" }, 500); }
 });

@@ -330,6 +330,13 @@
       "when": 1797623956142,
       "tag": "0046_pet_pro_social_links",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797626098345,
+      "tag": "0047_pet_pro_google_listings_and_claim_accounts",
+      "breakpoints": true
     }
   ]
 }

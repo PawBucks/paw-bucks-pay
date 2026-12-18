@@ -1,4 +1,4 @@
-// Pure Google Places response mapping. Results are transient review candidates, never cached.
+// Pure Google Places response mapping. Search results are not cached; a published listing keeps the place ID so it is never imported twice.
 export type GooglePlace = {
   id?: unknown;
   displayName?: { text?: unknown };
@@ -31,5 +31,6 @@ export function candidateFromGooglePlace(place: GooglePlace, category: string) {
     phone: text(place.nationalPhoneNumber, 40),
     website_url: webUrl(place.websiteUri),
     source_url,
+    google_place_id: /^[A-Za-z0-9_-]{5,200}$/.test(id) ? id : undefined,
   };
 }

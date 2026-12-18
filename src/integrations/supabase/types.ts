@@ -12685,6 +12685,7 @@ export type Database = {
           details_checked_at: string | null
           email: string | null
           facebook_url: string | null
+          google_place_id: string | null
           id: string
           instagram_url: string | null
           is_hidden: boolean
@@ -12710,6 +12711,7 @@ export type Database = {
           details_checked_at?: string | null
           email?: string | null
           facebook_url?: string | null
+          google_place_id?: string | null
           id?: string
           instagram_url?: string | null
           is_hidden?: boolean
@@ -12734,6 +12736,7 @@ export type Database = {
           details_checked_at?: string | null
           email?: string | null
           facebook_url?: string | null
+          google_place_id?: string | null
           id?: string
           instagram_url?: string | null
           is_hidden?: boolean
@@ -18451,6 +18454,7 @@ export type Database = {
         Args: { target_date?: string }
         Returns: undefined
       }
+      approve_pet_pro_claim: { Args: { _claim_id: string }; Returns: Json }
       bulk_invite_to_promotion: {
         Args: {
           p_message?: string
@@ -19038,6 +19042,10 @@ export type Database = {
       process_referral_subscription_reward: {
         Args: { p_period_start?: string; p_referee_id: string; p_tier: string }
         Returns: Json
+      }
+      public_pet_pro_claimed_profile: {
+        Args: { _listing_id: string }
+        Returns: string
       }
       recompute_pawbucks_wallet: {
         Args: { p_user_id: string }

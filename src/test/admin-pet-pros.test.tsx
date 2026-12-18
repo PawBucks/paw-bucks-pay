@@ -3,17 +3,18 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminPetPros } from "@/components/pros/AdminPetPros";
 
-const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }));
+const { invokeMock, rpcMock, upsertMock, tables } = vi.hoisted(() => ({ invokeMock: vi.fn(), rpcMock: vi.fn(), upsertMock: vi.fn(), tables: {} as Record<string, unknown[]> }));
 vi.mock("@/integrations/supabase/client", () => {
-  const list = { select: () => ({ order: () => Promise.resolve({ data: [], error: null }), eq: () => Promise.resolve({ data: [], error: null }) }) };
-  return { supabase: { from: () => list, functions: { invoke: invokeMock }, rpc: vi.fn() } };
+  // Every read resolves to the rows set for its table; chained filters are ignored.
+  const reader = (table: string) => { const q: Record<string, unknown> = {}; for (const m of ["select", "order", "eq", "is"]) q[m] = () => q; q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: tables[table] ?? [], error: null }).then(ok); q.upsert = (rows: unknown) => upsertMock(table, rows); return q; };
+  return { supabase: { from: reader, functions: { invoke: invokeMock }, rpc: rpcMock } };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const renderAdmin = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AdminPetPros /></QueryClientProvider>);
 
 describe("AdminPetPros batch research", () => {
-  beforeEach(() => invokeMock.mockReset());
+  beforeEach(() => { invokeMock.mockReset(); rpcMock.mockReset(); upsertMock.mockReset(); upsertMock.mockResolvedValue({ error: null }); for (const k of Object.keys(tables)) delete tables[k]; });
 
   it("searches every chosen area and category, then fills empty details from each website", async () => {
     invokeMock.mockImplementation((name: string) => Promise.resolve(name === "admin-pet-pro-research"
@@ -42,22 +43,44 @@ describe("AdminPetPros batch research", () => {
     expect(invokeMock).not.toHaveBeenCalled();
   });
 
-  it("locks Google candidates until their own website replaces the Google details", async () => {
-    invokeMock.mockImplementation((name: string) => Promise.resolve(name === "admin-pet-pro-google-research"
-      ? { data: { results: [{ business_name: "Google Groomer", category: "grooming", address: "1 Google Way", phone: "(310) 555-0100", source_url: "https://www.google.com/maps/search/?api=1&query_place_id=abc", website_url: "https://paws.example/" }], cached: false, searches: 1, failures: [] }, error: null }
-      : { data: { results: [{ url: "https://paws.example/", business_name: "Confirmed Groomer", address: "2 Independent Ave", phone: "(424) 555-0100" }] }, error: null }));
+  it("publishes Google Maps candidates directly, keeping the place reference and adding a map pin", async () => {
+    invokeMock.mockImplementation((name: string, opts: { body: { addresses?: string[] } }) => Promise.resolve(name === "admin-pet-pro-google-research"
+      ? { data: { results: [{ business_name: "Google Groomer", category: "grooming", address: "1 Google Way", phone: "(310) 555-0100", source_url: "https://www.google.com/maps/search/?api=1&query_place_id=abc", google_place_id: "ChIJabc123" }], cached: false, searches: 1, failures: [] }, error: null }
+      : { data: { results: [], geocoded: (opts.body.addresses ?? []).map((address) => ({ address, latitude: 34.01, longitude: -118.49 })) }, error: null }));
     renderAdmin();
     fireEvent.click(screen.getByRole("button", { name: "Google Maps" }));
     fireEvent.click(screen.getByRole("button", { name: "Find candidates (1 search)" }));
     await screen.findByDisplayValue("Google Groomer");
     expect(screen.getByAltText("Powered by Google")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Publish reviewed listings" })).toBeDisabled();
-
-    fireEvent.click(screen.getByRole("button", { name: "Look up details for 1 website" }));
-    await screen.findByDisplayValue("Confirmed Groomer");
-    expect(screen.getByDisplayValue("2 Independent Ave")).toBeInTheDocument();
-    expect(screen.queryByDisplayValue("1 Google Way")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Publishing is locked/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox"));
-    expect(screen.getByRole("button", { name: "Publish reviewed listings" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Publish reviewed listings" }));
+    await waitFor(() => expect(upsertMock).toHaveBeenCalledTimes(1));
+    const [table, rows] = upsertMock.mock.calls[0];
+    expect(table).toBe("public_pet_pros");
+    expect(rows).toEqual([expect.objectContaining({ business_name: "Google Groomer", address: "1 Google Way", phone: "(310) 555-0100", google_place_id: "ChIJabc123", latitude: 34.01, longitude: -118.49, reuse_confirmed: true })]);
+  });
+
+  it("skips a Google place that is already listed", async () => {
+    tables.public_pet_pros = [{ id: "l1", business_name: "Old name", category: "grooming", source_key: "old", google_place_id: "ChIJabc123" }];
+    invokeMock.mockResolvedValue({ data: { results: [{ business_name: "Google Groomer", category: "grooming", source_url: "https://www.google.com/maps/search/?api=1&query_place_id=abc", google_place_id: "ChIJabc123" }], searches: 1, failures: [] }, error: null });
+    renderAdmin();
+    fireEvent.click(screen.getByRole("button", { name: "Google Maps" }));
+    fireEvent.click(screen.getByRole("button", { name: "Find candidates (1 search)" }));
+    await screen.findByDisplayValue("Google Groomer");
+    await screen.findByText("Old name");
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Publish reviewed listings" }));
+    await waitFor(() => expect(screen.queryByDisplayValue("Google Groomer")).not.toBeInTheDocument());
+    expect(upsertMock).not.toHaveBeenCalled();
+  });
+
+  it("approves an ownership request in one step, without asking for an account ID", async () => {
+    tables.pet_pro_claims = [{ id: "c1", user_id: "u1", contact_name: "Pat Lee", contact_email: "pat@paws.example", evidence: "I am the owner of this shop.", public_pet_pros: { business_name: "Paws Grooming" } }];
+    rpcMock.mockResolvedValue({ data: { merchant_id: "m1", created: true }, error: null });
+    renderAdmin();
+    fireEvent.click(await screen.findByRole("button", { name: "Approve & set up business account" }));
+    await waitFor(() => expect(rpcMock).toHaveBeenCalledWith("approve_pet_pro_claim", { _claim_id: "c1" }));
+    expect(screen.queryByLabelText("Verified business account ID")).not.toBeInTheDocument();
   });
 });

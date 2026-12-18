@@ -2,7 +2,7 @@ import { merchantMatchesCategory, searchMatchesAnyCategory } from "./categoryMap
 import { bookingUrl, facebookUrl, instagramUrl, tiktokUrl } from "../../supabase/functions/_shared/pet-pro-extract";
 export type ProNetwork = "pawbucks" | "public";
 export type DirectoryPro = { id: string; name: string; category: string; categories?: string[]; logo?: string | null; address?: string | null; phone?: string | null; website?: string | null; latitude?: number | null; longitude?: number | null; network: ProNetwork; href?: string; sourceUrl?: string | null; instagram?: string | null; facebook?: string | null; tiktok?: string | null; booking?: string | null };
-export type ImportRow = { business_name: string; category: string; address?: string; phone?: string; email?: string; website_url?: string; source_url: string; latitude?: number; longitude?: number; instagram_url?: string; facebook_url?: string; tiktok_url?: string; booking_url?: string };
+export type ImportRow = { business_name: string; category: string; address?: string; phone?: string; email?: string; website_url?: string; source_url: string; latitude?: number; longitude?: number; instagram_url?: string; facebook_url?: string; tiktok_url?: string; booking_url?: string; google_place_id?: string };
 export const SOCIAL_FIELDS = ["instagram_url", "facebook_url", "tiktok_url", "booking_url"] as const;
 /** Details a website lookup may fill in; it never overwrites what the reviewer already has. */
 export const DETAIL_FIELDS = ["address", "phone", "email", "latitude", "longitude", ...SOCIAL_FIELDS] as const;
@@ -35,27 +35,8 @@ export function normalizeImportRow(raw: Record<string, unknown>): ImportRow | nu
   if (business_name.length < 2 || !source_url) return null;
   return { business_name, category: clean(raw.category, 60).toLowerCase() || "other", address: clean(raw.address) || undefined, phone: clean(raw.phone, 40) || undefined, email: clean(raw.email, 200) || undefined, website_url: url(raw.website_url ?? raw.website) || undefined, source_url, latitude: num(raw.latitude, -90, 90), longitude: num(raw.longitude, -180, 180),
     // A social link is kept only when it really points at that service; anything else is dropped.
-    instagram_url: instagramUrl(withScheme(raw.instagram_url ?? raw.instagram)), facebook_url: facebookUrl(withScheme(raw.facebook_url ?? raw.facebook)), tiktok_url: tiktokUrl(withScheme(raw.tiktok_url ?? raw.tiktok)), booking_url: secure(raw.booking_url) };
-}
-
-/** Replaces transient Google review data with details independently found on the business's own website. */
-export function confirmGoogleCandidateFromWebsite(row: ImportRow, found: Record<string, unknown>): ImportRow {
-  const website = url(found.url);
-  return {
-    business_name: clean(found.business_name, 200),
-    category: row.category,
-    address: clean(found.address) || undefined,
-    phone: clean(found.phone, 40) || undefined,
-    email: clean(found.email, 200).toLowerCase() || undefined,
-    website_url: website || undefined,
-    source_url: website,
-    latitude: num(found.latitude, -90, 90),
-    longitude: num(found.longitude, -180, 180),
-    instagram_url: instagramUrl(found.instagram_url),
-    facebook_url: facebookUrl(found.facebook_url),
-    tiktok_url: tiktokUrl(found.tiktok_url),
-    booking_url: secure(found.booking_url),
-  };
+    instagram_url: instagramUrl(withScheme(raw.instagram_url ?? raw.instagram)), facebook_url: facebookUrl(withScheme(raw.facebook_url ?? raw.facebook)), tiktok_url: tiktokUrl(withScheme(raw.tiktok_url ?? raw.tiktok)), booking_url: secure(raw.booking_url),
+    google_place_id: /^[A-Za-z0-9_-]{5,200}$/.test(clean(raw.google_place_id, 200)) ? clean(raw.google_place_id, 200) : undefined };
 }
 
 export function filterPros(pros: DirectoryPro[], q: string, category: string, network: "all" | ProNetwork) {

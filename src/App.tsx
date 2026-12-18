@@ -96,6 +96,7 @@ const MerchantOfferCodes = lazyWithRetry(() => import("./pages/MerchantOfferCode
 const MerchantAnalytics = lazyWithRetry(() => import("./pages/MerchantAnalytics"),"MerchantAnalytics");
 const MerchantProfile = lazyWithRetry(() => import("./pages/MerchantProfile"),"MerchantProfile");
 const MerchantDirectory = lazyWithRetry(() => import("./pages/PetProDirectory"),"PetProDirectory");
+const PublicProProfile = lazyWithRetry(() => import("./pages/PublicProProfile"),"PublicProProfile");
 const MerchantMarket = lazyWithRetry(() => import("./pages/MerchantMarket"),"MerchantMarket");
 const NotificationPreferences = lazyWithRetry(() => import("./pages/NotificationPreferences"),"NotificationPreferences");
 const NotificationHistory = lazyWithRetry(() => import("./pages/NotificationHistory"),"NotificationHistory");
@@ -197,6 +198,7 @@ const AppRoutes = () => {
  <Route path="/for-merchants" element={<PageTransition><MerchantLanding /></PageTransition>} />
  <Route path="/install" element={<PageTransition><Install /></PageTransition>} />
  <Route path="/directory" element={<PageTransition><MerchantDirectory /></PageTransition>} />
+ <Route path="/pros/:listingId" element={<PageTransition><PublicProProfile /></PageTransition>} />
  <Route path="/storefront/:accountId" element={<PageTransition><Storefront /></PageTransition>} />
  <Route path="/store/:accountId" element={<PageTransition><Storefront /></PageTransition>} />
  <Route path="/checkout-success" element={<PageTransition><CheckoutSuccess /></PageTransition>} />

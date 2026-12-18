@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { candidatesFromSearch, extractContactLinks, isDirectoryUrl } from "../../supabase/functions/_shared/pet-pro-extract";
-import { confirmGoogleCandidateFromWebsite, isGoogleCandidate, mergeDetails, normalizeImportRow } from "@/lib/petPros";
+import { isGoogleCandidate, mergeDetails, normalizeImportRow } from "@/lib/petPros";
 import { candidateFromGooglePlace } from "../../supabase/functions/_shared/google-places";
 
 describe("public pet pro research", () => {
@@ -45,21 +45,19 @@ describe("public pet pro research", () => {
       .toEqual({ business_name: "Paws", phone: "(310) 555-0000", address: "12 Main St, Santa Monica, CA", instagram_url: "https://www.instagram.com/paws" });
   });
 
-  it("maps only the Google fields needed for transient review", () => {
-    const place = { id: "place-123", displayName: { text: "Paws Grooming" }, formattedAddress: "1 Main St", nationalPhoneNumber: "(310) 555-0100", websiteUri: "https://paws.example/", googleMapsUri: "https://maps.google.com/?cid=123", location: { latitude: 34 }, rating: 5 };
+  it("maps only the Google fields a listing needs, with its place reference", () => {
+    const place = { id: "ChIJplace-123", displayName: { text: "Paws Grooming" }, formattedAddress: "1 Main St", nationalPhoneNumber: "(310) 555-0100", websiteUri: "https://paws.example/", googleMapsUri: "https://maps.google.com/?cid=123", location: { latitude: 34 }, rating: 5 };
     const row = candidateFromGooglePlace(place, "grooming");
-    expect(row).toEqual({ business_name: "Paws Grooming", category: "grooming", address: "1 Main St", phone: "(310) 555-0100", website_url: "https://paws.example/", source_url: "https://maps.google.com/?cid=123" });
+    expect(row).toEqual({ business_name: "Paws Grooming", category: "grooming", address: "1 Main St", phone: "(310) 555-0100", website_url: "https://paws.example/", source_url: "https://maps.google.com/?cid=123", google_place_id: "ChIJplace-123" });
     expect(row).not.toHaveProperty("location");
     expect(row).not.toHaveProperty("rating");
   });
 
-  it("replaces every Google-sourced detail with own-website confirmation", () => {
-    const google = candidateFromGooglePlace({ id: "place-123", displayName: { text: "Google Name" }, formattedAddress: "1 Google Way", nationalPhoneNumber: "(310) 555-0100", websiteUri: "https://paws.example/" }, "grooming")!;
+  it("keeps a Google candidate's details and place reference through review, and only fills gaps from its website", () => {
+    const google = candidateFromGooglePlace({ id: "ChIJplace-123", displayName: { text: "Google Name" }, formattedAddress: "1 Google Way", websiteUri: "https://paws.example/" }, "grooming")!;
     expect(isGoogleCandidate(google)).toBe(true);
-    const confirmed = confirmGoogleCandidateFromWebsite(google, { url: "https://paws.example/", business_name: "Paws From Site", address: "2 Independent Ave", phone: "(424) 555-0100", instagram_url: "https://www.instagram.com/paws" });
-    expect(confirmed).toMatchObject({ business_name: "Paws From Site", address: "2 Independent Ave", phone: "(424) 555-0100", source_url: "https://paws.example/", website_url: "https://paws.example/", instagram_url: "https://www.instagram.com/paws" });
-    expect(JSON.stringify(confirmed)).not.toContain("Google Name");
-    expect(JSON.stringify(confirmed)).not.toContain("1 Google Way");
-    expect(isGoogleCandidate(confirmed)).toBe(false);
+    const row = normalizeImportRow(mergeDetails(google, { address: "2 Other Ave", phone: "(424) 555-0100", instagram_url: "https://www.instagram.com/paws" }));
+    expect(row).toMatchObject({ business_name: "Google Name", address: "1 Google Way", phone: "(424) 555-0100", instagram_url: "https://www.instagram.com/paws", google_place_id: "ChIJplace-123" });
+    expect(normalizeImportRow({ business_name: "Paws", source_url: "https://paws.example", google_place_id: "bad id!" })?.google_place_id).toBeUndefined();
   });
 });

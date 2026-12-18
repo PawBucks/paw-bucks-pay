@@ -131,9 +131,9 @@ export function PetCareSearch({ bookingPetId, bookingIntent, initialQuery }: { b
                   <Card key={`${p.source}-${p.id}`} title={p.business_name} sub={`${p.matched_service ? `Offers: ${p.matched_service}` : p.category ?? ""}${p.used_before ? " · Booked before" : ""}`} meta={[miles(p.dist), p.address]}>
                     {p.source === "network" ? (
                       <Button asChild size="sm" variant="outline"><Link to={`/merchant/${p.id}${bookingQs}`}>View</Link></Button>
-                    ) : p.phone ? (
-                      <Button asChild size="sm" variant="outline"><a href={`tel:${p.phone}`}><Phone className="h-3.5 w-3.5 mr-1" />Call</a></Button>
-                    ) : null}
+                    ) : (
+                      <Button asChild size="sm" variant="outline"><Link to={`/pros/${p.id}`}>View</Link></Button>
+                    )}
                     {p.source === "public" && <ProLinks compact name={p.business_name} links={{ booking: p.booking_url, website: p.website_url, instagram: p.instagram_url, tiktok: p.tiktok_url, facebook: p.facebook_url }} />}
                     {p.address && (
                       <Button asChild size="sm" variant="ghost"><a href={dirs(p.address)} target="_blank" rel="noopener noreferrer"><Navigation className="h-3.5 w-3.5" /></a></Button>
