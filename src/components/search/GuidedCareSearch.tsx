@@ -77,17 +77,6 @@ export function GuidedCareSearch({ intent, query, lat, lng }: { intent: GuidedIn
   const who = known.name ?? "your pet";
   const facts = pet ? profileFacts(known) : [];
 
-  if (!user) {
-    return (
-      <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm" data-testid="guided-search">
-        <div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-primary" />Not sure which {label} to pick?</div>
-        <p className="text-muted-foreground mt-1">
-          <Link to="/auth" className="text-primary underline underline-offset-2">Sign in</Link> and answer a few quick questions to get picks matched to your pet.
-        </p>
-      </div>
-    );
-  }
-
   const result = recommend.data;
 
   return (
@@ -95,6 +84,10 @@ export function GuidedCareSearch({ intent, query, lat, lng }: { intent: GuidedIn
       <div className="flex items-center gap-2 text-sm font-semibold">
         <Sparkles className="h-4 w-4 text-primary" />Let's find the right {label} for {who}
       </div>
+
+      {!user && (
+        <p className="mt-1 text-xs text-muted-foreground">A few quick questions, no account needed.</p>
+      )}
 
       {pets && pets.length > 0 && (
         <fieldset className="mt-3">

@@ -20,6 +20,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useUserLocation } from "@/hooks/useUserLocation";
+import { detectGuidedIntent } from "@/lib/searchQualifiers";
+import { GuidedCareSearch } from "./GuidedCareSearch";
 
 const quickSearches = [
   { label: "Dog Walking", query: "Dog Walker", Icon: Dog },
@@ -120,6 +122,7 @@ export function LandingCareSearch() {
     ? data.services.length + data.products.length + data.providers.length + data.places.length
     : 0;
   const allResultsPath = `/discover?q=${encodeURIComponent(query || text.trim())}`;
+  const guidedIntent = detectGuidedIntent(query);
 
   return (
     <div className="pl-discovery-card" data-testid="landing-care-search">
@@ -166,6 +169,8 @@ export function LandingCareSearch() {
         </button>
         <span><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> No account needed</span>
       </div>
+
+      {guidedIntent && <GuidedCareSearch intent={guidedIntent} query={query} lat={latitude} lng={longitude} />}
 
       {query.length >= 2 && isError && (
         <p className="pl-discovery-error" role="alert">Search isn't available right now. Please try again.</p>

@@ -38,5 +38,5 @@
 
 - [x] Guided food and treats search on Discover: quick questions pre-filled from the pet's profile, then AI picks limited to what the platform lists; 4 tests and a signed-in phone check passed.
 - [x] Guided search extended to supplements, toys and services (grooming, walking and hikes, boarding and daycare, training).
-- [ ] Add the guided questions to the landing-page search.
+- [x] Add guided questions and AI recommendations to landing-page search for guests and signed-in owners; real guest phone check and 92 tests passed.
 - [ ] Product picks need products: the store has no active items, so picks are currently local shops only.

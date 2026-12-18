@@ -85,14 +85,29 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
+  // Guests get the same public recommendations. A valid user session is optional and
+  // only adds the search RPC's own signed-in personalization; no private pet records
+  // are read here. Anonymous and expired tokens deliberately fall back to public access.
   const auth = req.headers.get("Authorization") ?? "";
   const token = auth.replace(/^Bearer\s+/i, "");
-  if (!token) return json({ error: "Sign in required" }, 401);
-  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-  });
-  const { data: userData, error: userError } = await supabase.auth.getUser(token);
-  if (userError || !userData?.user) return json({ error: "Sign in required" }, 401);
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+  let supabase = createClient(url, anonKey);
+  let hasUserToken = false;
+  try {
+    const encoded = token.split(".")[1];
+    const base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(base64 + "=".repeat((4 - base64.length % 4) % 4)));
+    // This claim only decides whether to attempt verification, never grants access.
+    hasUserToken = payload.role === "authenticated";
+  } catch { /* Anonymous publishable keys and malformed tokens stay public. */ }
+  if (hasUserToken) {
+    const userClient = createClient(url, anonKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const { data: userData } = await userClient.auth.getUser(token);
+    if (userData?.user) supabase = userClient;
+  }
 
   let raw: unknown;
   try { raw = await req.json(); } catch { return json({ error: "Invalid request" }, 400); }

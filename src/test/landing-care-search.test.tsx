@@ -18,6 +18,10 @@ vi.mock("@/hooks/useUserLocation", () => ({
   }),
 }));
 
+vi.mock("@/components/search/GuidedCareSearch", () => ({
+  GuidedCareSearch: () => <div data-testid="guided-search" />,
+}));
+
 function renderSearch() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
