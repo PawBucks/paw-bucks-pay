@@ -1,9 +1,10 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { SEO } from "@/components/SEO";
 import { seoMeta } from "@/lib/seoMeta";
 import logo from "@/assets/logo.png";
 
 const EFFECTIVE_DATE = "April 24, 2026";
+const LAST_UPDATED_DATE = "December 19, 2026";
 
 const styles = `
 .pp-root {
@@ -218,7 +219,7 @@ const Privacy = () => {
           <div className="pp-hero-eyebrow">Legal</div>
           <h1 className="pp-hero-title">Privacy Policy</h1>
           <div className="pp-hero-meta">
-            Effective Date: {EFFECTIVE_DATE} · Last Updated: {EFFECTIVE_DATE}
+            Effective Date: {EFFECTIVE_DATE} · Last Updated: {LAST_UPDATED_DATE}
           </div>
           <div className="pp-hero-warn">
             Your privacy matters. This policy explains what we collect, how we use it, and the rights you have over your data.
@@ -234,7 +235,7 @@ const Privacy = () => {
           </p>
 
           <Section num="01" title="Who We Are">
-            <p>PawBucks, Inc. is a Delaware corporation headquartered at 12609 Woodgreen St., Los Angeles, CA 90066, USA. For any privacy-related inquiries, contact us at <a href="mailto:Legal@PawBucks.app">Legal@PawBucks.app</a>.</p>
+            <p>PawBucks, Inc. is a Delaware corporation. Our registered agent mailing address is 131 Continental Dr, Suite 305, Newark, DE 19713, United States. For any privacy-related inquiries, contact us at <a href="mailto:Legal@PawBucks.app">Legal@PawBucks.app</a>.</p>
           </Section>
 
           <Section num="02" title="Information We Collect">
@@ -301,15 +302,20 @@ const Privacy = () => {
 
           <Section num="08" title="Cookies and Tracking">
             <p>We use cookies, local storage, pixels, and similar technologies for authentication, preferences, analytics, security, and to measure performance. You may control cookies through your browser settings; disabling cookies may limit functionality.</p>
+            <p>Our hosting provider sets one strictly necessary cookie. It makes sure every page you load comes from the same version of the site. It holds no information about you and expires within 7 days.</p>
+            <p>Lovable's visitor analytics uses no cookies, stores nothing on your device, does not keep IP addresses, and does not identify visitors. It records pages visited, where visitors came from, their country, browser, operating system and device type, time on page, page speed, errors, and clicks on buttons and links. Detailed data is kept for 90 days and daily summaries for a year. Lovable collects this data for us. <a href="https://lovable.dev/privacy" target="_blank" rel="noopener noreferrer">Lovable's privacy policy</a> explains how it handles it.</p>
+            <p>We record clicks and other actions for every visitor, unless your browser sends a Global Privacy Control signal. We count basic visit statistics for every visitor: pages visited, time on page, page speed and errors. This uses no cookies and doesn't identify you.</p>
           </Section>
 
           <Section num="09" title="Your Choices and Rights">
             <ul>
               <li>Access, correct, or delete account information from your profile.</li>
+              <li>Delete your account using the "Delete My Account" button in <Link to="/settings">Settings</Link>, then confirm your request.</li>
               <li>Opt out of marketing communications via the unsubscribe link or notification preferences.</li>
               <li>Manage push, SMS, and email preferences in your account settings.</li>
               <li>Request data export or deletion by emailing <a href="mailto:Legal@PawBucks.app">Legal@PawBucks.app</a>.</li>
             </ul>
+            <p>We will complete deletion requests within 30 days of receipt. Records we are legally required to retain are handled as described in Section 07.</p>
             <p>Depending on your jurisdiction (e.g., California, EEA, UK), you may have additional rights including the right to access, rectification, erasure, restriction, portability, and to object to certain processing. You also have the right to lodge a complaint with a supervisory authority.</p>
           </Section>
 
@@ -344,8 +350,10 @@ const Privacy = () => {
           <Section num="17" title="Contact Us">
             <p>
               <strong>PawBucks, Inc.</strong><br />
-              12609 Woodgreen St.<br />
-              Los Angeles, CA 90066, USA<br />
+              131 Continental Dr<br />
+              Suite 305<br />
+              Newark, DE 19713<br />
+              United States<br />
               Email: <a href="mailto:Legal@PawBucks.app">Legal@PawBucks.app</a>
             </p>
           </Section>

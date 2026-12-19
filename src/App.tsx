@@ -262,6 +262,7 @@ const AppRoutes = () => {
  <Route path="/pet-store" element={<PageTransition><PetStore /></PageTransition>} />
  <Route path="/pet-store/:itemId" element={<PageTransition><PetStoreProduct /></PageTransition>} />
  <Route path="/notification-preferences" element={<ProtectedRoute><PageTransition><NotificationPreferences /></PageTransition></ProtectedRoute>} />
+ <Route path="/settings" element={<Navigate to="/notification-preferences" replace />} />
  <Route path="/notifications" element={<ProtectedRoute><PageTransition><NotificationHistory /></PageTransition></ProtectedRoute>} />
  <Route path="/spending-breakdown" element={<ProtectedRoute><PageTransition><SpendingBreakdown /></PageTransition></ProtectedRoute>} />
  <Route path="/vet-loan/apply" element={<ProtectedRoute><PageTransition><VetLoanApply /></PageTransition></ProtectedRoute>} />

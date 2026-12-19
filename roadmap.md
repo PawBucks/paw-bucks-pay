@@ -54,3 +54,6 @@
 - [x] Public Listings beyond 1,000: directory and admin list search and page in the database with the real total, duplicate checks and export cover every listing; 125 tests and a live guest directory check passed.
 - [ ] Verify the admin listing pages, a publish and an export with a real administrator sign-in — testing account has only the user role.
 - [ ] Map view shows only the listings loaded so far; loading pins by visible map area is not built.
+
+- [x] Update Privacy Policy address, Last Updated date and 30-day deletion commitment; make existing account deletion available inside Settings.
+- [x] Verify policy date, address and deletion timeline in the running app; signed-in Settings confirmation opens and cancels safely; deletion success/failure tests passed. No real account was deleted.

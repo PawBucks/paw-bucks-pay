@@ -11,6 +11,7 @@ import { Label } from"@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from"@/components/ui/radio-group";
 import { ArrowLeft, ShieldAlert, Loader2, Settings } from "lucide-react";
 import { toast } from"sonner";
+import { DeleteMyAccountCard } from "@/components/profile/DeleteMyAccountCard";
 
 type NotificationPreferences = {
  id: string;
@@ -291,6 +292,9 @@ const NotificationPreferences = () => {
  >
  Back to Profile
  </Button>
+ <div className="mt-6">
+ <DeleteMyAccountCard />
+ </div>
  </div>
  <BottomNav />
  </div>
