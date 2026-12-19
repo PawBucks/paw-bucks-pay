@@ -1,4 +1,5 @@
 import { useEffect, useState } from'react';
+import { useIsSuperAdmin } from '@/hooks/useIsSuperAdmin';
 import { supabase } from'@/integrations/supabase/client';
 import { useDebounce } from'@/hooks/useDebounce';
 import { Input } from'@/components/ui/input';
@@ -62,6 +63,7 @@ const DetailRow = ({ label, value, icon: Icon, className ='' }: { label: string;
 );
 
 export function TransactionsTab() {
+ const isSuperAdmin = useIsSuperAdmin();
  const [transactions, setTransactions] = useState<Transaction[]>([]);
  const [filteredTransactions, setFilteredTransactions] = useState<Transaction[]>([]);
  const [searchTerm, setSearchTerm] = useState('');
@@ -77,8 +79,12 @@ export function TransactionsTab() {
 
  useEffect(() => {
  loadTransactions();
- loadSummaryStats();
  }, []);
+
+ // Platform totals are SuperAdmin-only (also enforced in the database).
+ useEffect(() => {
+ if (isSuperAdmin) loadSummaryStats();
+ }, [isSuperAdmin]);
 
  const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
@@ -181,6 +187,7 @@ export function TransactionsTab() {
  <p className="text-muted-foreground">View and manage all platform transactions with full financial breakdown</p>
  </div>
 
+ {isSuperAdmin && (
  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
  <div className="border rounded-lg p-4">
  <div className="text-sm text-muted-foreground">Total Transactions</div>
@@ -195,6 +202,7 @@ export function TransactionsTab() {
  <div className="text-2xl font-bold">${totalRewardsUSD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
  </div>
  </div>
+ )}
 
  <div className="relative">
  <Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />

@@ -55,6 +55,11 @@ export function OverviewTab() {
  }, []);
 
  const loadStats = useCallback(async () => {
+  // Platform totals are SuperAdmin-only (also enforced in the database).
+  if (!isSuperAdmin) {
+   setLoading(false);
+   return;
+  }
  try {
   setErrorMessage(null);
  const { data, error } = await supabase.rpc('get_admin_analytics');
@@ -99,7 +104,7 @@ export function OverviewTab() {
  } finally {
  setLoading(false);
  }
- }, []);
+ }, [isSuperAdmin]);
 
  useEffect(() => {
  loadStats();

@@ -1,14 +1,21 @@
 import { useEffect, useState, useCallback } from'react';
 import { supabase } from'@/integrations/supabase/client';
+import { useIsSuperAdmin } from '@/hooks/useIsSuperAdmin';
 import { Card, CardContent, CardHeader, CardTitle } from'@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Cell } from'recharts';
 
 export function AnalyticsTab() {
+ const isSuperAdmin = useIsSuperAdmin();
  const [analytics, setAnalytics] = useState<any>(null);
  const [loading, setLoading] = useState(true);
  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
  const loadAnalytics = useCallback(async () => {
+  // Platform totals are SuperAdmin-only (also enforced in the database).
+  if (!isSuperAdmin) {
+   if (isSuperAdmin === false) setLoading(false);
+   return;
+  }
  try {
   setErrorMessage(null);
  const { data, error } = await supabase.rpc('get_admin_analytics');
@@ -21,7 +28,7 @@ export function AnalyticsTab() {
  } finally {
  setLoading(false);
  }
- }, []);
+ }, [isSuperAdmin]);
 
  useEffect(() => {
  loadAnalytics();
@@ -70,6 +77,19 @@ export function AnalyticsTab() {
  supabase.removeChannel(channel);
  };
  }, [loadAnalytics]);
+
+ if (isSuperAdmin === false) {
+  return (
+  <Card>
+  <CardHeader>
+  <CardTitle>Platform totals are limited to SuperAdmins</CardTitle>
+  </CardHeader>
+  <CardContent>
+  <p className="text-sm text-muted-foreground">Revenue, transaction and reward totals are only shown to SuperAdmin accounts.</p>
+  </CardContent>
+  </Card>
+  );
+ }
 
  if (loading) {
  return <div className="text-center py-8">Loading analytics...</div>;
