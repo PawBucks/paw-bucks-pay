@@ -337,6 +337,13 @@
       "when": 1797626098345,
       "tag": "0047_pet_pro_google_listings_and_claim_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797641162466,
+      "tag": "0048_notify_admin_pet_pro_claim",
+      "breakpoints": true
     }
   ]
 }

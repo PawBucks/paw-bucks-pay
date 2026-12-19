@@ -47,3 +47,5 @@
 - [ ] Verify a full Google-to-directory admin run — requesting user's testing account has only the user role; no external listings published.
 - [x] Google Maps candidates publish directly (place reference kept, duplicates skipped, map pins added); every public listing has its own page with a claim prompt; approving a claim sets up the business account in one step. 107 tests passed.
 - [ ] Verify a real Google publish and a real claim approval — requesting user's testing account has only the user role, so neither was run against live data.
+- [x] Email admin on Pet Pro profile claim submissions across web/mobile; trigger applied, handler deployed, seven email-rule tests passed, live unauthorized/invalid requests rejected.
+- [ ] Verify real claim email delivery to admin@pawbucks.app — no pending claim exists; requires a real profile claim submission.
