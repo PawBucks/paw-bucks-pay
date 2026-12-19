@@ -18418,6 +18418,10 @@ export type Database = {
           reference_id: string
         }[]
       }
+      admin_session_verified: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       admin_set_merchant_pause: {
         Args: { _merchant_id: string; _paused: boolean; _reason?: string }
         Returns: undefined

@@ -116,8 +116,7 @@ export function OverviewTab() {
  schema:'public',
  table:'transactions',
  },
- (payload) => {
- console.log('[Realtime] Admin: Transaction update detected:', payload);
+ () => {
  loadStats();
  }
  )

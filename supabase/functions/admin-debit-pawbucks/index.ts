@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { cleanBroadcastText } from "../_shared/broadcast-text.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -288,7 +289,8 @@ serve(async (req) => {
             recipientName: profile.full_name || 'PawBucks User',
             type: 'debit',
             amount,
-            reason: reason.trim(),
+            // Emailed copy: links removed so the notice cannot carry a destination.
+            reason: cleanBroadcastText(reason, 500) || 'Account adjustment',
             newBalance,
             oldBalance,
             isSharedMember,

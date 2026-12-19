@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useState, useRef } from'react';
 import { Navigate, useNavigate, useLocation } from'react-router-dom';
 import { useAuth } from'@/hooks/useAuth';
 import { PageLoader } from'@/components/PageLoader';
+import { supabase } from'@/integrations/supabase/client';
 import { ROUTES } from'@/lib/constants';
 import {
  getUserAccessInfo,
@@ -112,13 +113,25 @@ export const ProtectedRoute = ({
  checkingRef.current = true;
 
  getUserAccessInfo(user.id)
- .then((info) => {
+ .then(async (info) => {
  // Role check
  const roleOk = allowedRoles ? checkRoleAccess(info, allowedRoles) : true;
- setAuthorized(roleOk);
 
   const persona = resolveAuthPersona(info);
   setRoleRedirectTo(persona ? DASHBOARD_ROUTE_BY_PERSONA[persona] : ROUTES.AUTH);
+
+  // Admin-only pages: an administrator who set up two-step verification must
+  // finish it first. The database enforces the same rule on private records.
+  const adminOnly = !!allowedRoles?.length && allowedRoles.every((r) => r ==='admin' || r ==='superadmin');
+  if (roleOk && adminOnly) {
+   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+   if (aal?.currentLevel ==='aal1' && aal.nextLevel ==='aal2') {
+    setRoleRedirectTo('/admin');
+    setAuthorized(false);
+    return;
+   }
+  }
+ setAuthorized(roleOk);
 
  // Pet onboarding check
  if (isExemptRoute) {

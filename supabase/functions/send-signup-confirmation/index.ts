@@ -68,7 +68,7 @@ serve(async (req: Request) => {
         if (!body.redirectUrl) return `${APP_BASE_URL}/`;
         const u = new URL(body.redirectUrl);
         const okHost = u.hostname === "pawbucks.app" || u.hostname === "www.pawbucks.app";
-        return u.protocol === "https:" && okHost ? u.toString() : `${APP_BASE_URL}/`;
+        return u.protocol === "https:" && okHost && u.port === "" && !u.username && !u.password ? u.toString() : `${APP_BASE_URL}/`;
       } catch {
         return `${APP_BASE_URL}/`;
       }

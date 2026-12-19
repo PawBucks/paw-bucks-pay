@@ -2,6 +2,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
+import { escapeHtml } from "../_shared/escape-html.ts";
+import { cleanBroadcastText } from "../_shared/broadcast-text.ts";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
@@ -13,7 +15,11 @@ function buildApprovalEmailHtml(params: {
   action: 'approve' | 'deny';
   denialReason?: string;
 }) {
-  const { entityName, entityType, action, denialReason } = params;
+  const { entityType, action } = params;
+  // Business names are written by applicants and the reason by an admin: both
+  // are escaped, and the reason has links stripped so it stays a plain notice.
+  const entityName = escapeHtml(params.entityName);
+  const denialReason = escapeHtml(cleanBroadcastText(params.denialReason, 500));
   const entityLabel = entityType === 'merchant' ? 'Merchant' : 'Veterinary Practice';
   const dashboardUrl = entityType === 'merchant' ? `${APP_URL}/merchant-dashboard` : `${APP_URL}/vet-dashboard`;
 

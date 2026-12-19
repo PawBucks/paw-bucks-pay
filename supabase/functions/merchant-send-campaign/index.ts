@@ -100,6 +100,13 @@ serve(async (req) => {
       );
     }
 
+    if (typeof title !== "string" || typeof message !== "string" || title.length > 150 || message.length > 5000) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Title or message is too long." }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     if (channel === "sms") {
       const linkPattern = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|co|app|ly|me|link|info|biz|xyz|us)\b)/i;
       if (typeof message !== "string" || message.length > 300) {

@@ -94,7 +94,11 @@ serve(async (req) => {
       .from('merchants')
       .select('stripe_account_id, cashback_rate, business_name, onboarding_complete, accepts_pawbucks')
       .eq('id', merchantId)
-      .single();
+      // Payments can only be directed to businesses the platform has approved
+      // and not paused; an unreviewed merchant row never reaches Stripe.
+      .eq('approval_status', 'approved')
+      .eq('is_paused', false)
+      .maybeSingle();
 
     if (merchantError || !merchant) {
       console.error('Merchant not found:', merchantId, merchantError);
@@ -188,23 +192,10 @@ serve(async (req) => {
         detailsSubmitted: connectedAccount.details_submitted,
       });
 
+      // Onboarding status is kept in sync by the Stripe webhooks only; a payer's
+      // request never writes to the business record.
       if (!connectedAccount.charges_enabled) {
-        // Update the merchant's onboarding status in our database
-        await supabaseAdmin
-          .from('merchants')
-          .update({ onboarding_complete: false })
-          .eq('id', merchantId);
-
         throw new Error(`${merchant.business_name} hasn't completed their payment setup yet. Please ask them to complete onboarding in their Merchant Dashboard.`);
-      }
-
-      // Sync our database if Stripe says charges are enabled
-      if (!merchant.onboarding_complete && connectedAccount.charges_enabled) {
-        await supabaseAdmin
-          .from('merchants')
-          .update({ onboarding_complete: true })
-          .eq('id', merchantId);
-        logStep('Updated merchant onboarding_complete to true');
       }
     } catch (stripeError: unknown) {
       if (stripeError instanceof Error && stripeError.message.includes('No such account')) {

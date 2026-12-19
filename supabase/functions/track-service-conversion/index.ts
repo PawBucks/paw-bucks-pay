@@ -77,6 +77,9 @@ serve(async (req) => {
     const validEvents = events
       .filter((e: any) => {
         if (!allowedMerchants.has(e?.merchant_id)) return false;
+        // Outcomes (a sale, booking or review) only count from a signed-in customer;
+        // anonymous visitors can only register views and clicks.
+        if (!userId && ['transaction', 'review', 'booking'].includes(e?.event_type)) return false;
         if (typeof e?.service_name !== 'string' || !allowedServices.has(`${e.merchant_id}|${e.service_name.toLowerCase()}`)) return false;
         if (!e.merchant_id || !uuidRegex.test(e.merchant_id)) return false;
         if (!e.service_name || typeof e.service_name !== 'string') return false;

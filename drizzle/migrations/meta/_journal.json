@@ -351,6 +351,13 @@
       "when": 1797690995961,
       "tag": "0049_pet_pro_listings_scale",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797701273019,
+      "tag": "0050_admin_second_step_and_entitlement_guards",
+      "breakpoints": true
     }
   ]
 }

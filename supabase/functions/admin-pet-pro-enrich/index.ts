@@ -40,7 +40,10 @@ Deno.serve(async (req) => {
 
     const lookup = async (pageUrl: string): Promise<Details> => {
       const parsedUrl = new URL(pageUrl);
-      if (!/^https?:$/.test(parsedUrl.protocol) || !parsedUrl.hostname.includes(".") || isDirectoryUrl(pageUrl)) return { url: pageUrl, error: "Not a business website" };
+      const host = parsedUrl.hostname.toLowerCase();
+      // Public business websites only: no IP addresses, internal names, custom ports or credentials.
+      const internal = /^[\d.]+$/.test(host) || host.includes(":") || host.startsWith("[") || /(^|\.)(localhost|local|internal|lan|test|invalid)$/.test(host) || parsedUrl.port !== "" || !!parsedUrl.username || !!parsedUrl.password;
+      if (!/^https?:$/.test(parsedUrl.protocol) || !host.includes(".") || internal || isDirectoryUrl(pageUrl)) return { url: pageUrl, error: "Not a business website" };
       const key = `enrich|${parsedUrl.hostname.toLowerCase()}${parsedUrl.pathname}`.slice(0, 400);
       const { data: cached } = await admin.from("pet_pro_search_cache").select("results,created_at").eq("search_key", key).maybeSingle();
       if (cached && Date.now() - new Date(cached.created_at).getTime() < CACHE_MS) return { ...(cached.results as Details), url: pageUrl };

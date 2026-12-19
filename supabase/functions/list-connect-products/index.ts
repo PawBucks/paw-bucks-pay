@@ -56,7 +56,9 @@ serve(async (req) => {
       .select('stripe_account_id')
       .eq('id', merchantId)
       .eq('approval_status', 'approved')
-      .single();
+      // Paused businesses are hidden from every public surface, catalog included.
+      .eq('is_paused', false)
+      .maybeSingle();
 
     if (merchantError || !merchant) {
       return new Response(

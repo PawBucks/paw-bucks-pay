@@ -12,7 +12,7 @@ export async function resolveFileUrl(fileUrl: string): Promise<string | null> {
   const path = fileUrl.slice(PET_EMAIL_FILE_PREFIX.length);
   const { data, error } = await supabase.storage
     .from("pet-email-attachments")
-    .createSignedUrl(path, 300);
+    .createSignedUrl(path, 60);
   if (error || !data?.signedUrl) return null;
   return data.signedUrl;
 }

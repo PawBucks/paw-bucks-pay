@@ -162,6 +162,13 @@ serve(async (req) => {
       }
 
       case "select_option": {
+        // Only the pet owner may choose how to settle the gap: paying, committing
+        // to a plan and receiving the released rewards all act on the owner's wallet.
+        if (!ownerId || ownerId !== user.id) {
+          return new Response(JSON.stringify({ error: "Forbidden" }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 403,
+          });
+        }
         if (!option) {
           throw new Error("Option is required for select_option action");
         }

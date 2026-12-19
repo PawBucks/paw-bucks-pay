@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { currentHourInTz } from "../_shared/tz.ts";
 import { checkInternalSecret } from "../_shared/internal-auth.ts";
+import { escapeHtml } from "../_shared/escape-html.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -221,7 +222,7 @@ serve(async (req: Request) => {
         // Send email if there were transactions and we have Resend
         if (transactionCount > 0 && resend && merchant.email) {
           const formattedDate = formatDate(todayEST);
-          const subject = `${merchant.business_name} - Your Daily PawBucks Settlement Summary for ${formattedDate}`;
+          const subject = `${String(merchant.business_name ?? "").replace(/[\r\n]+/g, " ").slice(0, 120)} - Your Daily PawBucks Settlement Summary for ${formattedDate}`;
 
           const emailHtml = `
 <!DOCTYPE html>
@@ -249,7 +250,7 @@ serve(async (req: Request) => {
                 Daily Reconciliation Summary
               </h1>
               <p style="margin: 8px 0 0; font-size: 14px; color: #6b7280; text-align: center;">
-                ${merchant.business_name} &middot; ${formattedDate}
+                ${escapeHtml(merchant.business_name)} &middot; ${formattedDate}
               </p>
             </td>
           </tr>

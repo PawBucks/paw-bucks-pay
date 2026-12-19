@@ -158,6 +158,14 @@ serve(async (req) => {
       );
     }
 
+    // Conversions only count from a signed-in customer; anonymous visitors can
+    // only register views and clicks.
+    if (!userId && events.some((e: { event_type?: string }) => e?.event_type === 'conversion')) {
+      return new Response(JSON.stringify({ success: true, ignored: true }), {
+        status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     if (type === 'search_ranking') {
       // Validate and sanitize search ranking events
       const validEvents = events.map((event: SearchRankingEvent) => ({

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
+import { escapeHtml } from "../_shared/escape-html.ts";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
@@ -315,7 +316,8 @@ serve(async (req: Request): Promise<Response> => {
     }
 
     const { token_hash, redirect_to, email_action_type, site_url } = email_data;
-    const userName = user.user_metadata?.full_name || "";
+    // The name comes from the public signup form: keep it short, link-free and escaped.
+    const userName = escapeHtml(String(user.user_metadata?.full_name ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/(?:https?:\/\/|www\.)\S+/gi, "").trim().slice(0, 80));
 
     // Only allow redirects back to our own domains to prevent abuse via crafted redirect URLs
     const ALLOWED_REDIRECT_HOSTS = new Set([

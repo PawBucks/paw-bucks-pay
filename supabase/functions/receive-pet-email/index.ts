@@ -393,8 +393,12 @@ serve(async (req) => {
 
     // If no attachments were processed, store the email body as a document
     if (documents.length === 0) {
-      const bodyContent = emailData.text || emailData.html || "(No body content)";
-      const bodyBlob = new TextEncoder().encode(bodyContent);
+      // Cap the stored body so an oversized email cannot fill document storage.
+      const MAX_BODY_BYTES = 1024 * 1024;
+      const rawBody = String(emailData.text || emailData.html || "(No body content)");
+      // 4 bytes per character at most, so this slice bounds the work before encoding.
+      let bodyBlob = new TextEncoder().encode(rawBody.slice(0, MAX_BODY_BYTES));
+      if (bodyBlob.length > MAX_BODY_BYTES) bodyBlob = bodyBlob.slice(0, MAX_BODY_BYTES);
       const bodyPath = `${petEmail.pet_id}/${inboundEmail.id}/email-body.txt`;
 
       const { error: bodyUploadError } = await supabase.storage

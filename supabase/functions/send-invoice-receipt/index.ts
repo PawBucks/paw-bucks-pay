@@ -74,10 +74,10 @@ function generateReceiptHtml(params: {
           ${paymentDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
         </td>
         <td style="font-size:13px; color:#374151; border-bottom:1px solid #e5e7eb; padding:6px; text-transform: capitalize;">
-          ${payment.payment_method.replace('_', ' ')}
+          ${escapeHtml(String(payment.payment_method ?? '').replace(/_/g, ' '))}
         </td>
         <td style="font-size:13px; color:#374151; border-bottom:1px solid #e5e7eb; padding:6px;">
-          ${payment.reference_number || '-'}
+          ${escapeHtml(payment.reference_number || '-')}
         </td>
         <td align="right" style="font-size:13px; color:#16a34a; font-weight:600; border-bottom:1px solid #e5e7eb; padding:6px;">
           $${Number(payment.amount).toFixed(2)}
