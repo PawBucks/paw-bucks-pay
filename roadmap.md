@@ -51,3 +51,6 @@
 - [ ] Verify real claim email delivery to admin@pawbucks.app — no pending claim exists; requires a real profile claim submission.
 - [x] Claim review in the Admin Dashboard: claim email opens Public Pet Pros directly, pending requests listed first, pending count in the menu and an Overview alert; 119 tests passed.
 - [ ] Verify the claim review screens with a real administrator sign-in and a real pending claim — testing account has only the user role.
+- [x] Public Listings beyond 1,000: directory and admin list search and page in the database with the real total, duplicate checks and export cover every listing; 125 tests and a live guest directory check passed.
+- [ ] Verify the admin listing pages, a publish and an export with a real administrator sign-in — testing account has only the user role.
+- [ ] Map view shows only the listings loaded so far; loading pins by visible map area is not built.

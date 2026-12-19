@@ -18589,6 +18589,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      find_listed_pet_pros: { Args: { p_rows: Json }; Returns: number[] }
       find_merchant_by_qr_token: {
         Args: { p_token: string }
         Returns: {

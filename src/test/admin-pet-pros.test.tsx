@@ -1,20 +1,21 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminPetPros } from "@/components/pros/AdminPetPros";
 
-const { invokeMock, rpcMock, upsertMock, tables } = vi.hoisted(() => ({ invokeMock: vi.fn(), rpcMock: vi.fn(), upsertMock: vi.fn(), tables: {} as Record<string, unknown[]> }));
+const { invokeMock, rpcMock, upsertMock, tables, counts, ranges } = vi.hoisted(() => ({ invokeMock: vi.fn(), rpcMock: vi.fn(), upsertMock: vi.fn(), tables: {} as Record<string, unknown[]>, counts: {} as Record<string, number>, ranges: [] as [string, number, number][] }));
 vi.mock("@/integrations/supabase/client", () => {
-  // Every read resolves to the rows set for its table; chained filters are ignored.
-  const reader = (table: string) => { const q: Record<string, unknown> = {}; for (const m of ["select", "order", "eq", "is"]) q[m] = () => q; q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: tables[table] ?? [], error: null }).then(ok); q.upsert = (rows: unknown) => upsertMock(table, rows); return q; };
+  // Every read resolves to the rows set for its table; chained filters are ignored, requested ranges are recorded.
+  const reader = (table: string) => { const q: Record<string, unknown> = {}; for (const m of ["select", "order", "eq", "is", "or", "not", "limit"]) q[m] = () => q; q.range = (from: number, to: number) => { ranges.push([table, from, to]); return q; }; q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: tables[table] ?? [], count: counts[table] ?? (tables[table] ?? []).length, error: null }).then(ok); q.upsert = (rows: unknown[]) => ({ select: () => upsertMock(table, rows) }); return q; };
   return { supabase: { from: reader, functions: { invoke: invokeMock }, rpc: rpcMock } };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const renderAdmin = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AdminPetPros /></QueryClientProvider>);
+const renderAdmin = (path = "/admin/dashboard?tab=public-pet-pros") => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[path]}><AdminPetPros /></MemoryRouter></QueryClientProvider>);
 
 describe("AdminPetPros batch research", () => {
-  beforeEach(() => { invokeMock.mockReset(); rpcMock.mockReset(); upsertMock.mockReset(); upsertMock.mockResolvedValue({ error: null }); for (const k of Object.keys(tables)) delete tables[k]; });
+  beforeEach(() => { invokeMock.mockReset(); rpcMock.mockReset(); upsertMock.mockReset(); upsertMock.mockImplementation((_table: string, rows: unknown[]) => Promise.resolve({ data: rows.map((_, i) => ({ id: `new-${i}` })), error: null })); rpcMock.mockResolvedValue({ data: [], error: null }); for (const k of Object.keys(tables)) delete tables[k]; for (const k of Object.keys(counts)) delete counts[k]; ranges.length = 0; });
 
   it("searches every chosen area and category, then fills empty details from each website", async () => {
     invokeMock.mockImplementation((name: string) => Promise.resolve(name === "admin-pet-pro-research"
@@ -59,10 +60,13 @@ describe("AdminPetPros batch research", () => {
     const [table, rows] = upsertMock.mock.calls[0];
     expect(table).toBe("public_pet_pros");
     expect(rows).toEqual([expect.objectContaining({ business_name: "Google Groomer", address: "1 Google Way", phone: "(310) 555-0100", google_place_id: "ChIJabc123", latitude: 34.01, longitude: -118.49, reuse_confirmed: true })]);
+    // Duplicates are checked in the database, not against the listings loaded on screen.
+    expect(rpcMock).toHaveBeenCalledWith("find_listed_pet_pros", { p_rows: [expect.objectContaining({ business_name: "Google Groomer", address: "1 Google Way", google_place_id: "ChIJabc123" })] });
   });
 
   it("skips a Google place that is already listed", async () => {
     tables.public_pet_pros = [{ id: "l1", business_name: "Old name", category: "grooming", source_key: "old", google_place_id: "ChIJabc123" }];
+    rpcMock.mockResolvedValue({ data: [0], error: null });
     invokeMock.mockResolvedValue({ data: { results: [{ business_name: "Google Groomer", category: "grooming", source_url: "https://www.google.com/maps/search/?api=1&query_place_id=abc", google_place_id: "ChIJabc123" }], searches: 1, failures: [] }, error: null });
     renderAdmin();
     fireEvent.click(screen.getByRole("button", { name: "Google Maps" }));
@@ -91,5 +95,18 @@ describe("AdminPetPros batch research", () => {
     const requests = screen.getByRole("region", { name: "Ownership requests" });
     expect(requests).toHaveTextContent("Submitted Dec 19, 2026, 9:00 AM ET");
     expect(requests.compareDocumentPosition(screen.getByText("Find public businesses")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("lists far more than 1,000 listings a page at a time, with the real total", async () => {
+    tables.public_pet_pros = Array.from({ length: 50 }, (_, i) => ({ id: `l${i}`, business_name: `Listing ${i}`, category: "grooming" }));
+    counts.public_pet_pros = 20480;
+    renderAdmin();
+    const section = await screen.findByRole("region", { name: "Listing visibility" });
+    await waitFor(() => expect(section).toHaveTextContent("Listing visibility · 20,480"));
+    expect(section).toHaveTextContent("Showing 1–50 of 20,480 · Page 1 of 410");
+    expect(ranges).toContainEqual(["public_pet_pros", 0, 49]);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(ranges).toContainEqual(["public_pet_pros", 50, 99]));
+    await waitFor(() => expect(section).toHaveTextContent("Showing 51–100 of 20,480 · Page 2 of 410"));
   });
 });

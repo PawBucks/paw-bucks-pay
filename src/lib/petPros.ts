@@ -1,4 +1,4 @@
-import { merchantMatchesCategory, searchMatchesAnyCategory } from "./categoryMapping";
+import { BUSINESS_TYPE_MAP, merchantMatchesCategory, searchMatchesAnyCategory } from "./categoryMapping";
 import { bookingUrl, facebookUrl, instagramUrl, tiktokUrl } from "../../supabase/functions/_shared/pet-pro-extract";
 export type ProNetwork = "pawbucks" | "public";
 export type DirectoryPro = { id: string; name: string; category: string; categories?: string[]; logo?: string | null; address?: string | null; phone?: string | null; website?: string | null; latitude?: number | null; longitude?: number | null; network: ProNetwork; href?: string; sourceUrl?: string | null; instagram?: string | null; facebook?: string | null; tiktok?: string | null; booking?: string | null };
@@ -46,3 +46,24 @@ export function filterPros(pros: DirectoryPro[], q: string, category: string, ne
 
 const csvCell = (v: unknown) => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; };
 export const toCsv = (rows: Record<string, unknown>[]) => rows.length ? [Object.keys(rows[0]).map(csvCell).join(","), ...rows.map((r) => Object.values(r).map(csvCell).join(","))].join("\n") : "";
+
+
+// ---- Database filters for public listings (the list is too long to filter in the browser) ----
+const quote = (v: string) => `"${v.replace(/["\\]/g, "")}"`;
+/** Every stored spelling of a directory category, e.g. walker -> walking, dog walker. */
+export function categoryValues(key: string): string[] {
+  const k = key.toLowerCase().trim(); const canonical = BUSINESS_TYPE_MAP[k] ?? k;
+  return [...new Set([k, canonical, canonical.replace(/_/g, " "), ...Object.entries(BUSINESS_TYPE_MAP).filter(([, v]) => v === canonical).map(([name]) => name)])];
+}
+/** Filter for one directory category, or null for "all". */
+export function listingCategoryFilter(key: string): string | null {
+  if (!key || key === "all") return null;
+  return `category.in.(${categoryValues(key).map(quote).join(",")}),category.ilike.${quote(`%${key.toLowerCase().replace(/_/g, " ")}%`)}`;
+}
+/** Filter matching a typed search against name, address and category (with category synonyms), or null when empty. */
+export function listingSearchFilter(q: string): string | null {
+  const s = q.replace(/[%,()"\\*]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80); if (!s) return null;
+  const like = quote(`%${s}%`); const parts = [`business_name.ilike.${like}`, `address.ilike.${like}`, `category.ilike.${like}`];
+  const cat = BUSINESS_TYPE_MAP[s.toLowerCase()]; if (cat) parts.push(`category.in.(${categoryValues(cat).map(quote).join(",")})`);
+  return parts.join(",");
+}
