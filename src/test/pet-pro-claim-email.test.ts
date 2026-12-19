@@ -29,6 +29,7 @@ describe('Pet Pro claim admin email', () => {
     const options = fetch.mock.calls[0][1];
     expect(JSON.parse(options.body).to).toEqual(['admin@pawbucks.app']);
     expect(JSON.parse(options.body).html).toContain('&lt;script&gt;');
+    expect(JSON.parse(options.body).html).toContain('href="https://pawbucks.app/admin/dashboard?tab=public-pet-pros"');
     expect(options.headers['Idempotency-Key']).toBe(`pet-pro-claim-${id}`);
   });
   it('rejects callers without the internal secret before sending', async () => {

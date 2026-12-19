@@ -49,3 +49,5 @@
 - [ ] Verify a real Google publish and a real claim approval — requesting user's testing account has only the user role, so neither was run against live data.
 - [x] Email admin on Pet Pro profile claim submissions across web/mobile; trigger applied, handler deployed, seven email-rule tests passed, live unauthorized/invalid requests rejected.
 - [ ] Verify real claim email delivery to admin@pawbucks.app — no pending claim exists; requires a real profile claim submission.
+- [x] Claim review in the Admin Dashboard: claim email opens Public Pet Pros directly, pending requests listed first, pending count in the menu and an Overview alert; 119 tests passed.
+- [ ] Verify the claim review screens with a real administrator sign-in and a real pending claim — testing account has only the user role.

@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
     const connectionKey = Deno.env.get("RESEND_API_KEY");
     if (!apiKey || !connectionKey) throw new Error("Email service is not configured");
     const submitted = new Date(claim.created_at).toLocaleString("en-US", { timeZone: "America/New_York", timeZoneName: "short" });
-    const reviewUrl = "https://pawbucks.app/admin/dashboard";
+    const reviewUrl = "https://pawbucks.app/admin/dashboard?tab=public-pet-pros";
     const html = `<div style="font-family:Arial,sans-serif;background:#fff;color:#333;max-width:600px;margin:auto;padding:24px">
       <div style="text-align:center;background:#fff"><img src="https://yxpnkipcoxksmnsvpvwi.supabase.co/storage/v1/object/public/email-assets/pawbucks-logo-email.png" alt="PawBucks" width="120" height="120" /></div>
       <h1 style="font-size:24px">Pet Pro profile claim awaiting approval</h1>
@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
       <p><strong>Ownership evidence</strong></p><p style="white-space:pre-wrap">${escapeHtml(claim.evidence)}</p>
       <p>This claim is pending. Review the evidence before approving ownership.</p>
       <p><a href="${reviewUrl}" style="display:inline-block;background:#30a6a2;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">Review in Admin Dashboard</a></p>
-      <p style="color:#666;font-size:13px">Open Public Pet Pros, then review pending claims. Claim reference: ${escapeHtml(claim.id)}</p>
+      <p style="color:#666;font-size:13px">The button opens Public Pet Pros, where pending claims are listed first. Claim reference: ${escapeHtml(claim.id)}</p>
     </div>`;
     const send = () => fetch("https://connector-gateway.lovable.dev/resend/emails", {
       method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}`, "X-Connection-Api-Key": connectionKey, "Idempotency-Key": `pet-pro-claim-${claim.id}` },

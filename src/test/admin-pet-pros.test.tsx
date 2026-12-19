@@ -83,4 +83,13 @@ describe("AdminPetPros batch research", () => {
     await waitFor(() => expect(rpcMock).toHaveBeenCalledWith("approve_pet_pro_claim", { _claim_id: "c1" }));
     expect(screen.queryByLabelText("Verified business account ID")).not.toBeInTheDocument();
   });
+
+  it("puts pending ownership requests ahead of the research tools", async () => {
+    tables.pet_pro_claims = [{ id: "c1", user_id: "u1", contact_name: "Pat Lee", contact_email: "pat@paws.example", evidence: "I am the owner of this shop.", created_at: "2026-12-19T14:00:00Z", public_pet_pros: { business_name: "Paws Grooming" } }];
+    renderAdmin();
+    await screen.findByText(/it leaves Public Listings and becomes their PawBucks Network profile/);
+    const requests = screen.getByRole("region", { name: "Ownership requests" });
+    expect(requests).toHaveTextContent("Submitted Dec 19, 2026, 9:00 AM ET");
+    expect(requests.compareDocumentPosition(screen.getByText("Find public businesses")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

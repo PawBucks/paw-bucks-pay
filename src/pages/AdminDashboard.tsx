@@ -1,7 +1,8 @@
 import { CareLoopAdminMetrics } from "@/components/analytics/CareLoopPanels";
 import { AdminPetPros } from "@/components/pros/AdminPetPros";
 import { useEffect, useState, useMemo, useCallback } from"react";
-import { useNavigate } from"react-router-dom";
+import { useNavigate, useSearchParams } from"react-router-dom";
+import { useQuery } from"@tanstack/react-query";
 import { useAuth } from"@/hooks/useAuth";
 import { supabase } from"@/integrations/supabase/client";
 import { AddTransactionTool } from"@/components/admin/AddTransactionTool";
@@ -294,7 +295,10 @@ const AdminDashboard = () => {
  const [isAdmin, setIsAdmin] = useState(false);
  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
  const [loading, setLoading] = useState(true);
- const [activeTab, setActiveTab] = useState("overview");
+ // The open section lives in the URL (?tab=...) so emails and bookmarks can link straight to it.
+ const [searchParams, setSearchParams] = useSearchParams();
+ const requestedTab = searchParams.get("tab");
+ const activeTab = NAV_SECTIONS.some((s) => s.items.some((i) => i.id === requestedTab)) ? requestedTab! : "overview";
  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
  useEffect(() => {
@@ -344,9 +348,21 @@ const AdminDashboard = () => {
  }, [signOut, navigate]);
 
  const handleTabChange = useCallback((tabId: string) => {
- setActiveTab(tabId);
+ setSearchParams((prev) => { const next = new URLSearchParams(prev); if (tabId === "overview") next.delete("tab"); else next.set("tab", tabId); return next; });
  setMobileNavOpen(false);
- }, []);
+ }, [setSearchParams]);
+
+ // Listing ownership requests waiting for a decision, shown as a count in the menu and on the Overview.
+ const { data: pendingClaims = 0 } = useQuery({
+ queryKey: ["admin-pet-pro-claims", "count"],
+ enabled: isAdmin,
+ refetchInterval: 60000,
+ queryFn: async () => {
+ const { count, error } = await supabase.from("pet_pro_claims").select("id", { count: "exact", head: true }).eq("status", "pending");
+ if (error) throw error;
+ return count ?? 0;
+ },
+ });
 
  // Find current tab info for header
  const currentTabInfo = useMemo(() => {
@@ -363,7 +379,21 @@ const AdminDashboard = () => {
  case"public-pet-pros":
  return <AdminPetPros />;
  case"overview":
- return <OverviewTab />;
+ return <>
+ {pendingClaims > 0 && (
+ <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4">
+ <div className="flex items-start gap-3 min-w-0">
+ <MapPin className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+ <div>
+ <p className="font-semibold">{pendingClaims} listing ownership {pendingClaims === 1 ? "request" : "requests"} awaiting approval</p>
+ <p className="text-sm text-muted-foreground">A Pet Pro asked to claim a public listing. Approving moves it into the PawBucks Network as their business profile.</p>
+ </div>
+ </div>
+ <Button size="sm" onClick={() => handleTabChange("public-pet-pros")}>Review {pendingClaims === 1 ? "request" : "requests"}</Button>
+ </div>
+ )}
+ <OverviewTab />
+ </>;
  case"analytics":
  return <><CareLoopAdminMetrics /><AnalyticsTab /></>;
  case"approvals":
@@ -427,7 +457,7 @@ const AdminDashboard = () => {
  default:
  return <OverviewTab />;
  }
- }, [activeTab]);
+ }, [activeTab, pendingClaims, handleTabChange]);
 
  // Navigation sidebar component
  const NavigationSidebar = ({ className }: { className?: string }) => (
@@ -483,7 +513,8 @@ const AdminDashboard = () => {
  >
  <Icon className={cn("w-4 h-4 flex-shrink-0", isActive &&"text-primary")} />
  <span className="truncate">{item.label}</span>
- {isActive && <ChevronRight className="w-4 h-4 ml-auto" />}
+ {item.id === "public-pet-pros" && pendingClaims > 0 && <Badge className="ml-auto" aria-label={`${pendingClaims} pending ownership ${pendingClaims === 1 ? "request" : "requests"}`}>{pendingClaims}</Badge>}
+ {isActive && !(item.id === "public-pet-pros" && pendingClaims > 0) && <ChevronRight className="w-4 h-4 ml-auto" />}
  </button>
  </TooltipTrigger>
  <TooltipContent side="right" className="max-w-[250px]">
