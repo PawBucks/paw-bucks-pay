@@ -9,3 +9,32 @@ export function guideFreshness(verifiedAt: string | null, now = Date.now()) {
   if (!verifiedAt) return 'Not yet verified';
   return now - new Date(verifiedAt).getTime() > 90 * 86400000 ? 'Needs rechecking' : 'Recently verified';
 }
+
+/** The parts of a post the feed, the pet tray and a pet's profile read. */
+export type MomentLike = { id: string; pet_id: string | null; pet_name: string | null; text: string; media_path: string | null; media_url: string | null; media_type: string | null; likes_count: number; comments_count: number };
+export type PackPet = { id: string; name: string; path: string | null; url: string | null };
+
+/** One entry per pet, in the order given (newest first), each with that pet's most recent photo. */
+export function packFromPosts(posts: MomentLike[], limit = 12): PackPet[] {
+  const pets = new Map<string, PackPet>();
+  for (const p of posts) {
+    if (!p.pet_id || !p.pet_name) continue;
+    const photo = p.media_type === 'image' && (p.media_path || p.media_url);
+    const seen = pets.get(p.pet_id);
+    if (!seen) pets.set(p.pet_id, { id: p.pet_id, name: p.pet_name, path: photo ? p.media_path : null, url: photo ? p.media_url : null });
+    else if (photo && !seen.path && !seen.url) { seen.path = p.media_path; seen.url = p.media_url; }
+  }
+  return [...pets.values()].slice(0, limit);
+}
+
+/** A caption sits on the photo only when it is short enough to stay readable there. */
+export function captionFitsPhoto(post: Pick<MomentLike, 'text' | 'media_type'>) {
+  return post.media_type === 'image' && post.text.length <= 120 && post.text.split('\n').length <= 3;
+}
+
+export function petStats(posts: MomentLike[]) {
+  return { moments: posts.length, likes: posts.reduce((n, p) => n + p.likes_count, 0), comments: posts.reduce((n, p) => n + p.comments_count, 0) };
+}
+
+export const postKindLabel = (kind: string, category?: string | null) =>
+  kind === 'update' ? (!category || category === 'general' ? 'Update' : category) : kind === 'funny' ? 'Funny moment' : kind.charAt(0).toUpperCase() + kind.slice(1);

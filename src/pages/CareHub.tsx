@@ -64,10 +64,10 @@ export default function CareHub() {
             <div className="flex gap-3 overflow-x-auto pb-1">
               {pets.map((p) => (
                 <Card key={p.id} className="w-44 shrink-0 space-y-2 p-3">
-                  <div className="flex items-center gap-2">
+                  <Link to={`/pets/${p.id}`} aria-label={`${p.name}'s profile`} className="flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     {p.photo_url ? <img src={p.photo_url} alt={p.name} className="h-10 w-10 rounded-full object-cover" /> : <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-lg">{p.type === "cat" ? "🐱" : "🐶"}</div>}
                     <div className="min-w-0"><p className="truncate font-semibold">{p.name}</p><p className="truncate text-xs text-muted-foreground">{p.breed || p.type}</p></div>
-                  </div>
+                  </Link>
                   <div className="flex gap-1">
                     <Button asChild size="sm" variant="outline" className="flex-1 px-2"><Link to={`/pet-health/${p.id}`}><Stethoscope className="mr-1 h-3 w-3" />Health</Link></Button>
                     <Button asChild size="sm" variant="outline" className="flex-1 px-2"><Link to={`/pet-id/${p.id}`}><IdCard className="mr-1 h-3 w-3" />ID</Link></Button>

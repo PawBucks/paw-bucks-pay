@@ -10046,6 +10046,40 @@ export type Database = {
           },
         ]
       }
+      pet_follows: {
+        Row: {
+          created_at: string
+          follower_id: string
+          pet_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          follower_id: string
+          pet_id: string
+        }
+        Update: {
+          created_at?: string
+          follower_id?: string
+          pet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_follows_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "merchant_booking_pet_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_follows_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pet_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pet_fund_ledgers: {
         Row: {
           available_balance: number
@@ -18507,6 +18541,42 @@ export type Database = {
       checkin_date: { Args: { ts: string }; Returns: string }
       claim_brand_account: { Args: { p_token: string }; Returns: Json }
       claim_pet_fund_spot: { Args: { p_cluster_id: string }; Returns: string }
+      community_following_feed: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          author_id: string
+          author_name: string
+          author_photo_url: string | null
+          author_role: Database["public"]["Enums"]["community_author_role"]
+          category: Database["public"]["Enums"]["community_category"]
+          comments_count: number
+          created_at: string
+          id: string
+          is_hidden: boolean
+          likes_count: number
+          location_label: string | null
+          media_path: string | null
+          media_type: string | null
+          media_url: string | null
+          merchant_id: string | null
+          merchant_update_id: string | null
+          pet_id: string | null
+          pet_name: string | null
+          post_kind: string
+          shares_count: number
+          tagged_id: string | null
+          tagged_label: string | null
+          tagged_type: string | null
+          text: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "community_posts"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       community_is_blocked: { Args: { other_id: string }; Returns: boolean }
       community_moderate_report: {
         Args: { action: string; report_id: string }
@@ -19012,6 +19082,7 @@ export type Database = {
         }[]
       }
       normalize_email: { Args: { raw_email: string }; Returns: string }
+      pet_follow_stats: { Args: { p_pet_id: string }; Returns: Json }
       pet_search_affinity: {
         Args: { p_uid: string }
         Returns: {

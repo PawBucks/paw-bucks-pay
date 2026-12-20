@@ -13,6 +13,12 @@
     
     --popover: 0 0% 100%;
     --popover-foreground: 210 25% 12%;
+
+    /* Photo overlays and the floating menu bar */
+    --scrim: 210 30% 8%;
+    --scrim-foreground: 0 0% 100%;
+    --dock: 210 28% 12%;
+    --dock-foreground: 0 0% 100%;
     
     --primary: 184 82% 39%;
     --primary-foreground: 0 0% 100%;
@@ -106,6 +112,11 @@
     
     --popover: 220 18% 10%;
     --popover-foreground: 210 15% 93%;
+
+    --scrim: 220 30% 5%;
+    --scrim-foreground: 0 0% 100%;
+    --dock: 220 16% 17%;
+    --dock-foreground: 0 0% 100%;
     
     --primary: 184 75% 50%;
     --primary-foreground: 0 0% 100%;

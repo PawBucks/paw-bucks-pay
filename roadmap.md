@@ -57,3 +57,7 @@
 
 - [x] Update Privacy Policy address, Last Updated date and 30-day deletion commitment; make existing account deletion available inside Settings.
 - [x] Verify policy date, address and deletion timeline in the running app; signed-in Settings confirmation opens and cancels safely; deletion success/failure tests passed. No real account was deleted.
+
+- [x] Pure Social Pack look: pet row, photo-overlay post cards, floating menu bar, full-photo pet profile at /pets/:id; phone-size browser check passed.
+- [x] Pet following: Follow button, follower and following counts on pet profiles, Following feed.
+- [ ] Verify a real follow between two accounts and a real photo post — no pet-tagged or photo moments exist yet; checked with sample data only.

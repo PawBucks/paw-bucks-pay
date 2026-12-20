@@ -1,12 +1,16 @@
 import { memo, useCallback } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { Compass, Heart, Home, Plus, Wallet, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const navItems = [
-  { title: "Feed", to: "/community", emoji: "🐾", ariaLabel: "Community feed" },
-  { title: "Discover", to: "/discover", emoji: "🧭", ariaLabel: "Discover places, events and care" },
-  { title: "Care", to: "/care", emoji: "❤️", ariaLabel: "Care Hub: pets, bookings and saved places" },
-  { title: "Wallet", to: "/wallet", emoji: "💰", ariaLabel: "PawBucks wallet" },
+type NavItem = { title: string; to: string; icon: LucideIcon; ariaLabel: string };
+const leftItems: NavItem[] = [
+  { title: "Feed", to: "/community", icon: Home, ariaLabel: "Community feed" },
+  { title: "Discover", to: "/discover", icon: Compass, ariaLabel: "Discover places, events and care" },
+];
+const rightItems: NavItem[] = [
+  { title: "Care", to: "/care", icon: Heart, ariaLabel: "Care Hub: pets, bookings and saved places" },
+  { title: "Wallet", to: "/wallet", icon: Wallet, ariaLabel: "PawBucks wallet" },
 ];
 
 const BottomNavComponent = () => {
@@ -14,7 +18,7 @@ const BottomNavComponent = () => {
 
   const isActiveRoute = useCallback((path: string) => {
     if (path === "/community") {
-      return location.pathname.startsWith("/community") || location.pathname === "/home" || location.pathname === "/";
+      return location.pathname.startsWith("/community") || location.pathname.startsWith("/pets/") || location.pathname === "/home" || location.pathname === "/";
     }
     if (path === "/care") {
       return ["/care", "/my-bookings", "/activity", "/my-deals", "/pet-health", "/pet-id"].some((p) => location.pathname.startsWith(p));
@@ -22,52 +26,42 @@ const BottomNavComponent = () => {
     return location.pathname.startsWith(path);
   }, [location.pathname]);
 
+  const renderItem = (item: NavItem) => {
+    const isActive = isActiveRoute(item.to);
+    return (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        className={cn(
+          "flex min-h-[48px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-full px-2 transition-colors active:scale-95 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          isActive ? "text-dock-foreground" : "text-dock-foreground/50 hover:text-dock-foreground/80",
+        )}
+        aria-label={item.ariaLabel}
+        aria-current={isActive ? "page" : undefined}
+      >
+        <item.icon className="h-5 w-5" fill={isActive ? "currentColor" : "none"} aria-hidden="true" />
+        <span className={cn("text-[10px] leading-tight", isActive ? "font-semibold" : "font-medium")}>{item.title}</span>
+      </NavLink>
+    );
+  };
+
   return (
     <nav
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-card/98 backdrop-blur-xl border-t border-border/40 shadow-[0_-1px_8px_rgba(0,0,0,0.04)] will-change-transform"
+      className="md:hidden fixed inset-x-0 bottom-0 z-50 px-4 pointer-events-none will-change-transform"
       role="navigation"
       aria-label="Main navigation"
-      style={{
-        paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
-      }}
+      style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
     >
-      <div className="flex items-center justify-around max-w-lg mx-auto px-1">
-        {navItems.map((item) => {
-          const isActive = isActiveRoute(item.to);
-
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={cn(
-                "flex flex-col items-center justify-center gap-0.5 px-2 py-2 rounded-md transition-all duration-200 min-w-[56px] min-h-[48px] active:scale-95 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                "text-muted-foreground hover:text-foreground",
-                isActive && "text-primary"
-              )}
-              aria-label={item.ariaLabel}
-              aria-current={isActive ? "page" : undefined}
-            >
-              <div className={cn(
-                "flex items-center justify-center w-10 h-8 rounded-full transition-all duration-200",
-                isActive && "bg-primary/10"
-              )}>
-                <span
-                    className={cn(
-                      "text-lg leading-none transition-all duration-200 select-none",
-                      isActive && "text-primary"
-                    )}
-                    aria-hidden="true"
-                  >
-                    {item.emoji}
-                  </span>
-              </div>
-              <span className={cn(
-                "text-[10px] font-medium transition-all leading-tight",
-                isActive && "font-semibold text-primary"
-              )}>{item.title}</span>
-            </NavLink>
-          );
-        })}
+      <div className="pointer-events-auto mx-auto flex max-w-sm items-center justify-between rounded-full bg-dock px-3 py-1.5 text-dock-foreground shadow-[var(--shadow-xl)]">
+        {leftItems.map(renderItem)}
+        <Link
+          to="/community?compose=1"
+          aria-label="Share a pet moment"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[image:var(--gradient-primary)] text-primary-foreground shadow-[var(--shadow-glow-primary)] transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+        </Link>
+        {rightItems.map(renderItem)}
       </div>
     </nav>
   );
