@@ -63,4 +63,4 @@
 - [ ] Verify a real follow between two accounts and a real photo post — no pet-tagged or photo moments exist yet; checked with sample data only.
 
 - [x] Pet photo scan: public /scan page and scanner in Add Your Pet; breed/size/coat/care estimate, unusable-photo guidance, scan limits; 16 rule tests; checked as guest and signed in.
-- [ ] Verify a brand-new member's full path (scan as guest, sign up, confirm email, save the pet) — no account was created and no pet was saved during the check.
+- [x] Verify a brand-new member's full path (scan as guest, sign up, confirm email, save the pet): passed with throwaway accounts; fixes added for the confirm-email step, Settings without a pet and pet photos on deletion.
