@@ -4378,7 +4378,10 @@ export type Database = {
           guide_slug: string
           id: string
           is_active: boolean
+          latitude: number | null
           leash_rules: string | null
+          longitude: number | null
+          map_address: string | null
           name: string
           official_url: string | null
           section: string
@@ -4400,7 +4403,10 @@ export type Database = {
           guide_slug: string
           id?: string
           is_active?: boolean
+          latitude?: number | null
           leash_rules?: string | null
+          longitude?: number | null
+          map_address?: string | null
           name: string
           official_url?: string | null
           section: string
@@ -4421,7 +4427,10 @@ export type Database = {
           guide_slug?: string
           id?: string
           is_active?: boolean
+          latitude?: number | null
           leash_rules?: string | null
+          longitude?: number | null
+          map_address?: string | null
           name?: string
           official_url?: string | null
           section?: string

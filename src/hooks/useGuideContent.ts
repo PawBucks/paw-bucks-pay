@@ -19,6 +19,9 @@ export type GuidePlace = {
   access_restrictions?: string | null;
   official_url?: string | null;
   verified_at?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  map_address?: string | null;
 };
 
 export type GuideEvent = Omit<GuidePlace, "section"> & { section?: never };

@@ -379,6 +379,13 @@
       "when": 1797862736904,
       "tag": "0053_pet_scan_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797866451291,
+      "tag": "0054_guide_place_map_locations",
+      "breakpoints": true
     }
   ]
 }

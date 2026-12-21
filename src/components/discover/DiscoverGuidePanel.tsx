@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { CalendarCheck, CalendarDays, Navigation, PartyPopper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGuideContent, type GuidePlace } from "@/hooks/useGuideContent";
-import { GuidePlaces } from "@/components/community/GuidePlaceCommunity";
+import { PlacesExplorer } from "@/components/discover/PlacesExplorer";
 import { trackCareAction } from "@/lib/careActions";
 import { toast } from "sonner";
 
@@ -51,7 +51,7 @@ function EventCard({ e, interested, onToggle }: { e: GuidePlace; interested: boo
 }
 
 export function DiscoverGuidePanel({ tab }: { tab: "places" | "events" }) {
-  const { parks, beaches, cafes, events, loading } = useGuideContent(GUIDE_SLUG) as any;
+  const { places, events, loading } = useGuideContent(GUIDE_SLUG);
   const [interested, setInterested] = useState<string[]>(getInterested);
   const toggle = (id: string) => {
     const on = !interested.includes(id);
@@ -62,13 +62,9 @@ export function DiscoverGuidePanel({ tab }: { tab: "places" | "events" }) {
   };
   if (loading) return <p className="p-6 text-sm text-muted-foreground">Loading…</p>;
   if (tab === "places") {
-    const sections: [string, GuidePlace[]][] = [["Dog parks", parks || []], ["Beaches & trails", beaches || []], ["Cafes & patios", cafes || []]];
     return (
-      <div className="mx-auto max-w-4xl space-y-8 px-4 py-4">
-        <p className="text-sm text-muted-foreground">Verified leash rules, amenities and access details, plus photos and tips from local pet parents.</p>
-        {sections.map(([title, list]) => list.length > 0 && (
-          <section key={title} className="space-y-3"><h2 className="text-lg font-semibold">{title}</h2><GuidePlaces places={list} /></section>
-        ))}
+      <div className="mx-auto max-w-7xl px-4 py-4 sm:py-6">
+        <PlacesExplorer places={places} />
       </div>
     );
   }

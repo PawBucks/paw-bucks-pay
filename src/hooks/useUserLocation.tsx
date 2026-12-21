@@ -50,7 +50,7 @@ export function useUserLocation() {
       });
       setLocationLoading(false);
       void persistLastKnownLocation(position.coords.latitude, position.coords.longitude);
-      toast.success("Location found! Showing nearby merchants.");
+      toast.success("Location found! Distances updated.");
     };
 
     const onError = (error: GeolocationPositionError) => {

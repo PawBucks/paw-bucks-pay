@@ -64,3 +64,6 @@
 
 - [x] Pet photo scan: public /scan page and scanner in Add Your Pet; breed/size/coat/care estimate, unusable-photo guidance, scan limits; 16 rule tests; checked as guest and signed in.
 - [x] Verify a brand-new member's full path (scan as guest, sign up, confirm email, save the pet): passed with throwaway accounts; fixes added for the confirm-email step, Settings without a pet and pet photos on deletion.
+
+- [x] Upgrade Discover Places with URL-backed search, category/amenity/leash filters, icon amenity badges, nearest sorting and a synchronized Mapbox list/map view with verified pins.
+- [x] Verify Places search, filters, real pin selection, directions, location handling and desktop/phone layouts; 155 tests passed and all 16 places have amenities, with 11 exact map locations.
