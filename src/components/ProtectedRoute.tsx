@@ -165,8 +165,7 @@ export const ProtectedRoute = ({
  }
 
  if (!hasPets && !isExemptRoute) {
- navigate(ROUTES.CREATE_PET_PROFILE, { replace: true });
- return null;
+ return <Navigate to={ROUTES.CREATE_PET_PROFILE} replace />;
  }
 
  return <>{children}</>;

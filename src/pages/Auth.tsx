@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from"@/comp
 import { Tabs, TabsContent, TabsList, TabsTrigger } from"@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from"@/components/ui/dialog";
 import { toast } from"sonner";
-import { Eye, EyeOff, KeyRound, CheckCircle2, Loader2 } from "lucide-react";
+import { Eye, EyeOff, KeyRound, CheckCircle2, Loader2, MailCheck } from "lucide-react";
 import logo from"@/assets/logo.png";
 import { useAuth } from"@/hooks/useAuth";
 import { signUpSchema, signInSchema } from"@/lib/validation";
@@ -23,6 +23,7 @@ import {
 import { Alert, AlertDescription } from"@/components/ui/alert";
 import { BiometricLoginButton } from"@/components/BiometricLoginButton";
 import { BiometricEnrollPrompt } from"@/components/BiometricEnrollPrompt";
+import { loadScanDraft } from "@/lib/petScan";
 
 const Auth = () => {
  const navigate = useNavigate();
@@ -54,6 +55,36 @@ const Auth = () => {
  const [biometricEnroll, setBiometricEnroll] = useState<{ open: boolean; email: string; password: string }>({
  open: false, email:"", password:"",
  });
+
+  // Set once an account exists but its email is not confirmed yet: shows the "check your inbox" step.
+  const [awaitingConfirm, setAwaitingConfirm] = useState<{ email: string; password: string; emailSent: boolean } | null>(null);
+  const [resending, setResending] = useState(false);
+
+  const handleResendConfirmation = async () => {
+    if (!awaitingConfirm) return;
+    setResending(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("send-signup-confirmation", {
+        body: { action: "resend", email: awaitingConfirm.email, password: awaitingConfirm.password, redirectUrl: buildAppUrl("/") },
+      });
+      const payload = data as { success?: boolean; alreadyConfirmed?: boolean; error?: unknown } | null;
+      if (payload?.alreadyConfirmed) {
+        toast.success("Your email is already confirmed. Please sign in.");
+        setAwaitingConfirm(null);
+        return;
+      }
+      if (error || !payload?.success) {
+        toast.error(typeof payload?.error === "string" ? payload.error : "We couldn't send the link. Please try again in a few minutes.");
+        return;
+      }
+      setAwaitingConfirm((prev) => (prev ? { ...prev, emailSent: true } : prev));
+      toast.success("We sent a new confirmation link. Check your inbox.");
+    } catch {
+      toast.error("We couldn't send the link. Please try again in a few minutes.");
+    } finally {
+      setResending(false);
+    }
+  };
 
   // Phone OTP verification state
   const [phoneInput, setPhoneInput] = useState("");
@@ -380,10 +411,12 @@ const Auth = () => {
  return;
  }
 
- if ((fnData as any)?.emailSent === false) {
- toast.success("Account created! We couldn't send the confirmation email — please try signing in to request a new one.");
- } else {
+ const emailSent = (fnData as any)?.emailSent !== false;
+ setAwaitingConfirm({ email: validatedData.email, password: validatedData.password, emailSent });
+ if (emailSent) {
  toast.success("Account created! Check your inbox to confirm your email before signing in.");
+ } else {
+ toast.error("Account created, but we couldn't send the confirmation email. Send it again below.");
  }
  } catch (error: any) {
  if (error.errors) {
@@ -482,6 +515,10 @@ const Auth = () => {
  if (error.errors) {
  // Zod validation error
  toast.error(error.errors[0]?.message ||"Invalid input");
+ } else if (error.code === "email_not_confirmed" || /not confirmed/i.test(error.message || "")) {
+ // Right password, but the confirmation link was never opened.
+ setAwaitingConfirm({ email: email.trim(), password, emailSent: true });
+ toast.error("Please confirm your email before signing in.");
  } else {
  toast.error("Failed to sign in. Please check your credentials.");
  }
@@ -612,6 +649,31 @@ const Auth = () => {
  </Alert>
  )}
  
+ {awaitingConfirm ? (
+ <div className="space-y-4 py-2 text-center" role="status">
+ <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+ <MailCheck className="h-7 w-7" aria-hidden="true" />
+ </div>
+ <h2 className="text-xl font-semibold tracking-tight">Confirm your email</h2>
+ <p className="text-sm text-muted-foreground">
+ {awaitingConfirm.emailSent ? "We sent a confirmation link to" : "We couldn't send the confirmation link to"}{" "}
+ <span className="break-all font-medium text-foreground">{awaitingConfirm.email}</span>.
+ {awaitingConfirm.emailSent ? " Open it to finish setting up your account." : " Send it again to finish setting up your account."}
+ </p>
+ {loadScanDraft() && (
+ <p className="rounded-2xl border border-primary/20 bg-primary/5 p-3 text-sm">
+ Your pet's photo scan is saved on this device. Open the link here and the profile will be filled in for you.
+ </p>
+ )}
+ <p className="text-xs text-muted-foreground">It can take a minute to arrive. Check your spam or promotions folder too.</p>
+ <Button type="button" className="w-full" onClick={handleResendConfirmation} disabled={resending}>
+ {resending ? "Sending..." : "Send the link again"}
+ </Button>
+ <Button type="button" variant="ghost" className="w-full" onClick={() => setAwaitingConfirm(null)}>
+ Back to sign in
+ </Button>
+ </div>
+ ) : (
  <Tabs defaultValue={inviteToken || refParam || searchParams.get("mode") === "signup" ?"signup" :"signin"} className="w-full">
  <TabsList className="grid w-full grid-cols-2 mb-6">
  <TabsTrigger value="signin" className="text-sm sm:text-base">Sign In</TabsTrigger>
@@ -902,6 +964,7 @@ const Auth = () => {
  </form>
  </TabsContent>
  </Tabs>
+ )}
  
  {/* Footer trust text */}
  <p className="text-xs text-center text-muted-foreground mt-4 pb-2">

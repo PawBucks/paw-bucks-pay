@@ -33,7 +33,7 @@
 - [x] Restore business-update visibility in the pet-owner feed and profile cards; signed-in browser verified existing update, sidebar, profile, comments opening and engagement reads. Six Community tests passed; no settled records changed.
 
 - [x] Shorten first-run pet setup to name, type and care need; skip the quiz; land on matching local pros in Discover.
-- [ ] Verify a brand-new signup end to end — no new account or pet was created during checks.
+- [x] Verify a brand-new signup end to end: guest scan, sign-up, emailed confirmation link, scanned pet saved; test accounts removed through Settings.
 - [x] Re-anchor the landing page around account-free local pet-care search with service shortcuts, live results and full Discover handoff; two tests and desktop/phone browser checks passed.
 
 - [x] Guided food and treats search on Discover: quick questions pre-filled from the pet's profile, then AI picks limited to what the platform lists; 4 tests and a signed-in phone check passed.

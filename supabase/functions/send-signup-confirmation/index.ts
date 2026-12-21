@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.2";
 import { Resend } from "https://esm.sh/resend@2.0.0";
+import { z } from "https://esm.sh/zod@3.22.4";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
@@ -8,6 +9,13 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+// Re-sending is only for the person who created the account: they must give its password.
+const resendSchema = z.object({
+  action: z.literal("resend"),
+  email: z.string().trim().email().max(255),
+  password: z.string().min(1).max(128),
+});
 
 interface Body {
   email: string;
@@ -55,8 +63,33 @@ serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const body = (await req.json()) as Body;
-    if (!body?.email || !body?.password || !body?.fullName || !body?.userType) {
+    const raw = await req.json();
+    const isResend = raw?.action === "resend";
+    const json = (data: unknown, status = 200) =>
+      new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+    if (isResend) {
+      const parsed = resendSchema.safeParse(raw);
+      if (!parsed.success) return json({ success: false, error: "Enter your email and password." }, 400);
+
+      // Only an account that exists, has this password and is still unconfirmed gets another email.
+      const anon = createClient(
+        Deno.env.get("SUPABASE_URL") ?? "",
+        Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+        { auth: { autoRefreshToken: false, persistSession: false } },
+      );
+      const { data: signIn, error: signInErr } = await anon.auth.signInWithPassword(parsed.data);
+      if (signIn?.session) {
+        await anon.auth.signOut({ scope: "local" }); // never end the member's sessions on their other devices
+        return json({ success: true, alreadyConfirmed: true });
+      }
+      if (signInErr?.code !== "email_not_confirmed") {
+        return json({ success: false, error: "We couldn't send the link. Check your email and password." });
+      }
+    }
+
+    const body = (isResend ? { ...raw, email: String(raw.email).trim(), fullName: "", userType: "pet_owner" } : raw) as Body;
+    if (!body?.email || !body?.password || (!isResend && (!body?.fullName || !body?.userType))) {
       return new Response(JSON.stringify({ error: "Missing required fields" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -81,7 +114,8 @@ serve(async (req: Request) => {
     );
 
     // 1) Create the user WITHOUT sending Supabase's default confirmation email.
-    const { data: created, error: createErr } = await admin.auth.admin.createUser({
+    //    A re-send is for an account that already exists, so it skips this step.
+    const { data: created, error: createErr } = isResend ? { data: null, error: null } : await admin.auth.admin.createUser({
       email: body.email,
       password: body.password,
       email_confirm: false,
@@ -93,7 +127,7 @@ serve(async (req: Request) => {
       },
     });
 
-    if (createErr || !created.user) {
+    if (!isResend && (createErr || !created?.user)) {
       const msg = createErr?.message || "Failed to create account";
       // Return 200 so supabase.functions.invoke surfaces our `error` field
       // instead of a generic "non-2xx status code" message on the client.
@@ -102,7 +136,7 @@ serve(async (req: Request) => {
       });
     }
 
-    const userId = created.user.id;
+    const userId = created?.user?.id;
 
     // 2) Generate a signup confirmation link via the Admin API.
     const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
@@ -120,6 +154,21 @@ serve(async (req: Request) => {
     }
 
     const confirmUrl = linkData.properties.action_link;
+
+    if (isResend) {
+      const savedName = String((linkData.user?.user_metadata as Record<string, unknown> | undefined)?.full_name ?? "");
+      const { error: againErr } = await resend.emails.send({
+        from: "PawBucks <noreply@pawbucks.app>",
+        to: [body.email],
+        subject: "Confirm your PawBucks account",
+        html: emailHtml(savedName, confirmUrl),
+      });
+      if (againErr) {
+        console.error("Resend error", againErr);
+        return json({ success: false, error: "We couldn't send the link. Please try again in a few minutes." });
+      }
+      return json({ success: true });
+    }
 
     // 3) Non-critical: profile upsert + referral.
     try {

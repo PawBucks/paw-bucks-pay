@@ -58,6 +58,17 @@ serve(async (req) => {
       // Non-fatal: continue to auth deletion
     }
 
+    // Remove the member's pet photos; a failure here is logged and never blocks the deletion.
+    try {
+      const { data: photos } = await admin.storage.from('pet-photos').list(user.id, { limit: 1000 });
+      if (photos?.length) {
+        const { error: photoErr } = await admin.storage.from('pet-photos').remove(photos.map((p) => `${user.id}/${p.name}`));
+        if (photoErr) console.error('Pet photo cleanup failed:', photoErr.message);
+      }
+    } catch (e) {
+      console.error('Pet photo cleanup failed:', e instanceof Error ? e.message : e);
+    }
+
     // Delete auth identity. Transactions remain (FK has no CASCADE).
     const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
     if (deleteError) {
