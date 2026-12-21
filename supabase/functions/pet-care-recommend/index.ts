@@ -4,7 +4,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
-import { GatewayError, streamResponse } from "npm:@lovable.dev/ai-gateway@0.3.7";
+import { GatewayError, streamResponse } from "npm:@lovable.dev/ai-gateway@0.3.8";
 import type {} from "../_shared/ai-gateway/models.d.ts";
 
 const Body = z.object({

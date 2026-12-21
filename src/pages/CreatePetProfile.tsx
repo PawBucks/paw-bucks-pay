@@ -1,4 +1,4 @@
-import { useState, useEffect } from"react";
+import { useState, useEffect, useRef } from"react";
 import { useNavigate } from"react-router-dom";
 import { useAuth } from"@/hooks/useAuth";
 import { supabase } from"@/integrations/supabase/client";
@@ -14,11 +14,14 @@ import { Textarea } from"@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from"@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from"@/components/ui/select";
 import { toast } from"sonner";
-import { Upload, Loader2, ChevronDown } from "lucide-react";
+import { Upload, Loader2, ChevronDown, CircleCheck, RotateCcw } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { CARE_INTENTS, afterPetSetupPath } from "@/lib/careIntents";
 import { Sparkles } from "@/components/ui/sparkles-emoji";
 import { PawBucksLogo } from "@/components/PawBucksLogo";
+import { PetScanner } from "@/components/pet-scan/PetScanner";
+import { PetScanResult } from "@/components/pet-scan/PetScanResult";
+import { applyScanToForm, clearScanDraft, loadScanDraft, photoToFile, type PetScan } from "@/lib/petScan";
 
 const CreatePetProfile = () => {
  const navigate = useNavigate();
@@ -28,6 +31,10 @@ const CreatePetProfile = () => {
  const [photoPreview, setPhotoPreview] = useState<string>("");
  const [careNeed, setCareNeed] = useState("");
  const [showMore, setShowMore] = useState(false);
+ const [scanned, setScanned] = useState<PetScan | null>(null);
+ const [scanRound, setScanRound] = useState(0);
+ const lastScan = useRef<PetScan | null>(null);
+ const [showReading, setShowReading] = useState(false);
  
  // Form state
  const [formData, setFormData] = useState({
@@ -49,6 +56,26 @@ const CreatePetProfile = () => {
  navigate("/auth");
  }
  }, [user, authLoading, navigate]);
+
+ // A photo scan fills in what it can see; the owner checks it and adds the name.
+ const applyScan = (scan: PetScan, photo: string) => {
+ const previous = lastScan.current;
+ lastScan.current = scan;
+ setFormData(prev => applyScanToForm(prev, scan, previous));
+ setScanned(scan);
+ setShowMore(true);
+ if (photo) {
+ setPhotoPreview(photo);
+ photoToFile(photo).then(setPhotoFile).catch(() => setPhotoPreview(""));
+ }
+ };
+
+ // Pick up a scan made on the public scan page before signing up.
+ useEffect(() => {
+ const draft = loadScanDraft();
+ if (draft) applyScan(draft.scan, draft.photo);
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, []);
 
  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
  const file = e.target.files?.[0];
@@ -131,6 +158,7 @@ const CreatePetProfile = () => {
  
  // Clear the pet onboarding cache so ProtectedRoute knows we have a pet now
  invalidatePetCache(user!.id);
+ clearScanDraft();
  
  // Straight to matching local pros; the personality quiz stays available from the pet's card
  navigate(afterPetSetupPath(careNeed));
@@ -166,11 +194,29 @@ const CreatePetProfile = () => {
  Add Your Pet
  </CardTitle>
  <CardDescription>
- Just the basics for now. You can add a photo and more details any time.
+ Scan a photo to fill in the details, or just type the basics. You can add more any time.
  </CardDescription>
  </CardHeader>
  <CardContent>
 <form onSubmit={handleSubmit} className="space-y-6">
+{scanned ? (
+<div className="rounded-3xl border border-primary/30 bg-primary/5 p-4">
+<div className="flex items-start gap-3">
+{photoPreview && <img src={photoPreview} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover" />}
+<div className="min-w-0 flex-1">
+<p className="flex items-center gap-1.5 font-semibold"><CircleCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />Photo scan: {scanned.headline}</p>
+<p className="mt-1 text-sm text-muted-foreground">We filled in what the photo shows. Check the details below, change anything that's off, and add a name.</p>
+<div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+<button type="button" className="text-sm font-medium text-primary" aria-expanded={showReading} onClick={() => setShowReading(v => !v)}>{showReading ? "Hide the full reading" : "See the full reading"}</button>
+<button type="button" className="flex items-center gap-1 text-sm font-medium text-primary" onClick={() => { clearScanDraft(); setScanRound(r => r + 1); setShowReading(false); setScanned(null); }}><RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />Scan a different photo</button>
+</div>
+</div>
+</div>
+{showReading && <PetScanResult scan={scanned} className="mt-4" />}
+</div>
+) : (
+<PetScanner key={scanRound} compact onResult={applyScan} />
+)}
 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
  <div className="space-y-2">
  <Label htmlFor="name">Pet Name *</Label>

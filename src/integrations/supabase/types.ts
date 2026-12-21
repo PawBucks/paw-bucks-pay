@@ -11135,6 +11135,31 @@ export type Database = {
           },
         ]
       }
+      pet_scan_usage: {
+        Row: {
+          created_at: string
+          id: string
+          outcome: string
+          user_id: string | null
+          visitor_hash: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          outcome?: string
+          user_id?: string | null
+          visitor_hash?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          outcome?: string
+          user_id?: string | null
+          visitor_hash?: string | null
+        }
+        Relationships: []
+      }
       pet_search_history: {
         Row: {
           created_at: string

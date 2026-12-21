@@ -255,6 +255,7 @@ export function LandingCareSearch() {
         <div className="pl-discovery-start">
           <strong>Start with a service above</strong>
           <span>Or tell us what you need in your own words. You can browse every match before joining.</span>
+          <Link className="pl-discovery-all" to="/scan">New: scan a photo to see your pet's breed and care guide <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
         </div>
       )}
     </div>

@@ -61,3 +61,6 @@
 - [x] Pure Social Pack look: pet row, photo-overlay post cards, floating menu bar, full-photo pet profile at /pets/:id; phone-size browser check passed.
 - [x] Pet following: Follow button, follower and following counts on pet profiles, Following feed.
 - [ ] Verify a real follow between two accounts and a real photo post — no pet-tagged or photo moments exist yet; checked with sample data only.
+
+- [x] Pet photo scan: public /scan page and scanner in Add Your Pet; breed/size/coat/care estimate, unusable-photo guidance, scan limits; 16 rule tests; checked as guest and signed in.
+- [ ] Verify a brand-new member's full path (scan as guest, sign up, confirm email, save the pet) — no account was created and no pet was saved during the check.

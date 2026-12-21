@@ -40,6 +40,7 @@ const Receipt = lazyWithRetry(() => import("./pages/Receipt"),"Receipt");
 const SimplePay = lazyWithRetry(() => import("./pages/SimplePay"),"SimplePay");
 const SimpleSuccess = lazyWithRetry(() => import("./pages/SimpleSuccess"),"SimpleSuccess");
 const CreatePetProfile = lazyWithRetry(() => import("./pages/CreatePetProfile"),"CreatePetProfile");
+const PetScan = lazyWithRetry(() => import("./pages/PetScan"),"PetScan");
 const Discover = lazyWithRetry(() => import("./pages/Discover"),"Discover");
 const Wallet = lazyWithRetry(() => import("./pages/Wallet"),"Wallet");
 const CareHub = lazyWithRetry(() => import("./pages/CareHub"),"CareHub");
@@ -199,6 +200,7 @@ const AppRoutes = () => {
  <Route path="/for-merchants" element={<PageTransition><MerchantLanding /></PageTransition>} />
  <Route path="/install" element={<PageTransition><Install /></PageTransition>} />
  <Route path="/directory" element={<PageTransition><MerchantDirectory /></PageTransition>} />
+ <Route path="/scan" element={<PageTransition><PetScan /></PageTransition>} />
  <Route path="/pros/:listingId" element={<PageTransition><PublicProProfile /></PageTransition>} />
  <Route path="/storefront/:accountId" element={<PageTransition><Storefront /></PageTransition>} />
  <Route path="/store/:accountId" element={<PageTransition><Storefront /></PageTransition>} />

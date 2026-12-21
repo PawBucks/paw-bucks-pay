@@ -143,6 +143,10 @@ export default {
             opacity: "1",
           },
         },
+        "scan-sweep": {
+          "0%, 100%": { top: "4%" },
+          "50%": { top: "96%" },
+        },
         "shimmer": {
           "0%": {
             backgroundPosition: "-200% 0",
@@ -200,6 +204,7 @@ export default {
         "fade-in-up": "fade-in 0.6s ease-out",
         "scale-in": "scale-in 0.3s ease-out",
         "shimmer": "shimmer 2s linear infinite",
+        "scan-sweep": "scan-sweep 2.4s ease-in-out infinite",
         "float": "float 3s ease-in-out infinite",
         "confetti-fall": "confetti-fall 3s linear forwards",
         "sparkle": "sparkle 2s ease-in-out infinite",
