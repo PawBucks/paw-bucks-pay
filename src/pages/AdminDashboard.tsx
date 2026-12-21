@@ -533,6 +533,9 @@ const AdminDashboard = () => {
 
  {/* Footer Actions */}
  <div className="p-3 border-t space-y-2">
+ <Button variant="ghost" size="sm" className="w-full justify-start text-muted-foreground hover:text-foreground" onClick={() => navigate("/admin/guides")}>
+ <MapPin className="w-4 h-4 mr-2" />City Guides & Suggestions
+ </Button>
  <Button
  variant="ghost"
  size="sm"

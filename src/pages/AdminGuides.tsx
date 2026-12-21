@@ -1,4 +1,5 @@
 import { ModerationQueue } from "@/components/community/ModerationQueue";
+import { PlaceSuggestionQueue } from "@/components/admin/PlaceSuggestionQueue";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -261,8 +262,9 @@ export default function AdminGuides() {
       </Card>
 
       <Tabs defaultValue="places">
-        <TabsList>
+        <TabsList className="h-auto flex flex-wrap justify-start">
           <TabsTrigger value="places">Places</TabsTrigger>
+          <TabsTrigger value="suggestions">Place suggestions</TabsTrigger>
           <TabsTrigger value="events">Events</TabsTrigger>
           <TabsTrigger value="faqs">FAQs</TabsTrigger>
           <TabsTrigger value="moderation">Community reports</TabsTrigger>
@@ -270,6 +272,7 @@ export default function AdminGuides() {
         <TabsContent value="places" className="mt-4">
           <GuideTableManager table="guide_places" guideSlug={guideSlug} />
         </TabsContent>
+        <TabsContent value="suggestions" className="mt-4"><PlaceSuggestionQueue guideSlug={guideSlug} /></TabsContent>
         <TabsContent value="events" className="mt-4">
           <GuideTableManager table="guide_events" guideSlug={guideSlug} />
         </TabsContent>

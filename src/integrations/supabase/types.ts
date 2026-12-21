@@ -4326,6 +4326,75 @@ export type Database = {
         }
         Relationships: []
       }
+      guide_place_suggestions: {
+        Row: {
+          address: string
+          amenities: string[]
+          area: string
+          author_id: string
+          created_at: string
+          description: string
+          guide_slug: string
+          id: string
+          leash_rules: string
+          name: string
+          published_place_id: string | null
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          section: string
+          status: string
+          website_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          amenities?: string[]
+          area: string
+          author_id?: string
+          created_at?: string
+          description: string
+          guide_slug?: string
+          id?: string
+          leash_rules?: string
+          name: string
+          published_place_id?: string | null
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          section: string
+          status?: string
+          website_url?: string
+        }
+        Update: {
+          address?: string
+          amenities?: string[]
+          area?: string
+          author_id?: string
+          created_at?: string
+          description?: string
+          guide_slug?: string
+          id?: string
+          leash_rules?: string
+          name?: string
+          published_place_id?: string | null
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          section?: string
+          status?: string
+          website_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guide_place_suggestions_published_place_id_fkey"
+            columns: ["published_place_id"]
+            isOneToOne: false
+            referencedRelation: "guide_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guide_place_tips: {
         Row: {
           author_id: string
@@ -19254,6 +19323,10 @@ export type Database = {
       restore_transaction_inventory: {
         Args: { p_transaction_id: string }
         Returns: undefined
+      }
+      review_guide_place_suggestion: {
+        Args: { p_decision: string; p_note?: string; p_suggestion_id: string }
+        Returns: string
       }
       review_pet_pro_claim: {
         Args: {

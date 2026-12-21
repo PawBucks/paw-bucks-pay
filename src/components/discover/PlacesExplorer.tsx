@@ -18,6 +18,7 @@ import type { GuidePlace } from "@/hooks/useGuideContent";
 import { GuidePlaceCommunity } from "@/components/community/GuidePlaceCommunity";
 import { PlaceAmenityBadges } from "@/components/community/PlaceAmenities";
 import { GuidePlacesMap } from "@/components/discover/GuidePlacesMap";
+import { SuggestPlaceDialog } from "@/components/discover/SuggestPlaceDialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -133,6 +134,11 @@ export function PlacesExplorer({ places }: { places: GuidePlace[] }) {
           )}
         </div>
       </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+        <div><h3 className="text-sm font-semibold">Know a great dog-friendly spot?</h3><p className="text-xs text-muted-foreground">Suggest it for admin review before it appears in Places.</p></div>
+        <SuggestPlaceDialog />
+      </div>
 
       <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide" aria-label="Place categories">
         {sections.map(({ value, label, Icon }) => (
