@@ -18,6 +18,7 @@ import { PawBucksIcon } from "@/components/PawBucksIcon";
 
 import { merchantOnboardingSchema, PET_BUSINESS_TYPES, ENTITY_TYPES, WORKING_STYLES } from"@/lib/validation";
 import { MerchantTermsOfService } from"@/components/shared/MerchantTermsOfService";
+import { clearUserAccessCache } from "@/lib/userAccessCache";
 
 // Business type configuration with icons and descriptions
 const BUSINESS_TYPE_CONFIG: Record<string, { icon: React.ElementType; label: string; description: string }> = {
@@ -130,7 +131,6 @@ const MerchantOnboarding = () => {
  const [workingStyle, setWorkingStyle] = useState<string>("");
  const [country, setCountry] = useState("US");
  const [stateOfIncorporation, setStateOfIncorporation] = useState("");
- const [profile, setProfile] = useState<any>(null);
  const [logoFile, setLogoFile] = useState<File | null>(null);
  const [logoPreview, setLogoPreview] = useState<string | null>(null);
  const [logoZoom, setLogoZoom] = useState(1);
@@ -186,7 +186,6 @@ const MerchantOnboarding = () => {
  .eq("id", user.id)
  .single();
 
- setProfile(data);
 
  // A registered veterinary practice belongs to the vet persona — never the
  // merchant onboarding form.
@@ -206,18 +205,24 @@ const MerchantOnboarding = () => {
  return;
  }
 
- // Check if merchant profile already exists
- if (data?.user_type ==="merchant") {
+ // A saved business can be retried even if account completion previously failed.
  const { data: merchantData } = await supabase
  .from("merchants")
  .select("id")
  .eq("user_id", user.id)
  .maybeSingle();
 
- if (merchantData) {
+ if (merchantData && data?.user_type === "merchant") {
  navigate("/merchant-dashboard");
  }
+ };
+
+ const finishAccountSetup = async () => {
+ const { data, error } = await supabase.functions.invoke("complete-merchant-onboarding", { body: {} });
+ if (error || !data?.success) {
+ throw new Error("Your business profile is saved, but account setup could not finish. Please submit again to retry.");
  }
+ clearUserAccessCache(user!.id);
  };
 
  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -284,6 +289,7 @@ const MerchantOnboarding = () => {
  .maybeSingle();
 
  if (existingMerchant) {
+ await finishAccountSetup();
  toast.info("Your merchant profile already exists!");
  navigate("/merchant-dashboard");
  return;
@@ -315,19 +321,6 @@ const MerchantOnboarding = () => {
 
  // Combine address fields into full address
  const fullAddress = `${validatedData.streetAddress}, ${validatedData.city}, ${validatedData.state} ${validatedData.zipCode}`;
-
- // Update profile to merchant type if needed
- if (profile?.user_type !=="merchant") {
- const { error: profileError } = await supabase
- .from("profiles")
- .update({ user_type:"merchant" })
- .eq("id", user.id);
-
- if (profileError) {
- console.error("Error updating profile:", profileError);
- throw new Error("Failed to update account type. Please try again.");
- }
- }
 
  // Generate storefront slug using the DB function to avoid collisions
  const { data: slugData } = await supabase.rpc('generate_storefront_slug', {
@@ -361,6 +354,10 @@ const MerchantOnboarding = () => {
  }
  throw new Error("Failed to create merchant profile. Please try again.");
  }
+
+ // Only the authenticated server can change the protected account type,
+ // and only after it confirms that this user owns a saved business.
+ await finishAccountSetup();
 
  // Geocode the address in the background (don't block navigation)
  if (merchantData?.id) {

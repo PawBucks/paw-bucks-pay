@@ -4,7 +4,7 @@ import { seoMeta } from "@/lib/seoMeta";
 import logo from "@/assets/logo.png";
 
 const EFFECTIVE_DATE = "April 24, 2026";
-const LAST_UPDATED_DATE = "December 19, 2026";
+const LAST_UPDATED_DATE = "December 21, 2026";
 
 const styles = `
 .pp-root {

@@ -73,3 +73,6 @@
 - [ ] Verify approval and publication through a real administrator sign-in — the available testing session is a pet parent; no test place was published.
 
 - [x] Update Privacy Policy for photo scans and guided recommendations, Community and pet follows, expanded Places/location use, private place suggestions, and business claims; desktop/phone disclosure checks and compilation passed.
+- [x] Fix merchant onboarding's blocked account-type update without changing protected-column permissions; 10 regression tests and browser flow with simulated writes passed, deployed handler denies conversion without an owned business.
+- [ ] Verify a real new merchant business save and account conversion end to end — available session belongs to a pet parent; its account was not converted.
+- [x] Include and browser-check the queued Privacy Policy Last Updated correction to December 21, 2026.
