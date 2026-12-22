@@ -71,3 +71,5 @@
 - [x] Add private Places suggestions and an administrator approval/rejection queue, linked from the Admin Dashboard.
 - [x] Verify live private submission, member-only access, denied self-approval/status tampering and desktop/phone form; 161 tests pass including approval/rejection UI actions.
 - [ ] Verify approval and publication through a real administrator sign-in — the available testing session is a pet parent; no test place was published.
+
+- [x] Update Privacy Policy for photo scans and guided recommendations, Community and pet follows, expanded Places/location use, private place suggestions, and business claims; desktop/phone disclosure checks and compilation passed.
