@@ -393,6 +393,13 @@
       "when": 1797867577587,
       "tag": "0055_place_suggestions_review",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797988137971,
+      "tag": "0056_event_calendar_and_suggestions",
+      "breakpoints": true
     }
   ]
 }

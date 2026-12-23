@@ -1,4 +1,5 @@
 import { ModerationQueue } from "@/components/community/ModerationQueue";
+import { EventSuggestionQueue } from "@/components/admin/EventSuggestionQueue";
 import { PlaceSuggestionQueue } from "@/components/admin/PlaceSuggestionQueue";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,6 +37,13 @@ const FIELDS: Record<Table, { key: string; label: string; type: "text" | "textar
     { key: "is_active", label: "Active", type: "switch" },
   ],
   guide_events: [
+    { key: "event_date", label: "Start date (YYYY-MM-DD)", type: "text" },
+    { key: "end_date", label: "End date (optional, YYYY-MM-DD)", type: "text" },
+    { key: "schedule", label: "Time / frequency and timezone", type: "text" },
+    { key: "address", label: "Venue address", type: "text" },
+    { key: "category", label: "Category (social, adoption, training, wellness, festival, fundraiser)", type: "text" },
+    { key: "official_url", label: "Organizer link (https)", type: "text" },
+    { key: "verified_at", label: "Source checked date (YYYY-MM-DD)", type: "text" },
     { key: "name", label: "Name", type: "text" },
     { key: "area", label: "Area", type: "text" },
     { key: "description", label: "Description", type: "textarea" },
@@ -88,6 +96,10 @@ function RowEditor({
       if (payload.official_url && !/^https:\/\//.test(payload.official_url)) { setSaving(false); toast.error("Use an https official source URL"); return; }
       if (payload.verified_at && (!/^\d{4}-\d{2}-\d{2}$/.test(payload.verified_at) || !payload.official_url)) { setSaving(false); toast.error("Add an official source and valid verified date"); return; }
       payload.verified_at = payload.verified_at ? `${payload.verified_at}T12:00:00-07:00` : null;
+    }
+    if (table === "guide_events") {
+      for (const key of ["event_date", "end_date", "verified_at"]) if (!payload[key]) payload[key] = null;
+      if (!payload.category) payload.category = "social";
     }
     // normalize empty strings for nullable fields
     for (const k of ["tag", "tag_label", "tip", "tip_icon"]) if (payload[k] === "") payload[k] = null;
@@ -266,6 +278,7 @@ export default function AdminGuides() {
           <TabsTrigger value="places">Places</TabsTrigger>
           <TabsTrigger value="suggestions">Place suggestions</TabsTrigger>
           <TabsTrigger value="events">Events</TabsTrigger>
+          <TabsTrigger value="event-suggestions">Event suggestions</TabsTrigger>
           <TabsTrigger value="faqs">FAQs</TabsTrigger>
           <TabsTrigger value="moderation">Community reports</TabsTrigger>
         </TabsList>
@@ -273,6 +286,7 @@ export default function AdminGuides() {
           <GuideTableManager table="guide_places" guideSlug={guideSlug} />
         </TabsContent>
         <TabsContent value="suggestions" className="mt-4"><PlaceSuggestionQueue guideSlug={guideSlug} /></TabsContent>
+        <TabsContent value="event-suggestions" className="mt-4"><EventSuggestionQueue guideSlug={guideSlug} /></TabsContent>
         <TabsContent value="events" className="mt-4">
           <GuideTableManager table="guide_events" guideSlug={guideSlug} />
         </TabsContent>

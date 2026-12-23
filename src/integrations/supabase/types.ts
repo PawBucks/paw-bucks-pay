@@ -4243,52 +4243,145 @@ export type Database = {
           },
         ]
       }
-      guide_events: {
+      guide_event_suggestions: {
         Row: {
+          address: string
           area: string
+          author_id: string
+          category: string
           created_at: string
           description: string
+          end_date: string | null
+          event_date: string
+          guide_slug: string
+          id: string
+          name: string
+          published_event_id: string | null
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          schedule: string
+          status: string
+          website_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          area: string
+          author_id?: string
+          category?: string
+          created_at?: string
+          description: string
+          end_date?: string | null
+          event_date: string
+          guide_slug?: string
+          id?: string
+          name: string
+          published_event_id?: string | null
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          schedule?: string
+          status?: string
+          website_url: string
+        }
+        Update: {
+          address?: string
+          area?: string
+          author_id?: string
+          category?: string
+          created_at?: string
+          description?: string
+          end_date?: string | null
+          event_date?: string
+          guide_slug?: string
+          id?: string
+          name?: string
+          published_event_id?: string | null
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          schedule?: string
+          status?: string
+          website_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guide_event_suggestions_published_event_id_fkey"
+            columns: ["published_event_id"]
+            isOneToOne: false
+            referencedRelation: "guide_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guide_events: {
+        Row: {
+          address: string
+          area: string
+          category: string
+          created_at: string
+          description: string
+          end_date: string | null
+          event_date: string | null
           guide_slug: string
           id: string
           is_active: boolean
           name: string
+          official_url: string
+          schedule: string
           sort_order: number
           tag: string | null
           tag_label: string | null
           tip: string | null
           tip_icon: string | null
           updated_at: string
+          verified_at: string | null
         }
         ComputedFields: never
         Insert: {
+          address?: string
           area: string
+          category?: string
           created_at?: string
           description: string
+          end_date?: string | null
+          event_date?: string | null
           guide_slug: string
           id?: string
           is_active?: boolean
           name: string
+          official_url?: string
+          schedule?: string
           sort_order?: number
           tag?: string | null
           tag_label?: string | null
           tip?: string | null
           tip_icon?: string | null
           updated_at?: string
+          verified_at?: string | null
         }
         Update: {
+          address?: string
           area?: string
+          category?: string
           created_at?: string
           description?: string
+          end_date?: string | null
+          event_date?: string | null
           guide_slug?: string
           id?: string
           is_active?: boolean
           name?: string
+          official_url?: string
+          schedule?: string
           sort_order?: number
           tag?: string | null
           tag_label?: string | null
           tip?: string | null
           tip_icon?: string | null
           updated_at?: string
+          verified_at?: string | null
         }
         Relationships: []
       }
@@ -19323,6 +19416,15 @@ export type Database = {
       restore_transaction_inventory: {
         Args: { p_transaction_id: string }
         Returns: undefined
+      }
+      review_guide_event_suggestion: {
+        Args: {
+          p_changes?: Json
+          p_decision: string
+          p_note?: string
+          p_suggestion_id: string
+        }
+        Returns: string
       }
       review_guide_place_suggestion: {
         Args: { p_decision: string; p_note?: string; p_suggestion_id: string }

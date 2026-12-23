@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { CalendarCheck, CalendarDays, Navigation, PartyPopper } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useGuideContent, type GuidePlace } from "@/hooks/useGuideContent";
+import { useGuideContent } from "@/hooks/useGuideContent";
 import { PlacesExplorer } from "@/components/discover/PlacesExplorer";
 import { trackCareAction } from "@/lib/careActions";
 import { toast } from "sonner";
+import { EventsExplorer } from "./EventsExplorer";
 
 const GUIDE_SLUG = "pet-friendly-los-angeles";
 const INTERESTED_KEY = "pb:interested-events";
@@ -27,31 +25,8 @@ export function DiscoverTabs({ tab, onChange }: { tab: DiscoverTab; onChange: (t
   );
 }
 
-function EventCard({ e, interested, onToggle }: { e: GuidePlace; interested: boolean; onToggle: () => void }) {
-  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${e.name} ${e.area || ""}`)}`;
-  return (
-    <article className="space-y-2 rounded-lg border bg-card p-4">
-      <div className="flex flex-wrap justify-between gap-2">
-        <h3 className="font-semibold">{e.name}</h3>
-        {e.tag_label && <span className="rounded border bg-secondary px-2 py-0.5 text-xs">{e.tag_label}</span>}
-      </div>
-      {e.area && <p className="flex items-center gap-1 text-xs text-primary"><CalendarDays className="h-3 w-3" />{e.area}</p>}
-      <p className="text-sm text-muted-foreground">{e.description}</p>
-      {e.tip && <p className="border-l-2 border-primary pl-3 text-sm">{e.tip}</p>}
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant={interested ? "default" : "outline"} onClick={onToggle} aria-pressed={interested}>
-          <CalendarCheck className="mr-1 h-4 w-4" />{interested ? "I'm going" : "I'm interested"}
-        </Button>
-        <Button asChild size="sm" variant="outline">
-          <a href={maps} target="_blank" rel="noopener noreferrer" onClick={() => trackCareAction("directions", "event", e.id, { source: "discover" })}><Navigation className="mr-1 h-4 w-4" />Directions</a>
-        </Button>
-      </div>
-    </article>
-  );
-}
-
 export function DiscoverGuidePanel({ tab }: { tab: "places" | "events" }) {
-  const { places, events, loading } = useGuideContent(GUIDE_SLUG);
+  const { places, loading } = useGuideContent(GUIDE_SLUG);
   const [interested, setInterested] = useState<string[]>(getInterested);
   const toggle = (id: string) => {
     const on = !interested.includes(id);
@@ -70,13 +45,7 @@ export function DiscoverGuidePanel({ tab }: { tab: "places" | "events" }) {
   }
   return (
     <div className="mx-auto max-w-4xl space-y-4 px-4 py-4">
-      <Link to="/petfest" className="flex items-center gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4">
-        <PartyPopper className="h-6 w-6 text-primary" />
-        <div className="flex-1"><p className="font-semibold">PawBucks PetFest</p><p className="text-xs text-muted-foreground">RSVP for the community pet festival</p></div>
-        <span className="text-sm font-semibold text-primary">RSVP</span>
-      </Link>
-      {(events || []).length === 0 && <p className="text-sm text-muted-foreground">No events listed right now.</p>}
-      {(events || []).map((e: GuidePlace) => <EventCard key={e.id} e={e} interested={interested.includes(e.id)} onToggle={() => toggle(e.id)} />)}
+      <EventsExplorer interested={interested} onToggle={toggle} />
     </div>
   );
 }

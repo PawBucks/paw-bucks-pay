@@ -1,0 +1,9 @@
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { eventCategories, type EventSuggestionInput } from "@/lib/eventSuggestions";
+export function EventSuggestionFields({ form, onChange, prefix = "event" }: { form: EventSuggestionInput; onChange: (v: EventSuggestionInput) => void; prefix?: string }) {
+ const fields = [{key:"name",label:"Event name",max:120},{key:"area",label:"City / neighborhood",max:160},{key:"address",label:"Venue / street address",max:300},{key:"event_date",label:"Start date",type:"date"},{key:"end_date",label:"End date (optional)",type:"date"},{key:"schedule",label:"Time / frequency and timezone (optional)",max:300},{key:"website_url",label:"Organizer / event link",type:"url",max:500}] as const;
+ return <div className="space-y-3">{fields.map(f => <div key={f.key}><Label htmlFor={`${prefix}-${f.key}`}>{f.label}</Label><Input id={`${prefix}-${f.key}`} type={"type" in f ? f.type : "text"} maxLength={"max" in f ? f.max : undefined} required={!["end_date","schedule"].includes(f.key)} value={form[f.key]} onChange={e => onChange({...form,[f.key]:e.target.value})} /></div>)}<div><Label>Event category</Label><Select value={form.category} onValueChange={v => onChange({...form,category:v as EventSuggestionInput["category"]})}><SelectTrigger aria-label="Event category"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(eventCategories).map(([key,label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select></div><div><Label htmlFor={`${prefix}-description`}>Event details and pet rules</Label><Textarea required id={`${prefix}-description`} maxLength={1500} value={form.description} onChange={e => onChange({...form,description:e.target.value})} /></div></div>;
+}

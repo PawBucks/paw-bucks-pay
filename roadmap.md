@@ -76,3 +76,8 @@
 - [x] Fix merchant onboarding's blocked account-type update without changing protected-column permissions; 10 regression tests and browser flow with simulated writes passed, deployed handler denies conversion without an owned business.
 - [ ] Verify a real new merchant business save and account conversion end to end — available session belongs to a pet parent; its account was not converted.
 - [x] Include and browser-check the queued Privacy Policy Last Updated correction to December 21, 2026.
+
+- [x] Expand Events with dates, categories and organizer links; 22 real upcoming occurrences loaded and confirmed by database count.
+- [x] Add private event submissions and verified-admin edit/approve/reject queue; atomic publication and private owner/admin access.
+- [x] Test event validation and edited review actions; 177 tests passed; live search, paging, private submission, denied self-publication and desktop/phone layouts checked; test submissions removed.
+- [ ] Verify successful event approval/publication through an administrator account — current testing session is a pet parent; no test event published.

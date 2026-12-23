@@ -31,3 +31,5 @@
 - Pet photo scan: the public `scan-pet` function meters every call in `pet_scan_usage` (service-role only, fails closed) and returns only what `scan-pet/normalize.ts` produces; the app applies its `profile` values via `src/lib/petScan.ts` — why: a guest-reachable AI call must be capped, and model output must never reach a profile unchecked.
 - Place suggestions stay private in guide_place_suggestions; only review_guide_place_suggestion can approve/reject and atomically publish an unverified place after verified-admin checks — why: members cannot self-publish or duplicate an approval.
 - Merchant onboarding saves the owner-scoped business before calling complete-merchant-onboarding; that authenticated handler verifies ownership and completes only the caller's pet-owner persona, with retries on saved businesses — why: protected profile columns stay inaccessible to browser updates.
+
+- Event suggestions remain private in guide_event_suggestions; only the verified-admin review_guide_event_suggestion RPC edits/reviews and atomically publishes with a row lock — why: prevent self-publication and duplicate approvals.
