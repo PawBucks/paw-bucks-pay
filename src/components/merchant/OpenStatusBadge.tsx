@@ -22,8 +22,8 @@ export function OpenStatusBadge({ merchantId, vetId }: Props) {
  const now = new Date();
   let timezone = DEFAULT_MERCHANT_TZ;
   if (merchantId) {
-    const { data } = await supabase.rpc('get_merchant_checkout_context', { p_merchant_id: merchantId });
-    const row = Array.isArray(data) ? data[0] : data;
+    // Timezone comes from the safe public view so signed-out visitors get it too.
+    const { data: row } = await supabase.from('merchants_public').select('timezone').eq('id', merchantId).maybeSingle();
     timezone = row?.timezone || DEFAULT_MERCHANT_TZ;
   }
   const dayOfWeek = Number(formatInTimeZone(now, timezone, 'i')) % 7;

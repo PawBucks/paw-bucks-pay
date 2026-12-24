@@ -36,6 +36,7 @@ import {
   tzAbbr,
 } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
+import { depositNotice, merchantAcceptsCards as acceptsCards } from "@/lib/bookingPayment";
 import { useExternalBooking } from "@/hooks/useExternalBooking";
 import { ExternalBookingCard } from "./ExternalBookingCard";
 import { useSpecialHours } from '@/hooks/useSpecialHours';
@@ -201,27 +202,26 @@ export const BookingWidget = ({ merchantId, merchantName, cashbackRate = 10, pre
     queryFn: () => schedulingService.getPublicOverrides(merchantId),
   });
 
-  const { data: merchantPaymentInfo } = useQuery({
+  // Payment readiness and timezone come from the safe public view, so signed-out
+  // visitors and members get the same answer and no private payment ID is read.
+  const {
+    data: merchantPaymentInfo,
+    isLoading: paymentInfoLoading,
+    isError: paymentInfoError,
+    refetch: refetchPaymentInfo,
+  } = useQuery({
     queryKey: ["merchant-payment-info", merchantId],
     queryFn: async () => {
-      const { data, error } = await (supabase.rpc as any)(
-        "get_merchant_checkout_context",
-        { p_merchant_id: merchantId }
-      );
+      const { data, error } = await supabase
+        .from("merchants_public")
+        .select("stripe_account_status, timezone, is_paused")
+        .eq("id", merchantId)
+        .maybeSingle();
       if (error) throw error;
-      const row = Array.isArray(data) ? data[0] : data;
-      return row
-        ? {
-            stripe_account_id: row.stripe_account_id,
-            stripe_account_status: row.stripe_account_status,
-            timezone: row.timezone,
-          }
-        : null;
+      return data;
     },
   });
-  const merchantAcceptsCards =
-    !!merchantPaymentInfo?.stripe_account_id &&
-    merchantPaymentInfo?.stripe_account_status === "active";
+  const merchantAcceptsCards = acceptsCards(merchantPaymentInfo);
   const merchantTz = merchantPaymentInfo?.timezone || DEFAULT_MERCHANT_TZ;
   const viewerTz = getViewerTimeZone();
   const showViewerLocal = viewerTz !== merchantTz;
@@ -244,6 +244,12 @@ export const BookingWidget = ({ merchantId, merchantName, cashbackRate = 10, pre
   });
 
   const selectedServiceData = services.find((s) => s.id === selectedService);
+  const cardNotice = depositNotice({
+    requireDeposit: !!(selectedServiceData as any)?.require_deposit,
+    isLoading: paymentInfoLoading,
+    isError: paymentInfoError,
+    info: merchantPaymentInfo,
+  });
   const isGroomingService = selectedServiceData?.category === "grooming";
   const isMobileService = (selectedServiceData as any)?.is_mobile_service === true;
   const effectiveDuration =
@@ -1014,29 +1020,44 @@ export const BookingWidget = ({ merchantId, merchantName, cashbackRate = 10, pre
           </div>
 
           {/* Deposit notice */}
-          {(selectedServiceData as any).require_deposit &&
-            (merchantAcceptsCards ? (
-              <div className="rounded-md bg-info/10 border border-info/30 px-3 py-2.5 flex gap-2 text-xs text-info">
-                <CreditCard aria-hidden />
-                <p>
-                  This service requires a <strong>card on file</strong> to book.
-                  {(selectedServiceData as any).no_show_fee_amount > 0 && (
-                    <>
-                      {" "}A {Formatters.currency(Number((selectedServiceData as any).no_show_fee_amount))}{" "}
-                      no-show fee applies if you miss your appointment.
-                    </>
-                  )}
-                </p>
-              </div>
-            ) : (
-              <div className="rounded-md bg-destructive/10 border border-destructive/30 px-3 py-2.5 flex gap-2 text-xs text-destructive">
-                <Ban aria-hidden />
-                <p>
-                  <strong>This service can&apos;t be booked online yet.</strong> {merchantName} hasn&apos;t
-                  finished setting up payment processing. Please contact them directly to book.
-                </p>
-              </div>
-            ))}
+          {cardNotice === "card" && (
+            <div className="rounded-md bg-info/10 border border-info/30 px-3 py-2.5 flex gap-2 text-xs text-info">
+              <CreditCard aria-hidden />
+              <p>
+                This service requires a <strong>card on file</strong> to book.
+                {(selectedServiceData as any).no_show_fee_amount > 0 && (
+                  <>
+                    {" "}A {Formatters.currency(Number((selectedServiceData as any).no_show_fee_amount))}{" "}
+                    no-show fee applies if you miss your appointment.
+                  </>
+                )}
+              </p>
+            </div>
+          )}
+          {cardNotice === "checking" && (
+            <div className="rounded-md bg-muted px-3 py-2.5 flex items-center gap-2 text-xs text-muted-foreground" role="status">
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+              <p>Checking booking details…</p>
+            </div>
+          )}
+          {cardNotice === "retry" && (
+            <div className="rounded-md bg-warning/10 border border-warning/30 px-3 py-2.5 flex items-center gap-2 text-xs text-foreground" role="alert">
+              <AlertCircle className="w-4 h-4 text-warning shrink-0" aria-hidden />
+              <p className="flex-1">We couldn&apos;t load booking details. Please try again.</p>
+              <Button type="button" size="sm" variant="outline" onClick={() => refetchPaymentInfo()}>
+                Try again
+              </Button>
+            </div>
+          )}
+          {cardNotice === "unavailable" && (
+            <div className="rounded-md bg-destructive/10 border border-destructive/30 px-3 py-2.5 flex gap-2 text-xs text-destructive">
+              <Ban aria-hidden />
+              <p>
+                <strong>This service can&apos;t be booked online yet.</strong> {merchantName} hasn&apos;t
+                finished setting up payment processing. Please contact them directly to book.
+              </p>
+            </div>
+          )}
 
           {/* Submit */}
           {user ? (
@@ -1054,7 +1075,7 @@ export const BookingWidget = ({ merchantId, merchantName, cashbackRate = 10, pre
                 createBooking.isPending ||
                 (isGroomingService && groomingData.hasBlockingVaccineIssue) ||
                 (isMobileService && !serviceAddress.trim()) ||
-                ((selectedServiceData as any).require_deposit && !merchantAcceptsCards)
+                (cardNotice !== "none" && cardNotice !== "card")
               }
             >
               {createBooking.isPending ? (
