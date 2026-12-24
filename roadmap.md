@@ -81,3 +81,5 @@
 - [x] Add private event submissions and verified-admin edit/approve/reject queue; atomic publication and private owner/admin access.
 - [x] Test event validation and edited review actions; 177 tests passed; live search, paging, private submission, denied self-publication and desktop/phone layouts checked; test submissions removed.
 - [ ] Verify successful event approval/publication through an administrator account — current testing session is a pet parent; no test event published.
+
+- [x] Rework home and Discover search cards so full names, descriptions, prices and actions fit within their borders; 320/393/768/1280px home and 393/1280px Discover browser checks with sample recommendations passed; three existing search tests passed.

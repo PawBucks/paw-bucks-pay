@@ -61,7 +61,7 @@ const styles = `
  /* HERO */
  .pl-hero {
  min-height: 100vh;
- display: grid; grid-template-columns: 1fr 1fr;
+ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
  padding-top: 5rem; background: var(--white);
  position: relative; overflow: hidden;
  }
@@ -127,6 +127,7 @@ const styles = `
  .pl-stat-divider { width: 1px; align-self: stretch; background: var(--border); }
 
  .pl-hero-right {
+ min-width: 0;
  display: flex; align-items: center; justify-content: center;
  padding: 5rem 4rem 5rem 2rem;
  }
@@ -135,7 +136,7 @@ const styles = `
  .pl-discovery-card {
  background: var(--white); border: 1px solid var(--border);
  border-radius: 12px; padding: 1.75rem;
- width: 100%; max-width: 540px;
+ width: 100%; min-width: 0; max-width: 540px;
  box-shadow: 0 24px 70px rgba(10,31,38,0.12);
  position: relative; z-index: 1;
  }
@@ -213,9 +214,7 @@ const styles = `
  }
  .pl-result-row:last-child { border-bottom: 0; }
  .pl-result-copy { min-width: 0; display: flex; flex-direction: column; }
- .pl-result-copy strong, .pl-result-copy span, .pl-result-copy small {
- overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
- }
+ .pl-result-copy strong, .pl-result-copy span, .pl-result-copy small { overflow-wrap: anywhere; }
  .pl-result-copy strong { color: var(--ink); font-size: 0.82rem; font-weight: 600; }
  .pl-result-copy span { color: var(--muted); font-size: 0.72rem; line-height: 1.5; }
  .pl-result-copy small { color: var(--muted-light); font-size: 0.68rem; line-height: 1.5; }
@@ -533,6 +532,8 @@ const styles = `
  .pl-hero { grid-template-columns: 1fr; min-height: auto; }
  .pl-hero-left { padding: 3rem 1.5rem 1.5rem; max-width: 100%; min-width: 0; }
  .pl-hero-right { padding: 0 1rem 3rem; justify-content: flex-start; max-width: 100%; min-width: 0; }
+ .pl-discovery-card { padding: 1rem; }
+ .pl-discovery-location { flex-wrap: wrap; }
  .pl-hero-left .pl-actions { display: none; }
  .pl-hero-title { margin-bottom: 1rem; }
  .pl-hero-title { font-size: clamp(2.2rem, 9vw, 3rem); overflow-wrap: break-word; }

@@ -173,7 +173,7 @@ export function LandingCareSearch() {
         <span><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> No account needed</span>
       </div>
 
-      {guidedIntent && <GuidedCareSearch intent={guidedIntent} query={query} lat={latitude} lng={longitude} />}
+      {guidedIntent && <GuidedCareSearch compact intent={guidedIntent} query={query} lat={latitude} lng={longitude} />}
 
       {query.length >= 2 && isError && (
         <p className="pl-discovery-error" role="alert">Search isn't available right now. Please try again.</p>

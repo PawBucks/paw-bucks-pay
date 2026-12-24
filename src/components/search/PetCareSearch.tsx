@@ -165,7 +165,7 @@ function Group({ icon, title, children }: { icon: React.ReactNode; title: string
   return (
     <div>
       <div className="flex items-center gap-2 text-sm font-semibold mb-2 text-primary">{icon}{title}</div>
-      <div className="grid gap-2 sm:grid-cols-2">{children}</div>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 lg:grid-cols-2">{children}</div>
     </div>
   );
 }
@@ -173,13 +173,13 @@ function Group({ icon, title, children }: { icon: React.ReactNode; title: string
 function Card({ title, sub, meta, children }: { title: string; sub?: string | null; meta: (string | null | undefined)[]; children?: React.ReactNode }) {
   const m = meta.filter(Boolean).join(" · ");
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border p-3">
+    <div className="flex min-w-0 flex-col gap-3 rounded-xl border p-3 [overflow-wrap:anywhere]">
       <div className="min-w-0">
-        <div className="font-medium truncate">{title}</div>
-        {sub && <div className="text-xs text-muted-foreground truncate">{sub}</div>}
-        {m && <div className="text-xs text-muted-foreground truncate mt-0.5">{m}</div>}
+        <div className="font-medium">{title}</div>
+        {sub && <div className="text-xs leading-relaxed text-muted-foreground">{sub}</div>}
+        {m && <div className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{m}</div>}
       </div>
-      <div className="flex items-center gap-1 shrink-0">{children}</div>
+      <div className="mt-auto flex flex-wrap items-center justify-end gap-1 border-t pt-2">{children}</div>
     </div>
   );
 }

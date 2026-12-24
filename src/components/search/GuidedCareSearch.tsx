@@ -18,7 +18,7 @@ const pill = (active: boolean) =>
   `text-xs rounded-full border px-3 py-1.5 transition-colors ${active ? "bg-primary text-primary-foreground border-primary" : "hover:bg-primary/10 hover:border-primary/40"}`;
 
 /** Quick qualifying questions for broad product and service searches, then picks from what the platform offers. */
-export function GuidedCareSearch({ intent, query, lat, lng }: { intent: GuidedIntent; query: string; lat: number | null; lng: number | null }) {
+export function GuidedCareSearch({ intent, query, lat, lng, compact = false }: { intent: GuidedIntent; query: string; lat: number | null; lng: number | null; compact?: boolean }) {
   const { user } = useAuth();
   const [petId, setPetId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -80,7 +80,7 @@ export function GuidedCareSearch({ intent, query, lat, lng }: { intent: GuidedIn
   const result = recommend.data;
 
   return (
-    <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-3" data-testid="guided-search">
+    <div className="mt-4 min-w-0 max-w-full rounded-xl border border-primary/30 bg-primary/5 p-3 [overflow-wrap:anywhere]" data-testid="guided-search">
       <div className="flex items-center gap-2 text-sm font-semibold">
         <Sparkles className="h-4 w-4 text-primary" />Let's find the right {label} for {who}
       </div>
@@ -121,7 +121,7 @@ export function GuidedCareSearch({ intent, query, lat, lng }: { intent: GuidedIn
         </fieldset>
       )))}
 
-      <Button size="sm" className="mt-4" disabled={!ready || recommend.isPending} onClick={() => recommend.mutate()}>
+      <Button size="sm" className="mt-4 h-auto min-h-[44px] max-w-full whitespace-normal text-left" disabled={!ready || recommend.isPending} onClick={() => recommend.mutate()}>
         {recommend.isPending ? <><Loader2 className="h-4 w-4 mr-1.5 animate-spin" />Finding matches…</> : `Show picks for ${who}`}
       </Button>
 
@@ -138,27 +138,28 @@ export function GuidedCareSearch({ intent, query, lat, lng }: { intent: GuidedIn
           ) : (
             <>
               {result.summary && <p className="text-sm">{result.summary}</p>}
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className={`grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 ${compact ? "" : "lg:grid-cols-2"}`}>
                 {result.picks.map((p) => (
-                  <div key={`${p.kind}-${p.source ?? ""}-${p.id}`} className="rounded-xl border bg-card p-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="font-medium truncate">{p.title}</div>
-                        <div className="text-xs text-muted-foreground truncate">
-                          {[p.sub, p.price != null ? `$${Number(p.price).toFixed(2)}` : null, p.dist != null ? `${p.dist < 10 ? p.dist.toFixed(1) : Math.round(p.dist)} mi` : null].filter(Boolean).join(" · ")}
+                  <div key={`${p.kind}-${p.source ?? ""}-${p.id}`} className="flex min-w-0 max-w-full flex-col rounded-xl border bg-card p-3" data-testid="guided-pick">
+                    <div className="font-semibold leading-snug">{p.title}</div>
+                    {p.sub && <div className="mt-1 text-xs leading-relaxed text-muted-foreground">{p.sub}</div>}
+                    <p className="mt-2 text-xs leading-relaxed text-foreground/80">{p.reason}</p>
+                    <div className="mt-auto pt-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                        <div className="min-w-0 text-xs font-medium text-muted-foreground">
+                          {[p.price != null ? `$${Number(p.price).toFixed(2)}` : null, p.dist != null ? `${p.dist < 10 ? p.dist.toFixed(1) : Math.round(p.dist)} mi` : null].filter(Boolean).join(" · ")}
                         </div>
-                      </div>
                       {p.kind === "service" && p.merchant_id ? (
-                        <Button asChild size="sm" className="shrink-0"><Link to={`/merchant/${p.merchant_id}${bookQs}`}>Book</Link></Button>
+                        <Button asChild size="sm" className="ml-auto min-h-[44px] shrink-0 px-4"><Link to={`/merchant/${p.merchant_id}${bookQs}`}>Book</Link></Button>
                       ) : p.merchant_id ? (
-                        <Button asChild size="sm" variant="outline" className="shrink-0"><Link to={`/merchant/${p.merchant_id}`}>View</Link></Button>
+                        <Button asChild size="sm" variant="outline" className="ml-auto min-h-[44px] shrink-0 px-4"><Link to={`/merchant/${p.merchant_id}`}>View</Link></Button>
                       ) : p.kind === "product" ? (
-                        <Button asChild size="sm" variant="outline" className="shrink-0"><Link to={`/pet-store/${p.id}`}>View</Link></Button>
+                        <Button asChild size="sm" variant="outline" className="ml-auto min-h-[44px] shrink-0 px-4"><Link to={`/pet-store/${p.id}`}>View</Link></Button>
                       ) : p.phone ? (
-                        <Button asChild size="sm" variant="outline" className="shrink-0"><a href={`tel:${p.phone}`}><Phone className="h-3.5 w-3.5 mr-1" />Call</a></Button>
+                        <Button asChild size="sm" variant="outline" className="ml-auto min-h-[44px] shrink-0 px-4"><a href={`tel:${p.phone}`}><Phone className="h-3.5 w-3.5 mr-1" />Call</a></Button>
                       ) : null}
+                      </div>
                     </div>
-                    <p className="text-xs mt-2 text-foreground/80">{p.reason}</p>
                   </div>
                 ))}
               </div>
