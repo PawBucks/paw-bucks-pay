@@ -83,3 +83,7 @@
 - [ ] Verify successful event approval/publication through an administrator account — current testing session is a pet parent; no test event published.
 
 - [x] Rework home and Discover search cards so full names, descriptions, prices and actions fit within their borders; 320/393/768/1280px home and 393/1280px Discover browser checks with sample recommendations passed; three existing search tests passed.
+
+- [x] Keep date-only Care visits on their exact calendar day in the full timeline, Home preview, and story detail; 13 date regression tests passed in Eastern and Pacific time.
+- [x] Preserve printed visit/service dates in paperwork scans; reject invalid dates and require a date before saving instead of silently using today. Scanner deployed and Deno typecheck passed.
+- [x] Browser-check a real synthetic-document scan (12/23/26 versus print date 12/24/26), then simulated correction/save and all timeline displays in Eastern/Pacific time; no live medical rows or files created.

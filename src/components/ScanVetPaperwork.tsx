@@ -25,7 +25,7 @@ import { Badge } from"@/components/ui/badge";
 import { Loader2, Check, X, Trash2, Plus, AlertCircle } from "lucide-react";
 import { Sparkles } from "@/components/ui/sparkles-emoji";
 import { toast } from"sonner";
-import { todayDateOnly } from "@/lib/timezone";
+
 
 type ScanVetPaperworkProps = {
  petId: string;
@@ -134,7 +134,7 @@ export const ScanVetPaperwork = ({
 
  const result = data.data;
  setExtractedData({
- visit_date: result.visit_date || todayDateOnly(),
+ visit_date: result.visit_date || null,
  vet_name: result.vet_name ||"",
  doctor_name: result.doctor_name ||"",
  visit_notes: result.visit_notes ||"",
@@ -198,6 +198,10 @@ export const ScanVetPaperwork = ({
 
  const handleSave = async () => {
  if (!extractedData) return;
+ if (!extractedData.visit_date) {
+ toast.error("Please confirm the visit date before saving");
+ return;
+ }
 
  const includedItems = extractedData.line_items.filter((i) => i.included);
  if (includedItems.length === 0) {
@@ -226,7 +230,7 @@ export const ScanVetPaperwork = ({
  .insert({
  pet_id: petId,
  user_id: user.id,
- visit_date: extractedData.visit_date || todayDateOnly(),
+ visit_date: extractedData.visit_date,
  notes: extractedData.visit_notes || null,
  vet_name: extractedData.vet_name || null,
  doctor_name: extractedData.doctor_name || null,
@@ -263,7 +267,7 @@ export const ScanVetPaperwork = ({
  user_id: user.id,
  record_type: item.record_type,
  title: item.title,
- record_date: extractedData.visit_date || todayDateOnly(),
+ record_date: extractedData.visit_date,
  quantity: item.quantity || null,
  price: item.price,
  description: item.description || null,
@@ -424,14 +428,16 @@ export const ScanVetPaperwork = ({
  <div className="space-y-4 pb-4 border-b">
  <div className="grid grid-cols-2 gap-4">
  <div className="space-y-2">
- <Label>Visit Date</Label>
+ <Label htmlFor="scan-visit-date">Visit Date</Label>
  <Input
+ id="scan-visit-date"
  type="date"
  value={extractedData.visit_date ||""}
  onChange={(e) =>
  setExtractedData({ ...extractedData, visit_date: e.target.value })
  }
  />
+ <p className="text-xs text-muted-foreground">Confirm the visit date printed on your paperwork. This date is used in Care and your pet’s timeline.</p>
  </div>
  <div className="space-y-2">
  <Label>Vet Clinic</Label>

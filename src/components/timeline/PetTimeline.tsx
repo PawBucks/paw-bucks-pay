@@ -1,7 +1,7 @@
 import { useState, useEffect } from"react";
 import { motion, AnimatePresence } from"framer-motion";
 import { supabase } from"@/integrations/supabase/client";
-import { format, isToday, isYesterday, isThisWeek } from"date-fns";
+import { relativeTimelineDate, timelineDate } from "@/lib/timelineDate";
 import { Bone, ChevronRight, HeartPulse, MapPin, PawPrint, Smile } from "lucide-react";
 import { Sparkles } from "@/components/ui/sparkles-emoji";
 import { Card, CardContent, CardHeader, CardTitle } from"@/components/ui/card";
@@ -64,11 +64,7 @@ const getMomentIcon = (moment: TimelineMoment) => {
 };
 
 function formatMomentDate(dateString: string): string {
- const date = new Date(dateString);
- if (isToday(date)) return"Today";
- if (isYesterday(date)) return"Yesterday";
- if (isThisWeek(date)) return format(date,"EEEE");
- return format(date,"MMM d");
+ return relativeTimelineDate(dateString);
 }
 
 const MomentCard = ({ 
@@ -274,7 +270,7 @@ export const PetTimeline = ({
  const allMoments = [
  ...(transactionMoments || []).map(m => ({ ...m, source:'transaction' as const })),
  ...visitMoments,
- ].sort((a, b) => new Date(b.moment_date).getTime() - new Date(a.moment_date).getTime())
+ ].sort((a, b) => timelineDate(b.moment_date).getTime() - timelineDate(a.moment_date).getTime())
  .slice(0, limit);
 
  setMoments(allMoments);

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { format } from "date-fns";
+import { formatTimelineDate, timelineDate } from "@/lib/timelineDate";
 import { ChevronRight } from "lucide-react";
 import { Sparkles } from "@/components/ui/sparkles-emoji";
 import { Badge } from "@/components/ui/badge";
@@ -122,8 +122,8 @@ export const HomeTimelinePreview = ({ userId, pets }: Props) => {
         const combined = [...txMoments, ...visitMoments]
           .sort(
             (a, b) =>
-              new Date(b.moment_date).getTime() -
-              new Date(a.moment_date).getTime(),
+              timelineDate(b.moment_date).getTime() -
+              timelineDate(a.moment_date).getTime(),
           )
           .slice(0, PREVIEW_LIMIT);
 
@@ -251,7 +251,7 @@ export const HomeTimelinePreview = ({ userId, pets }: Props) => {
                     <div className="flex min-w-0 items-start justify-between gap-2">
                       <p className="text-sm font-medium truncate">{m.title}</p>
                       <span className="text-[11px] text-muted-foreground whitespace-nowrap">
-                        {format(new Date(m.moment_date), "MMM d")}
+                        {formatTimelineDate(m.moment_date)}
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
@@ -288,7 +288,7 @@ export const HomeTimelinePreview = ({ userId, pets }: Props) => {
                   <span>{selected.title}</span>
                 </DialogTitle>
                 <DialogDescription>
-                  {format(new Date(selected.moment_date), "EEEE, MMMM d, yyyy")}
+                  {formatTimelineDate(selected.moment_date, "EEEE, MMMM d, yyyy")}
                   {selected.merchant_name ? ` · ${selected.merchant_name}` : ""}
                 </DialogDescription>
               </DialogHeader>
