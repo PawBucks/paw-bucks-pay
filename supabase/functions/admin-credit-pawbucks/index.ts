@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { adminSessionVerified, stepUpRequiredResponse } from "../_shared/admin-step-up.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -61,6 +62,8 @@ serve(async (req) => {
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    if (!(await adminSessionVerified(authHeader))) return stepUpRequiredResponse(corsHeaders);
 
     // Check if user is superadmin (has higher limit)
     const isSuperAdmin = userRoles.some(r => r.role === 'superadmin');
@@ -129,6 +132,26 @@ serve(async (req) => {
     // Determine the effective user ID for the wallet (owner if shared member, otherwise the user)
     const effectiveUserId = sharedMembership?.owner_id || userId;
     const isSharedMember = !!sharedMembership?.owner_id;
+
+    // Administrators may never credit a wallet they own or share.
+    if (userId === user.id || effectiveUserId === user.id) {
+      return new Response(
+        JSON.stringify({ error: 'Administrators cannot credit their own wallet' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    const { data: adminShare } = await supabaseAdmin
+      .from('shared_account_members')
+      .select('owner_id')
+      .eq('member_id', user.id)
+      .eq('status', 'accepted')
+      .maybeSingle();
+    if (adminShare?.owner_id && adminShare.owner_id === effectiveUserId) {
+      return new Response(
+        JSON.stringify({ error: 'Administrators cannot credit their own wallet' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     if (isSharedMember) {
       console.log(`User ${userId} is a shared member. Crediting owner wallet: ${effectiveUserId}`);

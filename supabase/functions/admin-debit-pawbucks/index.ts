@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { cleanBroadcastText } from "../_shared/broadcast-text.ts";
+import { adminSessionVerified, stepUpRequiredResponse } from "../_shared/admin-step-up.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -54,6 +55,8 @@ serve(async (req) => {
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    if (!(await adminSessionVerified(authHeader))) return stepUpRequiredResponse(corsHeaders);
 
     const isSuperAdmin = userRoles.some(r => r.role === 'superadmin');
     const maxDebitAmount = isSuperAdmin ? MAX_DEBIT_AMOUNT_SUPERADMIN : MAX_DEBIT_AMOUNT_ADMIN;

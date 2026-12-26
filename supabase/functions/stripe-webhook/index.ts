@@ -4,6 +4,7 @@ import { resolveWalletUserId } from "../_shared/wallet-owner.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.2';
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { Resend } from "https://esm.sh/resend@2.0.0";
+import { escapeHtml } from "../_shared/escape-html.ts";
 import {
   getSpendableSources,
   planPawBucksDebit,
@@ -300,6 +301,47 @@ serve(async (req) => {
 
     if (logError) {
       console.error('Failed to log webhook event:', logError);
+    }
+
+    // ========================================
+    // STORE REWARDS — reverse funding when a top-up is refunded or disputed
+    // The database function ignores payments that are not Store Rewards
+    // top-ups and is idempotent per payment, so retries are safe.
+    // ========================================
+    if (event.type === 'charge.refunded' || event.type === 'charge.dispute.created') {
+      try {
+        let paymentIntentId: string | null = null;
+        let reversedCents = 0;
+        let reason = 'refund';
+        if (event.type === 'charge.refunded') {
+          const charge = event.data.object as Stripe.Charge;
+          paymentIntentId = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id ?? null;
+          reversedCents = charge.amount_refunded ?? 0;
+        } else {
+          const dispute = event.data.object as Stripe.Dispute;
+          paymentIntentId = typeof dispute.payment_intent === 'string' ? dispute.payment_intent : dispute.payment_intent?.id ?? null;
+          reversedCents = dispute.amount ?? 0;
+          reason = 'dispute';
+        }
+        if (paymentIntentId && reversedCents > 0) {
+          const { data: reversal, error: reversalError } = await supabaseAdmin.rpc('reverse_store_rewards_funding', {
+            p_payment_intent_id: paymentIntentId,
+            p_total_reversed_cents: reversedCents,
+            p_reason: reason,
+          });
+          if (reversalError) {
+            console.error('[STORE-REWARDS-FUND] reversal failed', reversalError.message);
+            return new Response(JSON.stringify({ error: 'reversal_failed' }), { status: 500 });
+          }
+          if (reversal?.applied) {
+            console.log('[STORE-REWARDS-FUND] funding reversed', { reason, reversedCents: reversal.reversed_cents });
+            return new Response(JSON.stringify({ received: true, type: 'store_rewards_reversal' }), { status: 200 });
+          }
+        }
+      } catch (e) {
+        console.error('[STORE-REWARDS-FUND] reversal error', e instanceof Error ? e.message : e);
+        return new Response(JSON.stringify({ error: 'reversal_failed' }), { status: 500 });
+      }
     }
 
     // ========================================
@@ -2130,13 +2172,13 @@ serve(async (req) => {
                     <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 25px;">
                       <h3 style="color: #7DD4D4; margin: 0 0 15px 0; font-size: 16px; text-transform: uppercase; letter-spacing: 1px;">Merchant Information</h3>
                       <table style="width: 100%; border-collapse: collapse;">
-                        <tr><td style="padding: 8px 0; color: #666; width: 140px;"><strong>Business Name:</strong></td><td style="padding: 8px 0; color: #333;">${merchantForMarket.business_name}</td></tr>
-                        <tr><td style="padding: 8px 0; color: #666;"><strong>Business Type:</strong></td><td style="padding: 8px 0; color: #333;">${merchantForMarket.business_type || 'N/A'}</td></tr>
-                        <tr><td style="padding: 8px 0; color: #666;"><strong>Owner Name:</strong></td><td style="padding: 8px 0; color: #333;">${merchantForMarket.owner_name || 'N/A'}</td></tr>
-                        <tr><td style="padding: 8px 0; color: #666;"><strong>Contact Person:</strong></td><td style="padding: 8px 0; color: #333;">${merchantForMarket.contact_person || 'N/A'}</td></tr>
-                        <tr><td style="padding: 8px 0; color: #666;"><strong>Email:</strong></td><td style="padding: 8px 0; color: #333;"><a href="mailto:${merchantForMarket.email}" style="color: #7DD4D4;">${merchantForMarket.email || 'N/A'}</a></td></tr>
-                        <tr><td style="padding: 8px 0; color: #666;"><strong>Phone:</strong></td><td style="padding: 8px 0; color: #333;">${merchantForMarket.phone || 'N/A'}</td></tr>
-                        <tr><td style="padding: 8px 0; color: #666;"><strong>Address:</strong></td><td style="padding: 8px 0; color: #333;">${merchantForMarket.address || 'N/A'}</td></tr>
+                        <tr><td style="padding: 8px 0; color: #666; width: 140px;"><strong>Business Name:</strong></td><td style="padding: 8px 0; color: #333;">${escapeHtml(merchantForMarket.business_name)}</td></tr>
+                        <tr><td style="padding: 8px 0; color: #666;"><strong>Business Type:</strong></td><td style="padding: 8px 0; color: #333;">${escapeHtml(merchantForMarket.business_type || 'N/A')}</td></tr>
+                        <tr><td style="padding: 8px 0; color: #666;"><strong>Owner Name:</strong></td><td style="padding: 8px 0; color: #333;">${escapeHtml(merchantForMarket.owner_name || 'N/A')}</td></tr>
+                        <tr><td style="padding: 8px 0; color: #666;"><strong>Contact Person:</strong></td><td style="padding: 8px 0; color: #333;">${escapeHtml(merchantForMarket.contact_person || 'N/A')}</td></tr>
+                        <tr><td style="padding: 8px 0; color: #666;"><strong>Email:</strong></td><td style="padding: 8px 0; color: #333;"><a href="mailto:${escapeHtml(merchantForMarket.email)}" style="color: #7DD4D4;">${escapeHtml(merchantForMarket.email || 'N/A')}</a></td></tr>
+                        <tr><td style="padding: 8px 0; color: #666;"><strong>Phone:</strong></td><td style="padding: 8px 0; color: #333;">${escapeHtml(merchantForMarket.phone || 'N/A')}</td></tr>
+                        <tr><td style="padding: 8px 0; color: #666;"><strong>Address:</strong></td><td style="padding: 8px 0; color: #333;">${escapeHtml(merchantForMarket.address || 'N/A')}</td></tr>
                       </table>
                     </div>
                     
@@ -2152,8 +2194,8 @@ serve(async (req) => {
                         </thead>
                         <tbody>
                           <tr>
-                            <td style="padding: 15px 12px; border-bottom: 1px solid #e0e0e0;"><strong style="color: #333;">${service_name || 'Merchant Market Service'}</strong><br><span style="color: #888; font-size: 12px;">ID: ${service_id}</span></td>
-                            <td style="padding: 15px 12px; text-align: center; border-bottom: 1px solid #e0e0e0; color: #666;">${billing_period || 'one-time'}</td>
+                            <td style="padding: 15px 12px; border-bottom: 1px solid #e0e0e0;"><strong style="color: #333;">${escapeHtml(service_name || 'Merchant Market Service')}</strong><br><span style="color: #888; font-size: 12px;">ID: ${escapeHtml(service_id)}</span></td>
+                            <td style="padding: 15px 12px; text-align: center; border-bottom: 1px solid #e0e0e0; color: #666;">${escapeHtml(billing_period || 'one-time')}</td>
                             <td style="padding: 15px 12px; text-align: right; border-bottom: 1px solid #e0e0e0;"><strong style="color: #333;">$${totalAmount.toFixed(2)} USD</strong></td>
                           </tr>
                         </tbody>

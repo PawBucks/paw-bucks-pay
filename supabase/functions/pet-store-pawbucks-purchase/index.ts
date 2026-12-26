@@ -2,6 +2,7 @@ import "../_shared/redact-console.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { resolveWalletUserId } from "../_shared/wallet-owner.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { escapeHtml } from "../_shared/escape-html.ts";
 import {
   getSpendableSources,
   planPawBucksDebit,
@@ -225,12 +226,14 @@ serve(async (req) => {
           hour: '2-digit', minute: '2-digit',
         });
         const customerName = userProfile?.full_name || 'N/A';
+        const safeCustomerName = escapeHtml(customerName);
         const customerEmail = userProfile?.email || user.email || 'N/A';
-        const customerPhone = userProfile?.phone || 'N/A';
+        const safeCustomerEmail = escapeHtml(customerEmail);
+        const customerPhone = escapeHtml(userProfile?.phone || 'N/A');
 
         const itemsHtml = validatedItems.map(({ dbItem, quantity }) => `
           <tr>
-            <td style="padding:10px 12px;border-bottom:1px solid #f1f5f9;font-size:14px;color:#1e293b;">${dbItem.name}</td>
+            <td style="padding:10px 12px;border-bottom:1px solid #f1f5f9;font-size:14px;color:#1e293b;">${escapeHtml(dbItem.name)}</td>
             <td style="padding:10px 12px;border-bottom:1px solid #f1f5f9;text-align:center;font-size:14px;color:#64748b;">${quantity}</td>
             <td style="padding:10px 12px;border-bottom:1px solid #f1f5f9;text-align:right;font-size:14px;color:#1e293b;font-weight:600;">${(dbItem.price_pawbucks * quantity).toLocaleString()} PB</td>
             <td style="padding:10px 12px;border-bottom:1px solid #f1f5f9;text-align:right;font-size:14px;color:#64748b;">$${((dbItem.price / 100) * quantity).toFixed(2)}</td>
@@ -302,8 +305,8 @@ serve(async (req) => {
         <tr><td style="padding:20px;">
           <p style="margin:0 0 16px;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:1.5px;">Customer Information</p>
           <table width="100%" cellpadding="0" cellspacing="0">
-            <tr><td style="padding:8px 0;font-size:13px;color:#64748b;width:120px;">Name</td><td style="padding:8px 0;font-size:14px;color:#1e293b;font-weight:500;">${customerName}</td></tr>
-            <tr><td style="padding:8px 0;font-size:13px;color:#64748b;">Email</td><td style="padding:8px 0;font-size:14px;color:#1e293b;font-weight:500;">${customerEmail}</td></tr>
+            <tr><td style="padding:8px 0;font-size:13px;color:#64748b;width:120px;">Name</td><td style="padding:8px 0;font-size:14px;color:#1e293b;font-weight:500;">${safeCustomerName}</td></tr>
+            <tr><td style="padding:8px 0;font-size:13px;color:#64748b;">Email</td><td style="padding:8px 0;font-size:14px;color:#1e293b;font-weight:500;">${safeCustomerEmail}</td></tr>
             <tr><td style="padding:8px 0;font-size:13px;color:#64748b;">Phone</td><td style="padding:8px 0;font-size:14px;color:#1e293b;font-weight:500;">${customerPhone}</td></tr>
             <tr><td style="padding:8px 0;font-size:13px;color:#64748b;">User ID</td><td style="padding:8px 0;font-size:12px;color:#94a3b8;">${user.id}</td></tr>
           </table>

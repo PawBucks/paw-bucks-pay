@@ -400,6 +400,13 @@
       "when": 1797988137971,
       "tag": "0056_event_calendar_and_suggestions",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1798260341397,
+      "tag": "0057_security_findings_hardening",
+      "breakpoints": true
     }
   ]
 }

@@ -39,7 +39,12 @@ serve(async (req) => {
 
     logStep("User authenticated", { userId: user.id });
 
-    const { merchantId } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const rawMerchantId = (body as { merchantId?: unknown })?.merchantId;
+    const merchantId = typeof rawMerchantId === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawMerchantId)
+      ? rawMerchantId
+      : null;
 
     const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -85,6 +90,8 @@ serve(async (req) => {
           .from('merchants')
           .select('business_name, accepts_pawbucks')
           .eq('id', merchantId)
+          .eq('approval_status', 'approved')
+          .not('is_paused', 'is', true)
           .single();
         if (merchant) {
           merchantEligible = merchant.accepts_pawbucks ?? false;
@@ -186,6 +193,8 @@ serve(async (req) => {
         .from('merchants')
         .select('business_name, accepts_pawbucks')
         .eq('id', merchantId)
+        .eq('approval_status', 'approved')
+        .not('is_paused', 'is', true)
         .single();
       if (merchant) {
         merchantEligible = merchant.accepts_pawbucks ?? false;

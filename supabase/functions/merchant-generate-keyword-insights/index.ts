@@ -48,8 +48,10 @@ serve(async (req) => {
       .eq('merchant_id', merchant.id)
       .eq('status', 'active');
 
+    const nowMs = Date.now();
     const hasKeywordAccess = servicePurchases?.some(p => 
-      p.merchant_market_services?.name?.toLowerCase().includes('keyword')
+      p.merchant_market_services?.name?.toLowerCase().includes('keyword') &&
+      (!p.expires_at || new Date(p.expires_at).getTime() > nowMs)
     );
 
     if (!hasKeywordAccess) {

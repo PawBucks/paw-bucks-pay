@@ -49,6 +49,26 @@ serve(async (req) => {
       throw new Error("Missing required fields: analysis_id, image_urls, and analysis_type");
     }
 
+    // Only images stored in this project's own file storage may be analysed,
+    // so the AI service is never pointed at an arbitrary address.
+    const storagePrefix = `${new URL(supabaseUrl).origin}/storage/v1/object/`;
+    const urlsAllowed = Array.isArray(image_urls) && image_urls.length <= 10 &&
+      image_urls.every((u: unknown) => {
+        if (typeof u !== "string" || u.length > 2048) return false;
+        try {
+          const parsed = new URL(u);
+          return parsed.protocol === "https:" && parsed.href.startsWith(storagePrefix);
+        } catch {
+          return false;
+        }
+      });
+    if (!urlsAllowed) {
+      return new Response(JSON.stringify({ error: "Images must be uploaded through PawBucks before analysis" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     console.log(`Processing diagnostic analysis ${analysis_id} for ${analysis_type}`);
 
     // Verify ownership: caller must be the vet that owns this analysis

@@ -19417,6 +19417,14 @@ export type Database = {
         Args: { p_transaction_id: string }
         Returns: undefined
       }
+      reverse_store_rewards_funding: {
+        Args: {
+          p_payment_intent_id: string
+          p_reason?: string
+          p_total_reversed_cents: number
+        }
+        Returns: Json
+      }
       review_guide_event_suggestion: {
         Args: {
           p_changes?: Json

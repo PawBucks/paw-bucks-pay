@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import Stripe from "https://esm.sh/stripe@14.21.0";
 import { z } from "https://esm.sh/zod@3.22.4";
 import { reverseTaxForRefund } from "../_shared/tax.ts";
+import { adminSessionVerified, stepUpRequiredResponse } from "../_shared/admin-step-up.ts";
 
 const refundSchema = z.object({
   transactionId: z.string().uuid(),
@@ -65,6 +66,8 @@ serve(async (req) => {
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403 }
       );
     }
+
+    if (!(await adminSessionVerified(authHeader))) return stepUpRequiredResponse(corsHeaders);
 
     console.log('[REFUND] User has admin/superadmin role');
 

@@ -291,9 +291,18 @@ serve(async (req) => {
       .eq('is_used', false)
       .gt('expires_at', new Date().toISOString());
 
+    // Administrators set up badge promotions, so they can never use one on
+    // their own purchases.
+    const { data: buyerAdminRoles } = await supabaseAdmin
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', user.id)
+      .in('role', ['admin', 'superadmin']);
+    const buyerIsAdmin = (buyerAdminRoles?.length ?? 0) > 0;
+
     // Find the best promotion for first item (backward compat)
     const firstItemId = cartItems[0].itemId;
-    for (const up of userPromos || []) {
+    for (const up of buyerIsAdmin ? [] : (userPromos || [])) {
       const promo = up.badge_promotions as any;
       if (!promo) continue;
       
@@ -455,7 +464,7 @@ serve(async (req) => {
           subject: `PawBucks Pet Store Receipt - ${allItemNames}`,
           html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;">
             <h2>🐾 Purchase Confirmed!</h2>
-            <p>You paid <strong>${pawbucksUsed.toLocaleString()} PawBucks</strong> ($${pawbucksUsdValue.toFixed(2)}) for <strong>${allItemNames}</strong>.</p>
+            <p>You paid <strong>${pawbucksUsed.toLocaleString()} PawBucks</strong> ($${pawbucksUsdValue.toFixed(2)}) for <strong>${escapeHtml(allItemNames)}</strong>.</p>
             <p>Thank you for shopping at the PawBucks Pet Store!</p>
           </div>`,
         });

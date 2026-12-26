@@ -438,7 +438,7 @@ serve(async (req) => {
             html: email.html,
           });
           if (emailError) {
-            console.error(`Email to ${email.to} failed:`, emailError);
+            console.error("Support notification email failed:", emailError?.name || "send_error");
           } else {
             console.log(`Support notification email sent`);
           }

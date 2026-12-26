@@ -1,5 +1,6 @@
 import "../_shared/redact-console.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { adminSessionVerified, stepUpRequiredResponse } from "../_shared/admin-step-up.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -78,6 +79,8 @@ Deno.serve(async (req) => {
       );
     }
 
+    if (!(await adminSessionVerified(authHeader))) return stepUpRequiredResponse(corsHeaders);
+
     logStep("Admin verified", { isAdmin, isSuperAdmin });
 
     // Parse request body
@@ -87,6 +90,14 @@ Deno.serve(async (req) => {
       return new Response(
         JSON.stringify({ error: "Missing required fields: user_id and tier" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Administrators may never grant a paid plan to their own account.
+    if (user_id === user.id) {
+      return new Response(
+        JSON.stringify({ error: "Administrators cannot upgrade their own account" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 

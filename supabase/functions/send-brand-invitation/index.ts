@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
 import { Resend } from "https://esm.sh/resend@2.0.0";
+import { escapeHtml } from "../_shared/escape-html.ts";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
@@ -72,7 +73,7 @@ serve(async (req: Request) => {
     }
 
     const inviteUrl = `${APP_URL}/brand-setup/${brand.invitation_token}`;
-    const greetName = brand.contact_name ? ` ${brand.contact_name.split(" ")[0]}` : "";
+    const greetName = brand.contact_name ? ` ${escapeHtml(brand.contact_name.split(" ")[0])}` : "";
 
     const html = `
 <!DOCTYPE html>
@@ -88,7 +89,7 @@ serve(async (req: Request) => {
         <tr><td style="padding:40px 32px;">
           <h2 style="color:#1f2937;margin:0 0 16px;font-size:22px;">Welcome to PawBucks${greetName}! 🐾</h2>
           <p style="color:#374151;font-size:16px;line-height:1.6;margin:0 0 16px;">
-            <strong>${brand.brand_name}</strong> has been invited to join PawBucks as a Brand Partner.
+            <strong>${escapeHtml(brand.brand_name)}</strong> has been invited to join PawBucks as a Brand Partner.
             You can now fund and run PawBucks campaigns to reach pet owners across our network.
           </p>
           <p style="color:#374151;font-size:16px;line-height:1.6;margin:0 0 24px;">
