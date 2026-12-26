@@ -15,22 +15,23 @@ import { useCommunityReactions } from '@/hooks/useCommunityReactions';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import { petStats } from '@/lib/community';
-import { parseDateOnly } from '@/lib/timezone';
+import type { PublicPetSocialProfile } from '@/lib/petSocialProfile';
 
 const isUuid = (v?: string) => !!v && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 
 function MomentTile({ post, onOpen }: { post: SocialPostRow; onOpen: () => void }) {
   const src = useCommunityMediaUrl(post.media_path, post.media_url);
+  const [failedSrc, setFailedSrc] = useState('');
   const label = `Open moment: ${post.text.slice(0, 60)}`;
   return (
     <button type="button" onClick={onOpen} aria-label={label} className="relative mb-3 block w-full break-inside-avoid overflow-hidden rounded-3xl bg-muted text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      {src && post.media_type === 'video' ? (
+      {src && src !== failedSrc && post.media_type === 'video' ? (
         <>
-          <video src={src} muted playsInline preload="metadata" className="w-full object-cover" />
+          <video src={src} onError={() => setFailedSrc(src)} muted playsInline preload="metadata" className="w-full object-cover" />
           <span className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-scrim/50 text-scrim-foreground backdrop-blur-md"><Play className="h-4 w-4" fill="currentColor" /></span>
         </>
-      ) : src ? (
-        <img src={src} alt="" loading="lazy" className="w-full object-cover" />
+      ) : src && src !== failedSrc ? (
+        <img src={src} onError={() => setFailedSrc(src)} alt="" loading="lazy" className="w-full object-cover" />
       ) : (
         <span className="block p-4 text-sm leading-relaxed line-clamp-6">{post.text}</span>
       )}
@@ -48,10 +49,14 @@ export default function PetSocialProfile() {
   const [editing, setEditing] = useState(false);
   const { likes, saves } = useCommunityReactions(user?.id);
 
-  // Only the pet's own family can read its record; everyone else sees what was shared in the Community.
+  // Read only approved display fields; never expose the full private pet record to other members.
   const petQuery = useQuery({
     queryKey: ['social', 'pet', petId, user?.id], enabled: valid && !!user,
-    queryFn: async () => { const { data, error } = await supabase.from('pet_profiles').select('*').eq('id', petId!).maybeSingle(); if (error) throw error; return data; },
+    queryFn: async () => { const { data, error } = await supabase.rpc('get_pet_social_profile', { p_pet_id: petId! }); if (error) throw error; return data as unknown as PublicPetSocialProfile | null; },
+  });
+  const ownerPetQuery = useQuery({
+    queryKey: ['social', 'owner-pet', petId, user?.id], enabled: valid && !!user && petQuery.data?.is_owner === true,
+    queryFn: async () => { const { data, error } = await supabase.from('pet_profiles').select('*').eq('id', petId!).eq('user_id', user!.id).maybeSingle(); if (error) throw error; return data; },
   });
   const postsQuery = useQuery({
     queryKey: ['social', 'pet-posts', petId, user?.id], enabled: valid && !!user,
@@ -78,16 +83,15 @@ export default function PetSocialProfile() {
   const stats = useMemo(() => petStats(posts), [posts]);
   const cover = posts.find(p => p.media_type === 'image' && (p.media_path || p.media_url));
   const coverSrc = useCommunityMediaUrl(pet?.photo_url ? null : cover?.media_path, pet?.photo_url || cover?.media_url);
-  const name = pet?.name || posts[0]?.pet_name;
-  const isOwner = !!pet && pet.user_id === user?.id;
+  const [failedCover, setFailedCover] = useState('');
+  const name = pet?.name;
+  const isOwner = pet?.is_owner === true;
   const open = posts.find(p => p.id === openId);
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['social'] }); };
 
   const facts = useMemo(() => {
     if (!pet) return [];
-    const born = pet.birthday ? parseDateOnly(pet.birthday) : null;
-    const years = born ? Math.floor((Date.now() - born.getTime()) / (365.25 * 86400000)) : null;
-    return [pet.breed, years !== null ? (years < 1 ? 'Under a year old' : `${years} ${years === 1 ? 'year' : 'years'} old`) : pet.age_estimate, pet.personality_type?.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())].filter(Boolean) as string[];
+    return [pet.breed, pet.age, pet.personality_type?.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())].filter(Boolean) as string[];
   }, [pet]);
 
   const back = (
@@ -122,8 +126,8 @@ export default function PetSocialProfile() {
       <div className="relative mx-auto min-h-screen max-w-2xl bg-card md:shadow-[var(--shadow-xl)]">
         <div className="relative h-[52vh] min-h-[300px] max-h-[560px] bg-[image:var(--gradient-primary)]">
           {back}
-          {coverSrc
-            ? <img src={coverSrc} alt={`${name}`} className="h-full w-full object-cover" />
+          {coverSrc && coverSrc !== failedCover
+            ? <img src={coverSrc} onError={() => setFailedCover(coverSrc)} alt={`${name}`} className="h-full w-full object-cover" />
             : <div className="flex h-full items-center justify-center"><PawBucksIcon alt="" className="h-24 w-24 opacity-90" /></div>}
         </div>
 
@@ -157,7 +161,7 @@ export default function PetSocialProfile() {
           )}
         </div>
 
-        {!isOwner && petQuery.isSuccess && follow && posts.length > 0 && (
+        {!isOwner && petQuery.isSuccess && follow && (
           <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-2xl bg-gradient-to-t from-card via-card/90 to-transparent px-5 pt-8" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
             {follow.is_following ? (
               <Button variant="outline" aria-pressed="true" disabled={toggleFollow.isPending} onClick={() => toggleFollow.mutate()} className="h-14 w-full rounded-full border-primary bg-card text-base font-semibold text-primary"><Check className="mr-2 h-5 w-5" />Following</Button>
@@ -183,7 +187,7 @@ export default function PetSocialProfile() {
           {open && <SocialPost post={open} liked={likes.some(l => l.post_id === open.id)} saved={saves.some(s => s.post_id === open.id)} onChanged={refresh} onProfile={(id, memberName) => navigate(`/community?member=${id}&memberName=${encodeURIComponent(memberName)}`)} />}
         </DialogContent>
       </Dialog>
-      {isOwner && pet && <EditPetProfileDialog pet={pet as never} open={editing} onOpenChange={setEditing} onSuccess={refresh} />}
+      {isOwner && ownerPetQuery.data && <EditPetProfileDialog pet={ownerPetQuery.data as never} open={editing} onOpenChange={setEditing} onSuccess={refresh} />}
     </div>
   );
 }

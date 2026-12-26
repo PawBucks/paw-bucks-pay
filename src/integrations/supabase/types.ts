@@ -19140,6 +19140,7 @@ export type Database = {
         Returns: Json
       }
       get_pet_digital_id: { Args: { p_token: string }; Returns: Json }
+      get_pet_social_profile: { Args: { p_pet_id: string }; Returns: Json }
       get_petfest_passport_booths_admin: {
         Args: Record<PropertyKey, never>
         Returns: {

@@ -87,3 +87,5 @@
 - [x] Keep date-only Care visits on their exact calendar day in the full timeline, Home preview, and story detail; 13 date regression tests passed in Eastern and Pacific time.
 - [x] Preserve printed visit/service dates in paperwork scans; reject invalid dates and require a date before saving instead of silently using today. Scanner deployed and Deno typecheck passed.
 - [x] Browser-check a real synthetic-document scan (12/23/26 versus print date 12/24/26), then simulated correction/save and all timeline displays in Eastern/Pacific time; no live medical rows or files created.
+- [x] Restore public pet photos, names, breed and age through a field-limited lookup with symmetric block/ban checks; private records unchanged.
+- [x] Verify a real other-owner photo and facts on desktop/phone, own-profile editing, field allowlist, denied full-record and signed-out reads; 198 tests passed including simulated denied-profile and failed-media handling. No real block or medical records changed.
