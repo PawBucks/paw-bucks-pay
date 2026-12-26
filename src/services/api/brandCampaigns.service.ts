@@ -973,16 +973,82 @@ export const getCampaignInvitations = async (
  }
 };
 
+/**
+ * Campaign facts a business may see for campaigns it was invited to, enrolled
+ * in or asked to join. Businesses cannot read brand_campaigns directly, so
+ * payment and detailed targeting settings never reach them.
+ */
+export interface MerchantCampaignDetails {
+ campaign_id: string;
+ brand_id: string;
+ name: string;
+ description: string | null;
+ status: string;
+ pawbucks_per_checkin: number;
+ pawbucks_pool: number;
+ budget_usd: number;
+ start_date: string | null;
+ end_date: string | null;
+ campaign_color: string | null;
+ campaign_logo_url: string | null;
+ targeting_notes: string | null;
+ trigger_type: string | null;
+ min_purchase_usd: number | null;
+ enforce_product_gate: boolean | null;
+ brand_name: string;
+ brand_logo_url: string | null;
+ brand_description: string | null;
+ brand_website_url: string | null;
+ brand_status: string | null;
+ enrollment_status: string | null;
+}
+
+export const getMerchantCampaignDetails = async (
+ merchantId: string,
+): Promise<ServiceListResult<MerchantCampaignDetails>> => {
+ try {
+ const { data, error } = await supabase.rpc("get_merchant_campaign_details", {
+ p_merchant_id: merchantId,
+ } as never);
+ return { data: (data || []) as unknown as MerchantCampaignDetails[], error };
+ } catch (error) {
+ return { data: [], error: handleError(error) };
+ }
+};
+
 export const getMerchantInvitations = async (
  merchantId: string,
 ): Promise<ServiceListResult<BrandCampaignInvitation>> => {
  try {
- const { data, error } = await supabase
+ const [{ data, error }, details] = await Promise.all([
+ supabase
  .from("brand_campaign_invitations")
- .select("*, brand_campaigns(*, brand_accounts(brand_name, logo_url, description, website_url, contact_email, contact_name))")
+ .select("*")
  .eq("merchant_id", merchantId)
- .order("invited_at", { ascending: false });
- return { data: (data || []) as unknown as BrandCampaignInvitation[], error };
+ .order("invited_at", { ascending: false }),
+ getMerchantCampaignDetails(merchantId),
+ ]);
+ if (error || details.error) return { data: [], error: error ?? details.error };
+ const byId = new Map(details.data.map((d) => [d.campaign_id, d]));
+ const rows = (data || []).map((inv) => {
+ const d = byId.get(inv.campaign_id);
+ return {
+ ...inv,
+ brand_campaigns: d
+ ? {
+ ...d,
+ id: d.campaign_id,
+ brand_accounts: {
+ brand_name: d.brand_name,
+ logo_url: d.brand_logo_url,
+ description: d.brand_description,
+ website_url: d.brand_website_url,
+ },
+ }
+ : null,
+ };
+ });
+ return { data: rows as unknown as BrandCampaignInvitation[], error: null };
  } catch (error) {
  return { data: [], error: handleError(error) };
  }
@@ -1110,12 +1176,21 @@ export const getMerchantJoinRequests = async (
  merchantId: string,
 ): Promise<ServiceListResult<BrandCampaignJoinRequest>> => {
  try {
- const { data, error } = await supabase
+ const [{ data, error }, details] = await Promise.all([
+ supabase
  .from("brand_campaign_join_requests")
- .select("*, brand_campaigns(name, campaign_color)")
+ .select("*")
  .eq("merchant_id", merchantId)
- .order("requested_at", { ascending: false });
- return { data: (data || []) as unknown as BrandCampaignJoinRequest[], error };
+ .order("requested_at", { ascending: false }),
+ getMerchantCampaignDetails(merchantId),
+ ]);
+ if (error || details.error) return { data: [], error: error ?? details.error };
+ const byId = new Map(details.data.map((d) => [d.campaign_id, d]));
+ const rows = (data || []).map((r) => {
+ const d = byId.get(r.campaign_id);
+ return { ...r, brand_campaigns: d ? { name: d.name, campaign_color: d.campaign_color } : null };
+ });
+ return { data: rows as unknown as BrandCampaignJoinRequest[], error: null };
  } catch (error) {
  return { data: [], error: handleError(error) };
  }

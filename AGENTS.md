@@ -35,3 +35,5 @@
 
 - Event suggestions remain private in guide_event_suggestions; only the verified-admin review_guide_event_suggestion RPC edits/reviews and atomically publishes with a row lock — why: prevent self-publication and duplicate approvals.
 - Admin edge functions that move money or rewards call `adminSessionVerified` from `_shared/admin-step-up.ts` and refuse self-targeted grants; invitation and join-request responses, referral releases and Store Rewards reversals run only through their database functions — why: role checks alone must not bypass two-step sign-in, and clients cannot rewrite approval or balance records.
+- Businesses never read `brand_campaigns` directly; merchant screens use the owner-bound `get_merchant_campaign_details` RPC, which returns only display-safe campaign and brand fields — why: payment references and detailed targeting stay with the brand and administrators.
+- `pos-submit-transaction` issues rewards only when `verification.ts` finds the customer's own recent check-in at that business, and answers identically for non-members — why: an email or phone supplied by the business proves neither the customer nor the visit.

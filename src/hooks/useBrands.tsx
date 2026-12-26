@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { getMerchantCampaignDetails } from "@/services/api/brandCampaigns.service";
 
 export interface BrandOption {
   id: string;
@@ -36,20 +37,12 @@ export function useMerchantEnrolledBrands(merchantId: string | null | undefined)
     queryKey: ["brands", "merchant-enrolled", merchantId],
     enabled: !!merchantId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("brand_campaign_merchants")
-        .select(
-          "status, brand_campaigns!inner(brand_id, status, brand_accounts!inner(id, brand_name, status))"
-        )
-        .eq("merchant_id", merchantId!)
-        .eq("status", "active");
+      const { data, error } = await getMerchantCampaignDetails(merchantId!);
       if (error) throw error;
       const map = new Map<string, BrandOption>();
-      for (const row of (data ?? []) as any[]) {
-        const ba = row?.brand_campaigns?.brand_accounts;
-        const campaignStatus = row?.brand_campaigns?.status;
-        if (!ba || ba.status !== "active" || campaignStatus !== "active") continue;
-        if (!map.has(ba.id)) map.set(ba.id, { id: ba.id, brand_name: ba.brand_name });
+      for (const row of data) {
+        if (row.enrollment_status !== "active" || row.status !== "active" || row.brand_status !== "active") continue;
+        if (!map.has(row.brand_id)) map.set(row.brand_id, { id: row.brand_id, brand_name: row.brand_name });
       }
       return Array.from(map.values()).sort((a, b) =>
         a.brand_name.localeCompare(b.brand_name),

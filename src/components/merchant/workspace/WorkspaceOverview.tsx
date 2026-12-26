@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { getMerchantCampaignDetails } from "@/services/api/brandCampaigns.service";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -214,7 +215,7 @@ export function WorkspaceOverview() {
             .maybeSingle(),
           supabase
             .from("brand_campaign_invitations")
-            .select("id, status, invited_at, responded_at, brand_campaigns(name)")
+            .select("id, campaign_id, status, invited_at, responded_at")
             .eq("merchant_id", merchant.id)
             .order("invited_at", { ascending: false })
             .limit(1)
@@ -237,9 +238,11 @@ export function WorkspaceOverview() {
 
         const inviteRow: any = (invites as any)?.data ?? null;
         if (inviteRow) {
+          const { data: campaignDetails } = await getMerchantCampaignDetails(merchant.id);
+          if (cancelled) return;
           setLatestInvite({
             id: inviteRow.id,
-            name: inviteRow.brand_campaigns?.name || "Brand Campaign",
+            name: campaignDetails.find((c) => c.campaign_id === inviteRow.campaign_id)?.name || "Brand Campaign",
             status: inviteRow.status || "pending",
             date: format(parseISO(inviteRow.responded_at || inviteRow.invited_at), "M/d/yyyy"),
           });

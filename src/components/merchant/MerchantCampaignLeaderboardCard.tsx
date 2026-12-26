@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from"@/comp
 import { Award, Crown, Loader2, Medal, Trophy } from "lucide-react";
 import { useQuery } from"@tanstack/react-query";
 import { supabase } from"@/integrations/supabase/client";
+import { getMerchantCampaignDetails } from "@/services/api/brandCampaigns.service";
 import { cn } from"@/lib/utils";
 
 interface MerchantCampaignLeaderboardCardProps {
@@ -29,19 +30,16 @@ export function MerchantCampaignLeaderboardCard({ merchantId }: MerchantCampaign
  queryKey: ["merchant-campaign-rankings", merchantId],
  queryFn: async (): Promise<CampaignRanking[]> => {
  // 1. campaigns this merchant participates in
- const { data: enrollments } = await supabase
- .from("brand_campaign_merchants")
- .select("campaign_id, brand_campaigns!inner(id, name, status, brand_accounts!inner(brand_name, logo_url))")
- .eq("merchant_id", merchantId)
- .eq("status","active");
+ const { data: details, error: detailsError } = await getMerchantCampaignDetails(merchantId);
+ if (detailsError) throw detailsError;
+ const enrollments = details.filter((d) => d.enrollment_status === "active");
 
- if (!enrollments?.length) return [];
+ if (!enrollments.length) return [];
 
  const rankings: CampaignRanking[] = [];
 
  for (const e of enrollments) {
- const campaign = (e as any).brand_campaigns;
- if (campaign.status !=="active") continue;
+ if (e.status !== "active") continue;
 
  // Aggregate checkins per merchant for this campaign
  const { data: activity } = await supabase
@@ -63,9 +61,9 @@ export function MerchantCampaignLeaderboardCard({ merchantId }: MerchantCampaign
 
  rankings.push({
  campaign_id: e.campaign_id,
- campaign_name: campaign.name,
- brand_name: campaign.brand_accounts.brand_name,
- brand_logo: campaign.brand_accounts.logo_url,
+ campaign_name: e.name,
+ brand_name: e.brand_name,
+ brand_logo: e.brand_logo_url,
  my_checkins: myCheckins,
  my_rank: myRank >= 0 ? myRank + 1 : sorted.length + 1,
  total_merchants: Math.max(sorted.length, 1),

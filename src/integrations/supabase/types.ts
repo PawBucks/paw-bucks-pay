@@ -19087,6 +19087,33 @@ export type Database = {
           transaction_count: number
         }[]
       }
+      get_merchant_campaign_details: {
+        Args: { p_merchant_id: string }
+        Returns: {
+          brand_description: string
+          brand_id: string
+          brand_logo_url: string
+          brand_name: string
+          brand_status: string
+          brand_website_url: string
+          budget_usd: number
+          campaign_color: string
+          campaign_id: string
+          campaign_logo_url: string
+          description: string
+          end_date: string
+          enforce_product_gate: boolean
+          enrollment_status: string
+          min_purchase_usd: number
+          name: string
+          pawbucks_per_checkin: number
+          pawbucks_pool: number
+          start_date: string
+          status: string
+          targeting_notes: string
+          trigger_type: string
+        }[]
+      }
       get_merchant_checkout_context: {
         Args: { p_merchant_id: string }
         Returns: {

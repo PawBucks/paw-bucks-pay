@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.57.2';
 import { z } from "https://esm.sh/zod@3.22.4";
+import { CHECKIN_WINDOW_HOURS, posRewardDecision } from "./verification.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -309,6 +310,50 @@ serve(async (req) => {
       }
     }
 
+    // A business-supplied email or phone does not prove the customer was there.
+    // Rewards require the customer's own recent check-in at this business.
+    if (matchedUser) {
+      const since = new Date(Date.now() - CHECKIN_WINDOW_HOURS * 60 * 60 * 1000).toISOString();
+      const { data: recentCheckin, error: checkinError } = await supabaseAdmin
+        .from('checkins')
+        .select('checked_in_at')
+        .eq('merchant_id', integration.merchant_id)
+        .eq('user_id', matchedUser.id)
+        .gte('checked_in_at', since)
+        .order('checked_in_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (checkinError) console.error('[POS-SUBMIT] Check-in lookup failed:', checkinError.message);
+
+      const decision = posRewardDecision({
+        customerFound: true,
+        lastCheckinAt: checkinError ? null : recentCheckin?.checked_in_at,
+      });
+      if (decision !== 'reward') {
+        await supabaseAdmin
+          .from('pos_transactions')
+          .update({
+            status: 'pending',
+            error_message: `Customer check-in required within ${CHECKIN_WINDOW_HOURS} hours to earn rewards`,
+          })
+          .eq('id', posTransaction.id);
+
+        // Same answer whether or not the email or phone belongs to a member,
+        // so the register connection cannot be used to look members up.
+        return new Response(
+          JSON.stringify({
+            success: true,
+            transaction_id: posTransaction.id,
+            status: 'pending',
+            matched_user: false,
+            pawbucks_awarded: 0,
+            message: `Transaction recorded. No rewards issued: the customer must check in with your PawBucks QR code within ${CHECKIN_WINDOW_HOURS} hours before the sale.`,
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 },
+        );
+      }
+    }
+
     if (matchedUser) {
       // Get merchant details for cashback calculation
       const { data: merchantData } = await supabaseAdmin
@@ -371,9 +416,8 @@ serve(async (req) => {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+            'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`,
             'x-internal-secret': Deno.env.get('INTERNAL_TRIGGER_SECRET') ?? '',
-          }`,
           },
           body: JSON.stringify({
             transaction_id: posTransaction.id,
@@ -387,9 +431,8 @@ serve(async (req) => {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+            'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`,
             'x-internal-secret': Deno.env.get('INTERNAL_TRIGGER_SECRET') ?? '',
-          }`,
           },
           body: JSON.stringify({
             transaction_id: posTransaction.id,
@@ -463,9 +506,8 @@ serve(async (req) => {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
-              'x-internal-secret': Deno.env.get('INTERNAL_TRIGGER_SECRET') ?? '',
-            }`,
+              'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`,
+            'x-internal-secret': Deno.env.get('INTERNAL_TRIGGER_SECRET') ?? '',
             },
             body: JSON.stringify({
               userId: matchedUser.id,
@@ -486,7 +528,7 @@ serve(async (req) => {
         .from('pos_transactions')
         .update({
           status: 'pending',
-          error_message: 'No matching PawBucks user found',
+          error_message: `Customer check-in required within ${CHECKIN_WINDOW_HOURS} hours to earn rewards`,
         })
         .eq('id', posTransaction.id);
 
@@ -511,7 +553,7 @@ serve(async (req) => {
         pawbucks_awarded: pawbucksAwarded,
         message: matchedUser
           ? `Transaction processed. ${pawbucksAwarded} PawBucks awarded.`
-          : 'Transaction recorded. Customer not found in PawBucks system.',
+          : `Transaction recorded. No rewards issued: the customer must check in with your PawBucks QR code within ${CHECKIN_WINDOW_HOURS} hours before the sale.`,
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

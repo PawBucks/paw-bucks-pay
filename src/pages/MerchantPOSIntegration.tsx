@@ -731,6 +731,9 @@ x-api-key: pk_live_XXXXXXXX...`}
 }`}
  </pre>
  </div>
+ <p className="text-sm text-muted-foreground">
+ Rewards are issued only when the customer has checked in with your PawBucks QR code in the 24 hours before the sale. Other sales are recorded as pending with no rewards.
+ </p>
  <div>
  <Label className="text-sm font-medium">Response</Label>
  <pre className="mt-1 p-3 bg-muted rounded-md text-sm overflow-x-auto">
@@ -738,7 +741,7 @@ x-api-key: pk_live_XXXXXXXX...`}
 "success": true,
 "transaction_id":"uuid-here",
 "status":"rewarded", // rewarded | matched | pending
-"matched_user": true,
+"matched_user": true, // true only after the customer's own check-in
 "pawbucks_awarded": 450,
 "message":"Transaction processed. 450 PawBucks awarded."
 }`}
