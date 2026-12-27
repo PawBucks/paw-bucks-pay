@@ -6,7 +6,7 @@ const { sign } = vi.hoisted(() => ({ sign: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: { storage: { from: () => ({ createSignedUrl: sign }) } },
 }));
-beforeEach(() => sign.mockReset());
+beforeEach(() => { sign.mockReset(); });
 
 describe('Optional community attachments', () => {
   it('renders nothing when a text-only tip has no attachment', () => {
@@ -33,9 +33,10 @@ describe('Optional community attachments', () => {
 
   it('reports rejected signing requests but retains a provided fallback', async () => {
     sign.mockRejectedValue(new Error('network failure'));
-    const { rerender } = render(<CommunityMedia path="member/missing.png" />);
-    expect(await screen.findByRole('status')).toHaveTextContent('Media unavailable.');
-    rerender(<CommunityMedia path="member/other.png" url="https://example.test/fallback.png" />);
+    let view!: ReturnType<typeof render>;
+    await act(async () => { view = render(<CommunityMedia path="member/missing.png" />); });
+    expect(screen.getByRole('status')).toHaveTextContent('Media unavailable.');
+    await act(async () => { view.rerender(<CommunityMedia path="member/other.png" url="https://example.test/fallback.png" />); });
     expect(screen.getByRole('img', { name: 'Community pet photo' })).toHaveAttribute('src', 'https://example.test/fallback.png');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
