@@ -19307,6 +19307,7 @@ export type Database = {
       }
       normalize_email: { Args: { raw_email: string }; Returns: string }
       pet_follow_stats: { Args: { p_pet_id: string }; Returns: Json }
+      pet_followers: { Args: { p_pet_id: string }; Returns: Json }
       pet_search_affinity: {
         Args: { p_uid: string }
         Returns: {
