@@ -506,6 +506,7 @@ const Profile = () => {
             <GradientCard className="mb-5">
               <div className="divide-y divide-border">
                 {[
+                  { icon: MessageSquare, label: "My quotes", onClick: () => navigate("/my-quotes") },
                   { icon: Settings, label: "Settings", onClick: () => navigate("/notification-preferences") },
                   { icon: Bell, label: "Notifications", onClick: () => navigate("/notification-preferences") },
                   {

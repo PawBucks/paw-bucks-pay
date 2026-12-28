@@ -89,3 +89,8 @@
 - [x] Browser-check a real synthetic-document scan (12/23/26 versus print date 12/24/26), then simulated correction/save and all timeline displays in Eastern/Pacific time; no live medical rows or files created.
 - [x] Restore public pet photos, names, breed and age through a field-limited lookup with symmetric block/ban checks; private records unchanged.
 - [x] Verify a real other-owner photo and facts on desktop/phone, own-profile editing, field allowlist, denied full-record and signed-out reads; 198 tests passed including simulated denied-profile and failed-media handling. No real block or medical records changed.
+
+- [x] Add private multi-quote requests from landing and Discover search, with up to three eligible business recipients.
+- [x] Add business replies, pet-parent comparison/selection, and in-app notifications.
+- [x] Verify quote permissions, validation and persistence using rolled-back server checks; phone/desktop flows checked with simulated delivery; all 218 tests pass.
+- [ ] Verify the business inbox through a real merchant sign-in — available preview session is a pet parent; replies were checked with component tests and server identity fixtures.

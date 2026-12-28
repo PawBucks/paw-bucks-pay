@@ -9,6 +9,7 @@ const { rpcMock } = vi.hoisted(() => ({ rpcMock: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { rpc: rpcMock },
 }));
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null }) }));
 
 vi.mock("@/hooks/useUserLocation", () => ({
   useUserLocation: () => ({

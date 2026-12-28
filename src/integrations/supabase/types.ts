@@ -1809,6 +1809,114 @@ export type Database = {
         }
         Relationships: []
       }
+      care_quote_recipients: {
+        Row: {
+          amount_usd: number | null
+          id: string
+          merchant_id: string
+          reply: string | null
+          request_id: string
+          responded_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_usd?: number | null
+          id?: string
+          merchant_id: string
+          reply?: string | null
+          request_id: string
+          responded_at?: string | null
+          status?: string
+        }
+        Update: {
+          amount_usd?: number | null
+          id?: string
+          merchant_id?: string
+          reply?: string | null
+          request_id?: string
+          responded_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "care_quote_recipients_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_quote_recipients_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_quote_recipients_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "care_quote_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      care_quote_requests: {
+        Row: {
+          client_token: string
+          created_at: string
+          details: string
+          id: string
+          pet_name: string
+          preferred_date: string | null
+          search_query: string
+          species: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_token: string
+          created_at?: string
+          details: string
+          id?: string
+          pet_name: string
+          preferred_date?: string | null
+          search_query: string
+          species: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          client_token?: string
+          created_at?: string
+          details?: string
+          id?: string
+          pet_name?: string
+          preferred_date?: string | null
+          search_query?: string
+          species?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "care_quote_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_quote_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "reviewer_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checkin_followups: {
         Row: {
           answered_at: string | null
@@ -18737,6 +18845,10 @@ export type Database = {
       checkin_date: { Args: { ts: string }; Returns: string }
       claim_brand_account: { Args: { p_token: string }; Returns: Json }
       claim_pet_fund_spot: { Args: { p_cluster_id: string }; Returns: string }
+      close_care_quote: {
+        Args: { p_recipient?: string; p_request: string }
+        Returns: undefined
+      }
       community_following_feed: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -18819,6 +18931,20 @@ export type Database = {
           _message: string
           _target_user_id: string
           _title: string
+        }
+        Returns: string
+      }
+      create_care_quote: {
+        Args: {
+          p_date: string
+          p_details: string
+          p_lat?: number
+          p_lng?: number
+          p_merchants: string[]
+          p_pet_name: string
+          p_query: string
+          p_species: string
+          p_token: string
         }
         Returns: string
       }
@@ -19276,6 +19402,10 @@ export type Database = {
           success: boolean
         }[]
       }
+      list_care_quotes: {
+        Args: { p_merchant?: string; p_offset?: number }
+        Returns: Json
+      }
       log_admin_action: {
         Args: {
           _action: string
@@ -19406,6 +19536,15 @@ export type Database = {
       }
       release_referrer_bonus: {
         Args: { p_bonus_id: string }
+        Returns: undefined
+      }
+      respond_care_quote: {
+        Args: {
+          p_amount: number
+          p_decline: boolean
+          p_recipient: string
+          p_reply: string
+        }
         Returns: undefined
       }
       respond_to_brand_campaign_invitation: {

@@ -428,6 +428,27 @@
       "when": 1798386012243,
       "tag": "0060_owner_only_pet_followers",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798446611042,
+      "tag": "0061_private_search_quotes",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1798446983913,
+      "tag": "0062_serialize_quote_replies",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798447071293,
+      "tag": "0063_quote_rpc_only_writes",
+      "breakpoints": true
     }
   ]
 }

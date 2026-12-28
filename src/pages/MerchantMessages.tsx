@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SEO } from "@/components/SEO";
 import { Loader2 } from "lucide-react";
 import { MerchantMessagesTab } from "@/components/merchant/MerchantMessagesTab";
+import { QuoteInbox } from "@/components/quotes/QuoteInbox";
 import { MerchantWorkspaceLayout, WorkspacePageHeader } from "@/components/merchant/workspace/MerchantWorkspaceLayout";
 
 const MerchantMessages = () => {
@@ -37,7 +38,10 @@ const MerchantMessages = () => {
          ) : !merchantId ? (
            <p className="text-muted-foreground text-center py-16">Merchant account not found.</p>
          ) : (
-           <MerchantMessagesTab merchantId={merchantId} />
+           <div className="space-y-8">
+             <QuoteInbox merchantId={merchantId} />
+             <MerchantMessagesTab merchantId={merchantId} />
+           </div>
          )}
        </div>
      </MerchantWorkspaceLayout>

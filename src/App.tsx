@@ -134,6 +134,7 @@ const MerchantTotalEarnings = lazyWithRetry(() => import("./pages/MerchantTotalE
 const MerchantMessages = lazyWithRetry(() => import("./pages/MerchantMessages"),"MerchantMessages");
 const MerchantCampaigns = lazyWithRetry(() => import("./pages/MerchantCampaigns"),"MerchantCampaigns");
 const MyBookings = lazyWithRetry(() => import("./pages/MyBookings"),"MyBookings");
+const MyQuotes = lazyWithRetry(() => import("./pages/MyQuotes"),"MyQuotes");
 const BookingStatus = lazyWithRetry(() => import("./pages/BookingStatus"),"BookingStatus");
 const PublicBookingPage = lazyWithRetry(() => import("./pages/PublicBookingPage"),"PublicBookingPage");
 const PetTimelinePage = lazyWithRetry(() => import("./pages/PetTimelinePage"),"PetTimelinePage");
@@ -277,6 +278,7 @@ const AppRoutes = () => {
  <Route path="/loyalty" element={<ProtectedRoute><PageTransition><LoyaltyPage /></PageTransition></ProtectedRoute>} />
  <Route path="/loyalty-cards" element={<ProtectedRoute><PageTransition><LoyaltyCardsPage /></PageTransition></ProtectedRoute>} />
  <Route path="/my-bookings" element={<ProtectedRoute><PageTransition><MyBookings /></PageTransition></ProtectedRoute>} />
+ <Route path="/my-quotes" element={<ProtectedRoute skipPetOnboarding><PageTransition><MyQuotes /></PageTransition></ProtectedRoute>} />
  <Route path="/bookings/:id" element={<ProtectedRoute><PageTransition><BookingStatus /></PageTransition></ProtectedRoute>} />
  <Route path="/community" element={<ProtectedRoute allowedRoles={['pet_owner','merchant']}><PageTransition><Community /></PageTransition></ProtectedRoute>} />
  <Route path="/pets/:petId" element={<ProtectedRoute allowedRoles={['pet_owner','merchant']}><PageTransition><PetSocialProfile /></PageTransition></ProtectedRoute>} />

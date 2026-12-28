@@ -10,6 +10,8 @@ import { useUserLocation } from "@/hooks/useUserLocation";
 import { detectGuidedIntent } from "@/lib/searchQualifiers";
 import { GuidedCareSearch } from "./GuidedCareSearch";
 import { ProLinks } from "@/components/pros/ProLinks";
+import { GetQuotes } from "@/components/quotes/GetQuotes";
+import { quoteCandidates } from "@/lib/careQuotes";
 
 type Results = { services: any[]; products: any[]; providers: any[]; places: any[] };
 type Suggestion = { kind: "recent" | "book_again" | "service" | "event"; label: string; query?: string; merchant_id?: string };
@@ -91,6 +93,7 @@ export function PetCareSearch({ bookingPetId, bookingIntent, initialQuery }: { b
         )}
 
         {guidedIntent && <GuidedCareSearch intent={guidedIntent} query={q} lat={lat} lng={lng} />}
+        {data && <GetQuotes key={q} query={q} candidates={quoteCandidates(data)} lat={lat} lng={lng} />}
 
         {q.length >= 2 && isError && (
           <p className="mt-4 text-sm text-destructive">Search isn't available right now. Please try again.</p>

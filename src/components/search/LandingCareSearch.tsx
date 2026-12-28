@@ -22,6 +22,8 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useUserLocation } from "@/hooks/useUserLocation";
 import { detectGuidedIntent } from "@/lib/searchQualifiers";
 import { GuidedCareSearch } from "./GuidedCareSearch";
+import { GetQuotes } from "@/components/quotes/GetQuotes";
+import { quoteCandidates } from "@/lib/careQuotes";
 
 const quickSearches = [
   { label: "Dog Walking", query: "Dog Walker", Icon: Dog },
@@ -174,6 +176,7 @@ export function LandingCareSearch() {
       </div>
 
       {guidedIntent && <GuidedCareSearch compact intent={guidedIntent} query={query} lat={latitude} lng={longitude} />}
+      {data && <GetQuotes key={query} query={query} candidates={quoteCandidates(data)} lat={latitude} lng={longitude} />}
 
       {query.length >= 2 && isError && (
         <p className="pl-discovery-error" role="alert">Search isn't available right now. Please try again.</p>
