@@ -127,6 +127,7 @@ const styles = `
  .pl-stat-divider { width: 1px; align-self: stretch; background: var(--border); }
 
  .pl-hero-right {
+ scroll-margin-top: 6rem;
  min-width: 0;
  display: flex; align-items: center; justify-content: center;
  padding: 5rem 4rem 5rem 2rem;
@@ -312,10 +313,10 @@ const styles = `
  .pl-how .pl-section-title { color: #fff; }
  .pl-how .pl-section-sub { color: #6ab8c0; }
  .pl-steps {
- display: grid; grid-template-columns: repeat(4, 1fr);
+ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
  gap: 2rem; margin-top: 3.5rem;
  }
- .pl-step { position: relative; padding-top: 1rem; }
+ .pl-step { position: relative; padding-top: 1rem; min-width: 0; overflow-wrap: anywhere; }
  .pl-step-num {
  font-family:'Playfair Display', serif;
  font-size: 3.5rem; font-weight: 900;
@@ -650,43 +651,39 @@ const Index = () => {
  </div>
  </div>
 
- <div className="pl-hero-right">
+ <div className="pl-hero-right" id="pet-care-search">
  <LandingCareSearch />
  </div>
  </section>
 
  {/* HOW IT WORKS */}
- <section className="pl-section pl-how">
+ <section className="pl-section pl-how" aria-labelledby="how-it-works-title">
  <p className="pl-eyebrow">How It Works</p>
- <h2 className="pl-section-title">Five simple steps.</h2>
- <p className="pl-section-sub">Save automatically on the pet care you already pay for.</p>
+ <h2 className="pl-section-title" id="how-it-works-title">Great care starts with a search.</h2>
+ <p className="pl-section-sub">Find local care first. Create a free account when you're ready to book, then save and earn with participating PawBucks businesses.</p>
  <div className="pl-steps">
  <div className="pl-step">
  <div className="pl-step-num">01</div>
- <div className="pl-step-title">Create free account</div>
- <div className="pl-step-body">Sign up in under a minute. No credit card required.</div>
+ <h3 className="pl-step-title">Search &amp; compare</h3>
+ <div className="pl-step-body">Use the search above to explore local groomers, walkers, vets, daycare and more. No account needed to search.</div>
  </div>
  <div className="pl-step">
  <div className="pl-step-num">02</div>
- <div className="pl-step-title">Find</div>
- <div className="pl-step-body">Browse trusted groomers, vets, trainers, boarders, and pet stores near you — all verified PawBucks partners.</div>
+ <h3 className="pl-step-title">Pick your Pet Pro</h3>
+ <div className="pl-step-body">Explore business profiles, compare the services offered, and find a local provider that fits your pet's needs.</div>
  </div>
  <div className="pl-step">
  <div className="pl-step-num">03</div>
- <div className="pl-step-title">Scan & Unlock</div>
- <div className="pl-step-body">Walk in and scan the merchant's QR code to instantly unlock exclusive new customer deals. No searching, no clipping coupons.</div>
+ <h3 className="pl-step-title">Connect &amp; book</h3>
+ <div className="pl-step-body">Contact your chosen provider or create a free account to book where online booking is available. No credit card required to sign up.</div>
  </div>
  <div className="pl-step">
  <div className="pl-step-num">04</div>
- <div className="pl-step-title">Pay & Save</div>
- <div className="pl-step-body">Pay through PawBucks and save automatically. PawBucks are applied at checkout — your card is charged less.</div>
- </div>
- <div className="pl-step">
- <div className="pl-step-num">05</div>
- <div className="pl-step-title">Earn for next visit</div>
- <div className="pl-step-body">Every payment grows your savings for the next time you care for your pet. 1,000 PawBucks = $1 off. Rewards keep building.</div>
+ <h3 className="pl-step-title">Pay, save &amp; earn</h3>
+ <div className="pl-step-body">Pay through PawBucks at participating businesses to use eligible rewards and earn toward your next visit. 1,000 PawBucks = $1 off.</div>
  </div>
  </div>
+ <a className="pl-btn-primary" href="#pet-care-search" style={{ marginTop: "2rem" }}>Search local pet care</a>
   </section>
 
   {/* PREMIUM MERCHANTS */}
