@@ -57,6 +57,8 @@ PawBucks offers a complete veterinary practice management suite:
 - [Sign Up / Sign In](/auth): Create a free PawBucks account or sign in.
 - [Discover Merchants](/discover): Find trusted pet stores, groomers, trainers, and vets near you.
 - [Merchant Directory](/directory): Browse the complete directory of pet businesses on PawBucks.
+- [Pet Care by City](/pet-care): Groomers, vets, walkers, boarding, trainers and dog-friendly places by Southern California city and neighborhood.
+- [Dog Breed Guides](/breeds): Coat care, grooming time and cost, exercise and training notes by breed.
  - [Marketplace](/pet-store): Shop pet food, toys, and supplies and earn rewards.
 - [Lost Pets](/lost-pets): Create and share lost pet flyers and activate the community.
 - [For Pet Merchants](/merchants): Grow your pet business with performance-based customer acquisition.

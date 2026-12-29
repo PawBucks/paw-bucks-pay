@@ -121,6 +121,10 @@ const InvoicePayment = lazyWithRetry(() => import("./pages/InvoicePayment"),"Inv
 const InvoicePaymentSuccess = lazyWithRetry(() => import("./pages/InvoicePaymentSuccess"),"InvoicePaymentSuccess");
 const MerchantSubscriptionPlans = lazyWithRetry(() => import("./pages/MerchantSubscriptionPlans"),"MerchantSubscriptionPlans");
 const WellnessPlansGuide = lazyWithRetry(() => import("./pages/WellnessPlansGuide"),"WellnessPlansGuide");
+const PetCareAreas = lazyWithRetry(() => import("./pages/PetCareAreas"),"PetCareAreas");
+const PetCareArea = lazyWithRetry(() => import("./pages/PetCareArea"),"PetCareArea");
+const Breeds = lazyWithRetry(() => import("./pages/Breeds"),"Breeds");
+const BreedGuide = lazyWithRetry(() => import("./pages/BreedGuide"),"BreedGuide");
 const PetFriendlyLosAngelesGuide = lazyWithRetry(() => import("./pages/PetFriendlyLosAngelesGuide"),"PetFriendlyLosAngelesGuide");
 const PetFest = lazyWithRetry(() => import("./pages/PetFest"),"PetFest");
 const PetFestRsvp = lazyWithRetry(() => import("./pages/PetFestRsvp"),"PetFestRsvp");
@@ -223,6 +227,11 @@ const AppRoutes = () => {
  <Route path="/terms" element={<PageTransition><Terms /></PageTransition>} />
  <Route path="/guides/wellness-plans-comparison" element={<PageTransition><WellnessPlansGuide /></PageTransition>} />
  <Route path="/guides/pet-friendly-los-angeles" element={<PageTransition><PetFriendlyLosAngelesGuide /></PageTransition>} />
+ <Route path="/pet-care" element={<PageTransition><PetCareAreas /></PageTransition>} />
+ <Route path="/pet-care/:citySlug" element={<PageTransition><PetCareArea /></PageTransition>} />
+ <Route path="/pet-care/:citySlug/:areaSlug" element={<PageTransition><PetCareArea /></PageTransition>} />
+ <Route path="/breeds" element={<PageTransition><Breeds /></PageTransition>} />
+ <Route path="/breeds/:breedSlug" element={<PageTransition><BreedGuide /></PageTransition>} />
  <Route path="/petfest" element={<PageTransition><PetFest /></PageTransition>} />
  <Route path="/petfest/rsvp" element={<PageTransition><PetFestRsvp /></PageTransition>} />
  <Route path="/petfest/rsvp/success" element={<PageTransition><PetFestRsvpSuccess /></PageTransition>} />

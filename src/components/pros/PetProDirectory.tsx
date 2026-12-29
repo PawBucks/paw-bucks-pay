@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,27 +8,13 @@ import { Badge } from "@/components/ui/badge";
 import { Search, Map, List, MapPin, Phone, ArrowUpRight, Store, ShieldCheck } from "lucide-react";
 import { DirectoryPro, filterPros, listingCategoryFilter, listingSearchFilter } from "@/lib/petPros";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { loadNetworkPros, toPublicPro, visibleListings, type ListingRow } from "@/lib/petProListings";
 import { useDebounce } from "@/hooks/useDebounce";
 import { PetProMap } from "./PetProMap";
 import { ProLinks } from "./ProLinks";
 import { ClaimListingDialog, sourceLabel } from "./ClaimListingDialog";
 const categories = ["all", "grooming", "veterinary", "training", "boarding", "daycare", "walker", "pet_store", "mobile_groomer"];
 const PAGE_SIZE = 60;
-const LISTING_FIELDS = "id,business_name,category,address,phone,website_url,latitude,longitude,source_url,instagram_url,facebook_url,tiktok_url,booking_url";
-type ListingRow = { id: string; business_name: string; category: string; address: string | null; phone: string | null; website_url: string | null; latitude: number | null; longitude: number | null; source_url: string | null; instagram_url: string | null; facebook_url: string | null; tiktok_url: string | null; booking_url: string | null };
-const toPublicPro = (p: ListingRow): DirectoryPro => ({ id: p.id, name: p.business_name, category: p.category, address: p.address, phone: p.phone, website: p.website_url, latitude: p.latitude, longitude: p.longitude, network: "public", href: `/pros/${p.id}`, sourceUrl: p.source_url, instagram: p.instagram_url, facebook: p.facebook_url, tiktok: p.tiktok_url, booking: p.booking_url });
-const visibleListings = () => supabase.from("public_pet_pros").select(LISTING_FIELDS, { count: "exact" }).eq("is_hidden", false).eq("reuse_confirmed", true).is("linked_merchant_id", null).is("linked_vet_id", null);
-/** PawBucks network businesses and clinics. */
-export async function loadNetworkPros(): Promise<DirectoryPro[]> {
-  const [merchants, vets] = await Promise.all([
-    fetchAllRows((from, to) => supabase.from("merchants_public").select("id,business_name,business_type,business_categories,logo_url,address,phone,website_url,latitude,longitude").order("id").range(from, to)),
-    fetchAllRows((from, to) => supabase.from("partner_vets_public").select("id,name,clinic_name,location,website_url").order("id").range(from, to)),
-  ]);
-  return [
-    ...merchants.map((p) => ({ id: p.id ?? "", name: p.business_name ?? "", category: p.business_type ?? "other", categories: p.business_categories ?? [], logo: p.logo_url, address: p.address, phone: p.phone, website: p.website_url, latitude: p.latitude, longitude: p.longitude, network: "pawbucks" as const, href: `/merchant/${p.id}` })),
-    ...vets.map((p) => ({ id: p.id ?? "", name: p.clinic_name || p.name || "Veterinary clinic", category: "veterinary", address: p.location, website: p.website_url, network: "pawbucks" as const })),
-  ].sort((a, b) => a.name.localeCompare(b.name));
-}
 /** One screenful of public listings, searched and filtered in the database, with the total that match. */
 export async function loadListingPage({ q, category, from }: { q: string; category: string; from: number }): Promise<{ rows: DirectoryPro[]; total: number }> {
   let query = visibleListings();
@@ -83,7 +68,7 @@ export function PetProDirectory({ bookingPetId, bookingIntent }: { bookingPetId?
     {p.network === "public" && <Button className="w-full" variant="ghost" onClick={() => setClaim(p)}><ShieldCheck className="h-4 w-4 mr-2" />Claim this listing</Button>}
   </article>;
   return <section className="max-w-7xl mx-auto px-4 py-6 space-y-5">
-    <div className="flex flex-wrap justify-between items-center gap-3"><div><p className="text-sm text-primary font-semibold">LOCAL CARE NETWORK</p><h1 className="text-2xl font-bold">Pet Pro directory</h1></div><div className="flex gap-1"><Button size="icon" variant={!map ? "default" : "outline"} aria-label="List view" onClick={() => setMap(false)}><List className="h-4 w-4" /></Button><Button size="icon" variant={map ? "default" : "outline"} aria-label="Map view" onClick={() => setMap(true)}><Map className="h-4 w-4" /></Button></div></div>
+    <div className="flex flex-wrap justify-between items-center gap-3"><div><p className="text-sm text-primary font-semibold">LOCAL CARE NETWORK</p><h1 className="text-2xl font-bold">Pet Pro directory</h1><Link to="/pet-care" className="mt-1 inline-block text-sm text-primary underline underline-offset-4">Browse by city or neighborhood</Link></div><div className="flex gap-1"><Button size="icon" variant={!map ? "default" : "outline"} aria-label="List view" onClick={() => setMap(false)}><List className="h-4 w-4" /></Button><Button size="icon" variant={map ? "default" : "outline"} aria-label="Map view" onClick={() => setMap(true)}><Map className="h-4 w-4" /></Button></div></div>
     <div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label="Search pet professionals" placeholder="Business name, service, city or ZIP" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" /></div>
     <div className="flex flex-wrap gap-2">{(["all", "pawbucks", "public"] as const).map((n) => <Button key={n} size="sm" variant={network === n ? "default" : "outline"} onClick={() => setNetwork(n)}>{n === "all" ? "All pet pros" : n === "pawbucks" ? "PawBucks network" : "Public listings"}</Button>)}</div>
     <div className="flex gap-2 overflow-x-auto pb-2">{categories.map((c) => <Button key={c} size="sm" variant={c === category ? "secondary" : "ghost"} className="capitalize shrink-0" onClick={() => setCategory(c)}>{c.replace(/_/g, " ")}</Button>)}</div>

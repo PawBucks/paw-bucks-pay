@@ -94,3 +94,6 @@
 - [x] Add business replies, pet-parent comparison/selection, and in-app notifications.
 - [x] Verify quote permissions, validation and persistence using rolled-back server checks; phone/desktop flows checked with simulated delivery; all 218 tests pass.
 - [ ] Verify the business inbox through a real merchant sign-in — available preview session is a pet parent; replies were checked with component tests and server identity fixtures.
+
+- [x] Add city, neighborhood and dog breed pages with search-engine-readable versions, sitemap entries and internal links; 122 pages built from live listings, checked at 320/393/1280px.
+- [ ] Confirm Google indexes the new pages — waits on publishing the app.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from"react";
-import { useNavigate } from"react-router-dom";
+import { Link, useNavigate } from"react-router-dom";
 import { useAuth } from"@/hooks/useAuth";
 import { supabase } from"@/integrations/supabase/client";
 import { SEO } from"@/components/SEO";
@@ -707,7 +707,9 @@ const Index = () => {
  {/* FOOTER */}
  <footer className="pl-footer">
  <div>© {new Date().getFullYear()} PawBucks. All rights reserved.</div>
- <div style={{ display:"flex", gap:"1.5rem" }}>
+ <div style={{ display:"flex", flexWrap:"wrap", justifyContent:"center", gap:"0.75rem 1.5rem" }}>
+ <Link to="/pet-care">Pet care by city</Link>
+ <Link to="/breeds">Dog breeds</Link>
  <a href="/about">About</a>
  <a href="/privacy">Privacy</a>
  <a href="/terms">Terms</a>

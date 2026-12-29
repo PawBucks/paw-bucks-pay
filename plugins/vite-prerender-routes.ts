@@ -7,7 +7,11 @@
  */
 import type { Plugin } from 'vite';
 import { writeFileSync, mkdirSync, readFileSync } from 'fs';
-import { resolve, dirname } from 'path';
+import { resolve } from 'path';
+import { loadEnv } from 'vite';
+import { AREAS, MIN_AREA_ENTRIES, areaPath, placeInArea, prosInArea, type AreaPlace, type AreaPro } from '../src/lib/areas';
+import { BREEDS } from '../src/lib/breeds';
+import { areaCrumbs, areaHtml, areaHubHtml, areaHubMeta, areaJsonLd, areaMeta, breedCrumbs, breedHtml, breedHubHtml, breedHubMeta, breedMeta, renderLocalPage, type LocalPage } from '../src/lib/localSeo';
 
 interface RouteContent {
   path: string;
@@ -257,11 +261,67 @@ function injectMetaAndContent(html: string, route: RouteContent): string {
   return html;
 }
 
+/** Reads every row the public site can read, one page at a time. */
+async function readPublic(base: string, key: string, path: string): Promise<any[]> {
+  const rows: any[] = [];
+  for (;;) {
+    const r = await fetch(`${base}/rest/v1/${path}&offset=${rows.length}&limit=1000`, { headers: { apikey: key }, signal: AbortSignal.timeout(20_000) });
+    if (!r.ok) throw new Error(`${path.split('?')[0]} returned ${r.status}`);
+    const page = (await r.json()) as any[];
+    if (!page.length) return rows;
+    rows.push(...page);
+  }
+}
+async function readListings(env: Record<string, string>): Promise<{ pros: AreaPro[]; places: AreaPlace[] }> {
+  const url = env.VITE_SUPABASE_URL, key = env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) throw new Error('backend address is not configured');
+  // Same visibility rule as visibleListings() in src/lib/petProListings.ts.
+  const [listings, members, vets, places] = await Promise.all([
+    readPublic(url, key, 'public_pet_pros?select=id,business_name,category,address,phone&is_hidden=eq.false&reuse_confirmed=eq.true&linked_merchant_id=is.null&linked_vet_id=is.null&order=id'),
+    readPublic(url, key, 'merchants_public?select=id,business_name,business_type,address,phone&order=id'),
+    readPublic(url, key, 'partner_vets_public?select=id,name,clinic_name,location&order=id'),
+    readPublic(url, key, 'guide_places?select=id,name,area,description,section,tag_label,map_address&is_active=eq.true&order=sort_order,id'),
+  ]);
+  return {
+    pros: [
+      ...members.map((m) => ({ id: m.id, name: m.business_name ?? '', category: m.business_type ?? 'other', address: m.address, phone: m.phone, href: `/merchant/${m.id}`, network: 'pawbucks' as const })),
+      ...vets.map((v) => ({ id: v.id, name: v.clinic_name || v.name || '', category: 'veterinary', address: v.location, network: 'pawbucks' as const })),
+      ...listings.map((p) => ({ id: p.id, name: p.business_name, category: p.category, address: p.address, phone: p.phone, href: `/pros/${p.id}`, network: 'public' as const })),
+    ],
+    places,
+  };
+}
+
+async function localPages(env: Record<string, string>): Promise<LocalPage[]> {
+  const pages: LocalPage[] = [
+    { meta: areaHubMeta, html: areaHubHtml() },
+    { meta: breedHubMeta, html: breedHubHtml() },
+    ...BREEDS.map((b) => ({ meta: breedMeta(b), html: breedHtml(b), crumbs: breedCrumbs(b) })),
+  ];
+  try {
+    const all = await readListings(env);
+    for (const area of AREAS) {
+      const pros = prosInArea(area, all.pros), places = all.places.filter((p) => placeInArea(area, p));
+      if (pros.length + places.length < MIN_AREA_ENTRIES) { console.warn(`[prerender-routes] ${areaPath(area)} has too few entries, skipping.`); continue; }
+      pages.push({ meta: areaMeta(area, pros), html: areaHtml(area, pros, places), crumbs: areaCrumbs(area), jsonLd: areaJsonLd(area, pros) });
+    }
+  } catch (err) {
+    // The pages still work in the browser; only the listings are missing from the built HTML.
+    console.warn('[prerender-routes] Listings unavailable, building area pages without them:', err);
+    pages.push(...AREAS.map((area) => ({ meta: areaMeta(area), html: areaHtml(area, [], []), crumbs: areaCrumbs(area) })));
+  }
+  return pages;
+}
+
 export function prerenderRoutes(): Plugin {
+  let env: Record<string, string> = {};
   return {
     name: 'vite-prerender-routes',
     apply: 'build',
-    closeBundle() {
+    configResolved(config) {
+      env = loadEnv(config.mode, config.envDir || process.cwd(), 'VITE_');
+    },
+    async closeBundle() {
       const outDir = resolve(process.cwd(), 'dist');
       let baseHtml: string;
 
@@ -286,6 +346,14 @@ export function prerenderRoutes(): Plugin {
           console.warn(`[prerender-routes] Failed to generate ${routePath}/index.html:`, err);
         }
       }
+
+      const local = await localPages(env);
+      for (const page of local) {
+        const dir = resolve(outDir, page.meta.canonical.slice(1));
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(resolve(dir, 'index.html'), renderLocalPage(baseHtml, page), 'utf-8');
+      }
+      console.log(`[prerender-routes] Generated ${local.length} city, neighborhood and breed pages`);
     },
   };
 }

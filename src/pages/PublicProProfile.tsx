@@ -9,6 +9,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { SEO } from "@/components/SEO";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AREAS, addressInArea, areaPath } from "@/lib/areas";
 import { ProLinks } from "@/components/pros/ProLinks";
 import { ClaimListingDialog, sourceLabel } from "@/components/pros/ClaimListingDialog";
 
@@ -34,6 +35,7 @@ export default function PublicProProfile() {
   });
   if (data?.claimedBy) return <Navigate to={`/merchant/${data.claimedBy}`} replace />;
   const p = data?.listing;
+  const area = p ? AREAS.find((a) => a.parent && addressInArea(a, p.address)) ?? AREAS.find((a) => addressInArea(a, p.address)) : undefined;
   const category = p?.category.replace(/_/g, " ");
   return (
     <>
@@ -69,6 +71,7 @@ export default function PublicProProfile() {
                 <p className="text-sm text-muted-foreground">Claim your profile to update your details, post updates, take bookings and reward your customers with PawBucks. It is free.</p>
                 <Button onClick={() => setClaiming(true)}>Claim your profile</Button>
               </section>
+              {area && <Link to={areaPath(area)} className="inline-block text-sm text-primary underline underline-offset-4">More pet care in {area.name}</Link>}
               <ClaimListingDialog listing={claiming ? { id: p.id, name: p.business_name } : null} onClose={() => setClaiming(false)} />
             </>
           )}
