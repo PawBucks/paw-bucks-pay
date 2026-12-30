@@ -1,0 +1,14 @@
+import {render,screen,fireEvent,waitFor} from '@testing-library/react';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import {MemoryRouter} from 'react-router-dom';
+import {beforeEach,it,expect,vi} from 'vitest';
+import {GroomingReportCardView} from '@/components/scheduling/GroomingReportCardView';
+const {from,download,composer,auth}=vi.hoisted(()=>({from:vi.fn(),download:vi.fn(),composer:vi.fn(),auth:{id:'parent'}}));
+vi.mock('@/hooks/useAuth',()=>({useAuth:()=>({user:auth})}));
+vi.mock('@/components/community/PostComposer',()=>({PostComposer:(props:any)=>{composer(props);return <div>Photo publishing preview</div>}}));
+vi.mock('@/integrations/supabase/client',()=>({supabase:{from,storage:{from:()=>({createSignedUrl:()=>Promise.resolve({data:{signedUrl:'https://pawbucks.app/photo.png'}}),download})}}}));
+function mount(){render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><MemoryRouter><GroomingReportCardView bookingId="booking"/></MemoryRouter></QueryClientProvider>)}
+beforeEach(()=>{vi.clearAllMocks();auth.id='parent';from.mockImplementation((table:string)=>{const q:any={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,maybeSingle:()=>Promise.resolve({data:table==='pet_profiles'?{id:'pet',name:'Biscuit'}:{id:'report',pet_id:'pet',pet_name:'Biscuit',customer_user_id:'parent',status:'sent',overall_notes:'Private report notes',grooming_report_photos:[{id:'photo',photo_url:'business/report/photo.png',display_order:0,caption:'Happy hike'}]},error:null})};return q});download.mockResolvedValue({data:new Blob(['photo'],{type:'image/png'}),error:null})});
+it('opens a consent preview with only a selected photo, never private notes',async()=>{mount();fireEvent.click(await screen.findByRole('button',{name:'Share photo to pet profile'}));await screen.findByText('Photo publishing preview');const props=composer.mock.calls.at(-1)![0];expect(props.initialPetId).toBe('pet');expect(props.initialFile).toBeInstanceOf(File);expect(props.initialText).toBe('A care moment with Biscuit');expect(JSON.stringify(props)).not.toContain('Private report notes');expect(from.mock.calls.every(c=>['grooming_report_cards','pet_profiles'].includes(c[0]))).toBe(true)});
+it('never offers public sharing to the business',async()=>{auth.id='pro';mount();await screen.findByText('Private report notes');expect(screen.queryByRole('button',{name:'Share photo to pet profile'})).not.toBeInTheDocument();expect(download).not.toHaveBeenCalled();expect(composer).not.toHaveBeenCalled()});
+it('shows a recoverable failure rather than an empty broken photo',async()=>{mount();const photo=await screen.findByRole('img',{name:'Happy hike'});fireEvent.error(photo);await waitFor(()=>expect(screen.getByText('Photo unavailable.')).toBeVisible());expect(screen.getByRole('button',{name:'Refresh photo'})).toBeVisible()});

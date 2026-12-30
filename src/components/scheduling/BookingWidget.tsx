@@ -1,9 +1,10 @@
+import { BookingPetChoice } from "@/components/care/BookingPetChoice";
 import { sendBookingEmail } from "@/lib/sendBookingEmail";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { GroomingPetSelector, createDefaultGroomingData, type GroomingPetData } from "./GroomingPetSelector";
 import { DepositCardForm } from "./DepositCardForm";
 import { useAuth } from "@/hooks/useAuth";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import {
   schedulingService,
@@ -979,6 +980,8 @@ export const BookingWidget = ({ merchantId, merchantName, cashbackRate = 10, pre
             />
           )}
 
+          {!isGroomingService && <BookingPetChoice value={groomingData.petId} onChange={petId=>setGroomingData(d=>({...d,petId}))} />}
+          {groomingData.petId && <Button asChild variant="outline" className="min-h-[44px] w-full"><Link to={`/care-card/${groomingData.petId}`}>Manage private Care Card</Link></Button>}
           {/* Mobile address */}
           {isMobileService && (
             <div className="space-y-2">

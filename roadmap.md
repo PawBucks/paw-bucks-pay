@@ -98,6 +98,7 @@
 - [x] Add city, neighborhood and dog breed pages with search-engine-readable versions, sitemap entries and internal links; 122 pages built from live listings, checked at 320/393/1280px.
 - [ ] Confirm Google indexes the new pages — waits on publishing the app.
 
-- [ ] Add owner-managed private Care Cards and explicit revocable sharing with connected Pet Pros.
-- [ ] Expand completed-booking reports across services, private photos and intentional Community sharing.
-- [ ] Verify sharing permissions, report delivery rules and phone/desktop flows.
+- [x] Add owner-managed private Care Cards and explicit revocable sharing with connected Pet Pros.
+- [x] Expand completed-booking reports across services, private photos and intentional Community sharing; non-grooming bookings can select a pet.
+- [x] Verify owner/recipient/stranger RLS, symmetric blocks, revocation, completed-visit rules and notification idempotency with rolled-back fixtures; phone/desktop sharing flows checked with simulated requests.
+- [ ] Verify a real business-to-pet-parent photo delivery — available sign-in is a pet parent and there are no saved reports; no real booking, notification or Community test post was created.

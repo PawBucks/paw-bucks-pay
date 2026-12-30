@@ -9,7 +9,7 @@ import { SecureAttachment } from"@/components/shared/SecureAttachment";
 import { format, parseISO } from"date-fns";
 import { toast } from"sonner";
 import { useAuth } from"@/hooks/useAuth";
-import { useNavigate, useLocation } from"react-router-dom";
+import { Link, useNavigate, useLocation } from"react-router-dom";
 
 type Message = {
  id: string;
@@ -213,6 +213,7 @@ export const AskQuestionButton = ({ merchantId, merchantName, trigger, autoOpen 
  </DialogTitle>
  </DialogHeader>
 
+ <Button asChild variant="outline" className="min-h-[44px]"><Link to="/care">Manage private Care Cards</Link></Button>
  <ScrollArea className="flex-1 pr-4">
  {isLoading ? (
  <div className="flex items-center justify-center py-12">

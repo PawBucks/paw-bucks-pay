@@ -1,0 +1,3 @@
+DROP POLICY visit_report_draft_photo_read ON storage.objects;
+DROP POLICY visit_report_photo_read ON storage.objects;
+CREATE POLICY visit_report_photo_read ON storage.objects FOR SELECT TO authenticated USING(bucket_id='grooming-reports' AND (public.visit_report_upload_allowed(name) OR EXISTS(SELECT 1 FROM public.grooming_report_photos p WHERE p.photo_url=name AND public.visit_report_access(p.report_id))));

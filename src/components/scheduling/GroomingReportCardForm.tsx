@@ -30,7 +30,7 @@ export function GroomingReportCardForm({bookingId,merchantId,petName,serviceName
    const {error}=await supabase.rpc('save_visit_report',{p_booking:bookingId,p_notes:notes,p_photos:saved,p_send:send});if(error)throw error;
    return send;
   } catch(e){if(uploaded.length)await supabase.storage.from('grooming-reports').remove(uploaded);throw e;}
- },onSuccess:(sent)=>{void qc.invalidateQueries({queryKey:['grooming-report',bookingId]});void qc.invalidateQueries({queryKey:['visit-report',bookingId]});toast.success(sent?'Post-Visit Report sent to the pet parent':'Report draft saved');if(sent)onClose()},onError:(e)=>toast.error(e instanceof Error&&e.name!=='ZodError'?e.message:'Add a visit summary and keep notes within 2,000 characters.')});
+ },onSuccess:(sent)=>{void qc.invalidateQueries({queryKey:['grooming-report',bookingId]});void qc.invalidateQueries({queryKey:['visit-report',bookingId]});void qc.invalidateQueries({queryKey:['care-visit-reports']});toast.success(sent?'Post-Visit Report sent to the pet parent':'Report draft saved');if(sent)onClose()},onError:(e)=>toast.error(e instanceof Error&&e.name!=='ZodError'?e.message:'Add a visit summary and keep notes within 2,000 characters.')});
  if(q.isPending)return <p role="status">Loading report…</p>;
  if(q.isError)return <p role="alert">Could not load this report. <Button onClick={()=>q.refetch()}>Retry</Button></p>;
  if(q.data?.status==='sent')return <div className="space-y-4"><p>This report has been sent and cannot be changed.</p><GroomingReportCardView bookingId={bookingId}/><Button onClick={onClose}>Close report</Button></div>;

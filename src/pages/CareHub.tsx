@@ -46,6 +46,16 @@ export default function CareHub() {
     queryKey: ["care-saved", ids.join(",")], enabled: ids.length > 0,
     queryFn: async () => (await supabase.from("merchants").select("id,business_name,address,logo_url").in("id", ids.slice(0, 20))).data || [],
   });
+  const reports = useQuery({
+    queryKey: ["care-visit-reports", user?.id], enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("grooming_report_cards")
+        .select("id,booking_id,pet_name,sent_at").eq("customer_user_id", user!.id).eq("status", "sent")
+        .order("sent_at", { ascending: false }).order("id").limit(5);
+      if (error) throw error;
+      return data || [];
+    },
+  });
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -106,6 +116,22 @@ export default function CareHub() {
                 {m.logo_url ? <img src={m.logo_url} alt="" className="h-10 w-10 rounded-md object-cover" /> : <div className="h-10 w-10 rounded-md bg-muted" />}
                 <div className="min-w-0 flex-1"><p className="truncate font-semibold">{m.business_name}</p><p className="truncate text-xs text-muted-foreground">{m.address}</p></div>
                 <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              </Card>
+            </Link>
+          ))}
+        </Section>
+
+        <Section title="Visit reports" icon={Receipt} to="/my-bookings">
+          {reports.isPending ? <p role="status">Loading visit reports…</p> : reports.isError ? (
+            <p role="alert">Could not load visit reports. <Button variant="outline" onClick={() => reports.refetch()}>Retry reports</Button></p>
+          ) : reports.data.length === 0 ? (
+            <Card className="p-4 text-sm text-muted-foreground">Photos and notes from completed visits appear here when your Pet Pro sends a report.</Card>
+          ) : reports.data.map(r => (
+            <Link key={r.id} to={`/bookings/${r.booking_id}`} className="block">
+              <Card className="flex items-center gap-3 p-4">
+                <Receipt className="h-5 w-5 shrink-0 text-primary" />
+                <div className="min-w-0 flex-1"><p className="font-semibold break-words">{r.pet_name || "Your pet"}'s visit report</p><p className="text-xs text-muted-foreground">Private photos & notes</p></div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
               </Card>
             </Link>
           ))}
