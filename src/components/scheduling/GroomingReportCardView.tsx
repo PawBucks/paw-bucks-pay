@@ -1,166 +1,24 @@
-import { useState, useEffect } from"react";
-import { supabase } from"@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from"@/components/ui/card";
-import { Badge } from"@/components/ui/badge";
-import { Separator } from"@/components/ui/separator";
-import { Camera, FileText, Heart, Image, Lightbulb, Loader2, Scissors } from "lucide-react";
-import { PawBucksLogo } from "@/components/PawBucksLogo";
-import {
-  Dialog,
-  DialogContent,
-} from"@/components/ui/dialog";
-
-interface GroomingReportCardViewProps {
- bookingId: string;
-}
-
-export function GroomingReportCardView({ bookingId }: GroomingReportCardViewProps) {
- const [report, setReport] = useState<any>(null);
- const [photos, setPhotos] = useState<any[]>([]);
- const [loading, setLoading] = useState(true);
- const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
- const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
-
- useEffect(() => {
- loadReport();
- }, [bookingId]);
-
- const loadReport = async () => {
- const { data, error } = await supabase
- .from("grooming_report_cards")
- .select("*, grooming_report_photos(*)")
- .eq("booking_id", bookingId)
- .eq("status","sent")
- .maybeSingle();
-
- if (error) {
- console.error("Error loading report:", error);
- }
-
- if (data) {
- setReport(data);
- const reportPhotos = (data as any).grooming_report_photos || [];
- setPhotos(reportPhotos.sort((a: any, b: any) => a.display_order - b.display_order));
-
- // Get signed URLs for private bucket
- const urls: Record<string, string> = {};
- for (const photo of reportPhotos) {
- const { data: signedData } = await supabase.storage
- .from("grooming-reports")
- .createSignedUrl(photo.photo_url, 3600);
- if (signedData?.signedUrl) {
- urls[photo.photo_url] = signedData.signedUrl;
- }
- }
- setSignedUrls(urls);
- }
- setLoading(false);
- };
-
- if (loading) {
- return (
- <div className="flex items-center justify-center py-4">
- <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
- </div>
- );
- }
-
- if (!report) return null;
-
- return (
- <>
- <Card className="border-primary/20 bg-primary/5">
- <CardHeader className="pb-3">
- <CardTitle className="text-base flex items-center gap-2">
- <FileText className="w-4 h-4 text-primary" />
- Grooming Report Card
- {report.pet_name && (
- <Badge variant="outline" className="text-xs gap-1">
- <PawBucksLogo className="w-3 h-3" />
- {report.pet_name}
- </Badge>
- )}
- </CardTitle>
- </CardHeader>
- <CardContent className="space-y-4">
- {/* Photos */}
- {photos.length > 0 && (
- <div>
- <p className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1">
- <Image className="w-3 h-3" /> Photos
- </p>
- <div className="grid grid-cols-3 gap-2">
- {photos.map((photo: any) => (
- <button
- key={photo.id}
- onClick={() => setSelectedPhoto(signedUrls[photo.photo_url] || photo.photo_url)}
- className="aspect-square rounded-lg overflow-hidden bg-muted hover:opacity-90 transition-opacity"
- >
- <img
- src={signedUrls[photo.photo_url] ||""}
- alt={photo.caption ||"Grooming photo"}
- className="w-full h-full object-cover"
- />
- </button>
- ))}
- </div>
- {photos.some((p: any) => p.caption) && (
- <div className="mt-2 space-y-1">
- {photos.filter((p: any) => p.caption).map((p: any, i: number) => (
- <p key={i} className="text-xs text-muted-foreground italic flex items-center gap-1"><Camera className="h-3 w-3" aria-hidden /> {p.caption}</p>
- ))}
- </div>
- )}
- </div>
- )}
-
- {/* Notes sections */}
- {report.overall_notes && (
- <div>
- <p className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
- <Scissors className="w-3 h-3" /> Overall
- </p>
- <p className="text-sm">{report.overall_notes}</p>
- </div>
- )}
-
- {report.behavior_notes && (
- <div>
- <p className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
- <Heart className="w-3 h-3" /> Behavior
- </p>
- <p className="text-sm">{report.behavior_notes}</p>
- </div>
- )}
-
- {report.skin_coat_notes && (
- <div>
- <p className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
- <PawBucksLogo className="w-3 h-3" /> Skin & Coat
- </p>
- <p className="text-sm">{report.skin_coat_notes}</p>
- </div>
- )}
-
- {report.recommendations && (
- <div>
- <p className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
- <Lightbulb className="w-3 h-3" /> Recommendations
- </p>
- <p className="text-sm">{report.recommendations}</p>
- </div>
- )}
- </CardContent>
- </Card>
-
- {/* Photo zoom dialog */}
- <Dialog open={!!selectedPhoto} onOpenChange={() => setSelectedPhoto(null)}>
- <DialogContent className="max-w-lg p-0 overflow-hidden">
- {selectedPhoto && (
- <img src={selectedPhoto} alt="Grooming photo" className="w-full h-auto" />
- )}
- </DialogContent>
- </Dialog>
- </>
- );
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { FileText, LockKeyhole, Share2 } from 'lucide-react';
+import { PostComposer } from '@/components/community/PostComposer';
+import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
+export function GroomingReportCardView({bookingId}:{bookingId:string}) {
+ const {user}=useAuth();const [zoom,setZoom]=useState<string|null>(null);const [share,setShare]=useState<{file:File;petId:string;petName:string}|null>(null);const [busy,setBusy]=useState(false);
+ const q=useQuery({queryKey:['visit-report',bookingId],queryFn:async()=>{const {data,error}=await supabase.from('grooming_report_cards').select('*,grooming_report_photos(*)').eq('booking_id',bookingId).eq('status','sent').order('created_at').limit(1).maybeSingle();if(error)throw error;if(!data)return null;const photos=await Promise.all(data.grooming_report_photos.sort((a,b)=>a.display_order-b.display_order).map(async(p)=>{const signed=await supabase.storage.from('grooming-reports').createSignedUrl(p.photo_url,900);return {...p,src:signed.data?.signedUrl||null}}));return {...data,photos};}});
+ const sharePhoto=async(path:string)=>{if(!q.data?.pet_id)return;setBusy(true);try{const {data:pet,error:petError}=await supabase.from('pet_profiles').select('id,name').eq('id',q.data.pet_id).eq('user_id',user!.id).maybeSingle();if(petError||!pet)throw new Error('Only the pet owner can share to this pet’s profile.');const {data,error}=await supabase.storage.from('grooming-reports').download(path);if(error||!data)throw new Error('Could not load the photo. Please retry.');setShare({file:new File([data],'visit-photo.'+(data.type==='image/png'?'png':data.type==='image/webp'?'webp':'jpg'),{type:data.type||'image/jpeg'}),petId:pet.id,petName:pet.name});}catch(e){toast.error(e instanceof Error?e.message:'Could not prepare photo')}finally{setBusy(false)}};
+ if(q.isPending)return <p role="status" className="text-sm">Loading visit report…</p>;
+ if(q.isError)return <p role="alert">Could not load the visit report. <Button variant="outline" onClick={()=>q.refetch()}>Retry report</Button></p>;
+ if(!q.data)return null;const report=q.data;
+ return <><Card className="min-w-0 border-primary/20"><CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-base"><FileText className="h-5 w-5 text-primary"/>Post-Visit Report</CardTitle><p className="text-sm text-muted-foreground">{report.pet_name||'Completed visit'}</p><p className="text-xs text-muted-foreground flex items-center gap-1"><LockKeyhole className="h-3 w-3"/>Private photos and notes</p></CardHeader><CardContent className="space-y-4">
+ {report.photos.length>0&&<div className="grid grid-cols-2 sm:grid-cols-3 gap-3">{report.photos.map((p,i)=><div key={p.id} className="min-w-0 space-y-2">{p.src?<button aria-label={`View visit photo ${i+1}`} className="aspect-square w-full overflow-hidden rounded-lg bg-muted" onClick={()=>setZoom(p.src)}><img src={p.src} alt={p.caption||`Visit photo ${i+1}`} className="h-full w-full object-cover" onError={e=>{e.currentTarget.hidden=true;e.currentTarget.parentElement?.setAttribute('aria-label','Photo unavailable. Refresh report to retry.')}}/></button>:<p role="status" className="rounded-lg bg-muted p-3 text-sm">Photo unavailable. <Button variant="link" onClick={()=>q.refetch()}>Refresh photo</Button></p>}{p.caption&&<p className="text-xs break-words text-muted-foreground">{p.caption}</p>}{user?.id===report.customer_user_id&&report.pet_id&&<Button variant="outline" className="min-h-[44px] h-auto w-full whitespace-normal text-xs" disabled={busy} onClick={()=>sharePhoto(p.photo_url)}><Share2 className="mr-1 h-3 w-3 shrink-0"/>Share photo to pet profile</Button>}</div>)}</div>}
+ {([['overall_notes','Visit summary'],['behavior_notes','Behavior & comfort'],['skin_coat_notes','Care observations'],['recommendations','Recommendations']] as const).map(([key,label])=>report[key]?<div key={key}><h4 className="text-xs font-semibold text-muted-foreground">{label}</h4><p className="text-sm whitespace-pre-wrap break-words">{report[key]}</p></div>:null)}
+ </CardContent></Card><Dialog open={!!zoom} onOpenChange={()=>setZoom(null)}><DialogContent className="w-[calc(100%_-_2rem)] max-w-lg"><DialogHeader><DialogTitle>Visit photo</DialogTitle></DialogHeader>{zoom&&<img src={zoom} alt="Visit photo enlarged" className="max-h-[70vh] w-full object-contain"/>}</DialogContent></Dialog>
+ <Dialog open={!!share} onOpenChange={()=>setShare(null)}><DialogContent className="w-[calc(100%_-_2rem)] max-w-lg max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>Share a visit moment</DialogTitle></DialogHeader><p className="text-sm text-muted-foreground">Only this photo is copied. Private report notes and Care Card instructions are not included. Posting makes this moment visible to Community members and on your pet’s profile.</p>{share&&<PostComposer initialFile={share.file} initialPetId={share.petId} initialText={`A care moment with ${share.petName}`} onPosted={()=>setShare(null)}/>}<Button asChild variant="link"><Link to={`/pets/${report.pet_id}`}>View pet profile</Link></Button></DialogContent></Dialog></>;
 }

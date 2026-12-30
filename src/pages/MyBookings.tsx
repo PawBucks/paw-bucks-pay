@@ -300,13 +300,13 @@ export default function MyBookings() {
  onClick={() => navigate(`/book/${merchant.storefront_slug}`)}
  >
  <RefreshCw className="w-3 h-3 mr-1" />
- Rebook
+ Book again
  </Button>
  )}
  </div>
  </div>
 
- {/* Grooming Report Card for completed bookings */}
+ {/* Private all-service report for completed bookings */}
  {status ==="completed" && (
  <div className="mt-3">
  <GroomingReportCardView bookingId={booking.id} />
