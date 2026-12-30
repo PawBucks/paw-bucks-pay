@@ -97,3 +97,7 @@
 
 - [x] Add city, neighborhood and dog breed pages with search-engine-readable versions, sitemap entries and internal links; 122 pages built from live listings, checked at 320/393/1280px.
 - [ ] Confirm Google indexes the new pages — waits on publishing the app.
+
+- [ ] Add owner-managed private Care Cards and explicit revocable sharing with connected Pet Pros.
+- [ ] Expand completed-booking reports across services, private photos and intentional Community sharing.
+- [ ] Verify sharing permissions, report delivery rules and phone/desktop flows.

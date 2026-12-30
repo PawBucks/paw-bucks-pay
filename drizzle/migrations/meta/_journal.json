@@ -449,6 +449,20 @@
       "when": 1798447071293,
       "tag": "0063_quote_rpc_only_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1798667024218,
+      "tag": "0064_private_care_cards_and_service_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1798667043704,
+      "tag": "0065_visit_report_legacy_read_cleanup",
+      "breakpoints": true
     }
   ]
 }

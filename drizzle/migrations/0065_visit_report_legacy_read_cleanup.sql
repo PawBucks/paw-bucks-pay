@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Merchants can manage their own report cards" ON public.grooming_report_cards;

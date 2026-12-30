@@ -43,6 +43,7 @@ const CreatePetProfile = lazyWithRetry(() => import("./pages/CreatePetProfile"),
 const PetScan = lazyWithRetry(() => import("./pages/PetScan"),"PetScan");
 const Discover = lazyWithRetry(() => import("./pages/Discover"),"Discover");
 const Wallet = lazyWithRetry(() => import("./pages/Wallet"),"Wallet");
+const PetCareCard = lazyWithRetry(() => import("./pages/PetCareCard"),"PetCareCard");
 const CareHub = lazyWithRetry(() => import("./pages/CareHub"),"CareHub");
 const Referrals = lazyWithRetry(() => import("./pages/Referrals"),"Referrals");
 const Profile = lazyWithRetry(() => import("./pages/Profile"),"Profile");
@@ -261,6 +262,7 @@ const AppRoutes = () => {
  </PageTransition>
  }
  />
+ <Route path="/care-card/:petId" element={<ProtectedRoute skipPetOnboarding><PageTransition><PetCareCard /></PageTransition></ProtectedRoute>} />
  <Route path="/care" element={<ProtectedRoute allowedRoles={['pet_owner']}><PageTransition><CareHub /></PageTransition></ProtectedRoute>} />
  <Route path="/wallet" element={<ProtectedRoute><PageTransition><Wallet /></PageTransition></ProtectedRoute>} />
  <Route path="/referrals" element={<ProtectedRoute><PageTransition><Referrals /></PageTransition></ProtectedRoute>} />

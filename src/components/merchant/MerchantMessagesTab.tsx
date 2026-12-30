@@ -1,3 +1,4 @@
+import { SharedCareCards } from "@/components/care/SharedCareCards";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
@@ -779,6 +780,7 @@ export const MerchantMessagesTab = ({ merchantId }: Props) => {
         flexDirection: "column",
       }}
     >
+      {selectedUserId && <div className="border-b p-2"><SharedCareCards merchantId={merchantId} customerId={selectedUserId} /></div>}
       {/* Inner header with unread badge */}
       <div style={{ background: C.white, borderBottom: `1px solid ${C.border}`, padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>

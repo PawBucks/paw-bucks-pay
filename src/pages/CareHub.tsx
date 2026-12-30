@@ -72,6 +72,7 @@ export default function CareHub() {
                     <Button asChild size="sm" variant="outline" className="flex-1 px-2"><Link to={`/pet-health/${p.id}`}><Stethoscope className="mr-1 h-3 w-3" />Health</Link></Button>
                     <Button asChild size="sm" variant="outline" className="flex-1 px-2"><Link to={`/pet-id/${p.id}`}><IdCard className="mr-1 h-3 w-3" />ID</Link></Button>
                   </div>
+                  <Button asChild size="sm" variant="outline" className="w-full min-h-[44px]"><Link to={`/care-card/${p.id}`}>Private Care Card</Link></Button>
                 </Card>
               ))}
             </div>

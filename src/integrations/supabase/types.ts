@@ -10144,6 +10144,81 @@ export type Database = {
           },
         ]
       }
+      pet_care_card_shares: {
+        Row: {
+          created_at: string
+          merchant_id: string
+          pet_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          merchant_id: string
+          pet_id: string
+        }
+        Update: {
+          created_at?: string
+          merchant_id?: string
+          pet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_care_card_shares_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_care_card_shares_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_care_card_shares_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pet_care_cards"
+            referencedColumns: ["pet_id"]
+          },
+        ]
+      }
+      pet_care_cards: {
+        Row: {
+          notes: NonNullable<Json>
+          pet_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          notes?: NonNullable<Json>
+          pet_id: string
+          updated_at?: string
+        }
+        Update: {
+          notes?: NonNullable<Json>
+          pet_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_care_cards_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: true
+            referencedRelation: "merchant_booking_pet_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_care_cards_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: true
+            referencedRelation: "pet_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pet_consent_requests: {
         Row: {
           access_token: string
@@ -18825,6 +18900,15 @@ export type Database = {
         Returns: boolean
       }
       cancel_pos_sale: { Args: { _sale_id: string }; Returns: undefined }
+      care_card_access: { Args: { p_pet: string }; Returns: boolean }
+      care_card_connections: {
+        Args: { p_offset?: number; p_pet: string }
+        Returns: Json
+      }
+      care_pair_allowed: {
+        Args: { p_merchant: string; p_owner: string }
+        Returns: boolean
+      }
       check_pos_sale_payment: { Args: { _sale_id: string }; Returns: string }
       check_welcome_credit_abuse: {
         Args: { p_email: string; p_ip?: string; p_phone?: string }
@@ -19616,6 +19700,19 @@ export type Database = {
         Returns: undefined
       }
       revoke_pet_digital_id_token: { Args: { p_pet_id: string }; Returns: Json }
+      save_pet_care_card: {
+        Args: { p_notes: Json; p_pet: string }
+        Returns: undefined
+      }
+      save_visit_report: {
+        Args: {
+          p_booking: string
+          p_notes: Json
+          p_photos: Json
+          p_send?: boolean
+        }
+        Returns: string
+      }
       search_pet_care_network: {
         Args: {
           p_limit?: number
@@ -19633,9 +19730,17 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      set_pet_care_card_share: {
+        Args: { p_merchant: string; p_pet: string; p_shared: boolean }
+        Returns: undefined
+      }
       set_system_config: {
         Args: { _key: string; _value: string }
         Returns: undefined
+      }
+      shared_pet_care_cards: {
+        Args: { p_customer: string; p_merchant: string; p_pet?: string }
+        Returns: Json
       }
       submit_checkin_purchase: {
         Args: {
@@ -19691,6 +19796,11 @@ export type Database = {
       }
       vet_can_view_pet: {
         Args: { pet_id: string; vet_user_id: string }
+        Returns: boolean
+      }
+      visit_report_access: { Args: { p_report: string }; Returns: boolean }
+      visit_report_upload_allowed: {
+        Args: { p_name: string }
         Returns: boolean
       }
     }

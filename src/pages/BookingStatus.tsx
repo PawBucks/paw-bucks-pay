@@ -1,3 +1,6 @@
+import { SharedCareCards } from "@/components/care/SharedCareCards";
+import { GroomingReportCardView } from "@/components/scheduling/GroomingReportCardView";
+import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -330,6 +333,9 @@ export default function BookingStatus() {
           </CardContent>
         </Card>
 
+        {viewerRole === "merchant" && <SharedCareCards merchantId={booking.merchant_id} customerId={booking.user_id} petId={booking.pet_id || undefined} />}
+        {viewerRole === "customer" && booking.pet_id && <Button asChild variant="outline"><Link to={`/care-card/${booking.pet_id}`}>Edit & share private Care Card</Link></Button>}
+        {status === "completed" && viewerRole === "customer" && <GroomingReportCardView bookingId={booking.id} />}
         {/* Actions */}
         <div className="flex flex-wrap gap-2 justify-end">
           {viewerRole === "customer" && (
@@ -344,7 +350,7 @@ export default function BookingStatus() {
           )}
           {status === "completed" && merchant?.storefront_slug && viewerRole === "customer" && (
             <Button onClick={() => navigate(`/book/${merchant.storefront_slug}`)}>
-              Rebook this service
+              Book again
             </Button>
           )}
         </div>

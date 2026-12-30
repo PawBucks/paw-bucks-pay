@@ -21,6 +21,7 @@ import { format, isSameDay, startOfToday } from"date-fns";
 import { parseLocalDate } from'@/utils/formatters';
 import { AlertCircle, Calendar as CalendarIcon, CheckCircle, Clock, CreditCard, DollarSign, FileText, Loader2, Mail, Phone, RefreshCw, User, XCircle } from "lucide-react";
 import { type BookingWithDetails, type BookingStatus } from"@/services/api/scheduling.service";
+import { SharedCareCards } from "@/components/care/SharedCareCards";
 import { GroomingReportCardForm } from"./GroomingReportCardForm";
 import { RescheduleBookingDialog } from"./RescheduleBookingDialog";
 
@@ -455,6 +456,7 @@ export function BookingsCalendar({ bookings, merchantId, onUpdateStatus }: Booki
  </div>
  )}
 
+ {merchantId && selectedBooking.user_id && <SharedCareCards merchantId={merchantId} customerId={selectedBooking.user_id} petId={selectedBooking.pet_id || undefined} />}
  {selectedBooking.status ==='completed' && merchantId && (
  <div className="pt-4 border-t">
  <Button
@@ -466,7 +468,7 @@ export function BookingsCalendar({ bookings, merchantId, onUpdateStatus }: Booki
  }}
  >
  <FileText className="w-4 h-4" />
- Grooming Report Card
+ Post-Visit Report
  </Button>
  </div>
  )}
@@ -488,11 +490,11 @@ export function BookingsCalendar({ bookings, merchantId, onUpdateStatus }: Booki
  </DialogContent>
  </Dialog>
 
- {/* Grooming Report Card Dialog */}
+ {/* Post-Visit Report Dialog */}
  <Dialog open={!!reportCardBooking} onOpenChange={() => setReportCardBooking(null)}>
  <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
  <DialogHeader>
- <DialogTitle>Grooming Report Card</DialogTitle>
+ <DialogTitle>Post-Visit Report</DialogTitle>
  </DialogHeader>
  {reportCardBooking && merchantId && (
  <GroomingReportCardForm
