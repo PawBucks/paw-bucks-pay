@@ -140,7 +140,7 @@ const Storefront = memo(() => {
 
  const merchantIdForProducts = merchantData?.id;
  const { data: productsData, isLoading: productsLoading } = useQuery({
- queryKey: ["storefront-products", merchantIdForProducts],
+ queryKey: ["storefront-products", merchantIdForProducts, user?.id ?? null],
  queryFn: async () => {
  if (!merchantIdForProducts) return { products: [], connectedAccountId: null };
  const { data, error } = await supabase.functions.invoke("list-connect-products", {

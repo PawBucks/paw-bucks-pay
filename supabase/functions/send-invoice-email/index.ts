@@ -2,6 +2,7 @@ import "../_shared/redact-console.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { escapeHtml } from "../_shared/escape-html.ts";
+import { invoiceSnapshot } from "../_shared/invoice-changes.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -104,6 +105,9 @@ serve(async (req) => {
 
     if (merchantError || !merchant) {
       throw new Error("Unauthorized - merchant not found");
+    }
+    if (merchant.approval_status !== "approved" || merchant.is_paused) {
+      throw new Error("Your business must be approved before it can email invoices");
     }
 
     // Build the payment URL
@@ -320,6 +324,10 @@ serve(async (req) => {
         action: "sent",
         description: `Invoice sent to ${allRecipients.join(', ')}`,
         performed_by: userData.user.id,
+        metadata: {
+          recipients: allRecipients.filter(Boolean),
+          snapshot: invoiceSnapshot(invoice, invoice.invoice_items || []),
+        },
       });
 
     return new Response(

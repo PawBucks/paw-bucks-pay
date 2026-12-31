@@ -94,6 +94,7 @@ const Auth = () => {
   const [verifyingOtp, setVerifyingOtp] = useState(false);
   const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
   const [phoneVerificationToken, setPhoneVerificationToken] = useState<string | null>(null);
+  const [otpRequestId, setOtpRequestId] = useState<string | null>(null);
 
   // Reset OTP state if user edits phone after verifying / sending
   useEffect(() => {
@@ -128,6 +129,7 @@ const Auth = () => {
         toast.error(serverMessage || error?.message || "Could not send code");
         return;
       }
+      setOtpRequestId(payload?.request_id ?? null);
       setOtpSent(true);
       toast.success("Verification code sent to your phone");
     } catch (err: any) {
@@ -145,7 +147,7 @@ const Auth = () => {
     setVerifyingOtp(true);
     try {
       const { data, error } = await supabase.functions.invoke("verify-phone-otp", {
-        body: { phone: phoneInput, code: otpCode },
+        body: { phone: phoneInput, code: otpCode, ...(otpRequestId ? { request_id: otpRequestId } : {}) },
       });
       const payload = data as any;
       if (error || payload?.error || !payload?.verification_token) {

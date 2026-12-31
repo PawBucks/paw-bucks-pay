@@ -484,6 +484,13 @@
       "when": 1798734196775,
       "tag": "0068_update_usage_private",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798735821996,
+      "tag": "0069_selected_security_findings",
+      "breakpoints": true
     }
   ]
 }

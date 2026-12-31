@@ -24,7 +24,11 @@ serve(async (req) => {
       { auth: { persistSession: false } }
     );
 
-    const { invoiceId, amount, tipAmount, userId, accessToken, token } = await req.json();
+    const { invoiceId, amount, tipAmount, accessToken, token } = await req.json();
+    // Rewards go to the signed-in payer only; an account id in the request is ignored.
+    const bearer = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: payer } = bearer ? await supabase.auth.getUser(bearer) : { data: { user: null } };
+    const userId = payer?.user?.id ?? null;
     const suppliedToken = accessToken || token;
 
     if (!invoiceId || !amount) {

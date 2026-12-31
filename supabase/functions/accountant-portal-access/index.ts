@@ -232,6 +232,20 @@ serve(async (req: Request) => {
 
       const { expenseId, note, suggestedCategory } = noteValidation.data;
 
+      // The expense must belong to the business that sent this invitation.
+      const { data: expense } = await supabase
+        .from('merchant_tax_expenses')
+        .select('id')
+        .eq('id', expenseId)
+        .eq('merchant_id', invitation.merchant_id)
+        .maybeSingle();
+      if (!expense) {
+        return new Response(
+          JSON.stringify({ error: "Expense not found" }),
+          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
       const { error: insertError } = await supabase.from('accountant_expense_notes').insert({
         invitation_id: invitation.id,
         expense_id: expenseId,

@@ -106,6 +106,7 @@ serve(async (req) => {
       `)
       .eq('merchant_id', merchant.id)
       .eq('status', 'active')
+      .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
       .ilike('service.name', '%profile optimization%')
       .maybeSingle();
 

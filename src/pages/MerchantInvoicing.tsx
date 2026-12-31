@@ -393,9 +393,13 @@ const MerchantInvoicing = () => {
           );
           if (changes.length > 0) {
             try {
-              await supabase.functions.invoke("send-invoice-modified-email", {
-                body: { invoiceId, changes },
+              const { data: notice, error: noticeError } = await supabase.functions.invoke("send-invoice-modified-email", {
+                body: { invoiceId },
               });
+              if (noticeError) throw noticeError;
+              if (notice?.skipped === "recipient_not_sent_before") {
+                toast.info("Invoice updated. Send the invoice to email it to this address.");
+              }
             } catch (notifyErr) {
               console.error("Failed to send modification notification:", notifyErr);
               toast.warning("Invoice updated, but notification email failed to send");

@@ -142,6 +142,24 @@ serve(async (req) => {
     if (!ownerEmail || !clientEmail || ownerEmail !== clientEmail) {
       throw new Error("Insurance policy does not belong to this invoice's client");
     }
+
+    // The invoice email is written by the clinic, so it proves nothing on its own. The owner
+    // must have connected this pet to this vet: a live health access code, or a message.
+    const vetEmail = user.email && user.email_confirmed_at ? user.email.trim().toLowerCase() : null;
+    const [{ data: codes }, { data: ownerMessages }] = await Promise.all([
+      vetEmail
+        ? supabaseClient.from("pet_health_access_codes").select("vet_email, expires_at")
+          .eq("pet_id", policy.pet_id).eq("owner_id", policyPet!.user_id).eq("is_active", true)
+        : Promise.resolve({ data: [] }),
+      supabaseClient.from("vet_messages").select("id")
+        .eq("pet_id", policy.pet_id).eq("user_id", policyPet!.user_id).eq("vet_id", vet.id).eq("sender_type", "owner").limit(1),
+    ]);
+    // deno-lint-ignore no-explicit-any
+    const sharedByCode = (codes ?? []).some((c: any) =>
+      String(c.vet_email ?? "").trim().toLowerCase() === vetEmail && (!c.expires_at || new Date(c.expires_at) > new Date()));
+    if (!sharedByCode && !ownerMessages?.length) {
+      throw new Error("Ask the pet owner to share this pet's health records with you before filing a claim");
+    }
     logStep("Policy retrieved", { 
       policyNumber: policy.policy_number, 
       provider: policy.vet_insurance_providers?.name 

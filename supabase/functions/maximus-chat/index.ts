@@ -175,7 +175,13 @@ serve(async (req) => {
       .eq('status', 'accepted')
       .maybeSingle();
 
-    const effectiveUserId = sharedMembership?.owner_id || user.id;
+    // Shared access stops while the owner's account is banned.
+    let ownerActive = false;
+    if (sharedMembership?.owner_id) {
+      const { data: owner } = await platformClient.from('profiles').select('is_banned').eq('id', sharedMembership.owner_id).maybeSingle();
+      ownerActive = !!owner && !owner.is_banned;
+    }
+    const effectiveUserId = ownerActive ? sharedMembership!.owner_id : user.id;
     const isSharedMember = effectiveUserId !== user.id;
 
     // Fetch account-scoped data from the mirrored owner context for shared members

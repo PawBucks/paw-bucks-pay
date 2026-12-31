@@ -69,10 +69,12 @@ serve(async (req) => {
     const codeHash = await sha256Hex(code);
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
-    const { error: insertErr } = await supabase
+    const { data: created, error: insertErr } = await supabase
       .from("phone_verifications")
-      .insert({ phone, code_hash: codeHash, expires_at: expiresAt, ip_address: ip });
-    if (insertErr) {
+      .insert({ phone, code_hash: codeHash, expires_at: expiresAt, ip_address: ip })
+      .select("id")
+      .single();
+    if (insertErr || !created) {
       console.error("Insert OTP error:", insertErr);
       return new Response(JSON.stringify({ error: "Could not create verification code" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -110,7 +112,7 @@ serve(async (req) => {
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    return new Response(JSON.stringify({ success: true, phone }), {
+    return new Response(JSON.stringify({ success: true, phone, request_id: created.id }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {

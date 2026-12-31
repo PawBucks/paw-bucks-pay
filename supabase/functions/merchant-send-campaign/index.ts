@@ -53,7 +53,7 @@ serve(async (req) => {
     // Get merchant for this user
     const { data: merchant, error: merchantError } = await supabaseAdmin
       .from("merchants")
-      .select("id, business_name, email")
+      .select("id, business_name, email, approval_status, is_paused")
       .eq("user_id", user.id)
       .maybeSingle();
 
@@ -90,6 +90,14 @@ serve(async (req) => {
     const merchantId = merchant!.id;
     const businessName = merchant!.business_name;
 
+    // Only reviewed, active businesses may message customers under the PawBucks name.
+    if (merchant!.approval_status !== "approved" || merchant!.is_paused) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Your business must be approved before it can send campaigns." }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // Parse request
     const { title, message, channel, recipientType, recipients }: CampaignRequest = await req.json();
 
@@ -100,24 +108,25 @@ serve(async (req) => {
       );
     }
 
-    if (typeof title !== "string" || typeof message !== "string" || title.length > 150 || message.length > 5000) {
+    if (typeof title !== "string" || typeof message !== "string" || title.length > 80 || message.length > 1000) {
       return new Response(
-        JSON.stringify({ success: false, error: "Title or message is too long." }),
+        JSON.stringify({ success: false, error: "Titles can be up to 80 characters and messages up to 1,000." }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const linkPattern = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|co|app|ly|me|link|info|biz|xyz|us)\b)/i;
+    if (linkPattern.test(title) || linkPattern.test(message)) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Campaigns can't include links." }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     if (channel === "sms") {
-      const linkPattern = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|co|app|ly|me|link|info|biz|xyz|us)\b)/i;
       if (typeof message !== "string" || message.length > 300) {
         return new Response(
           JSON.stringify({ success: false, error: "Text messages must be 300 characters or fewer." }),
-          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      if (linkPattern.test(message)) {
-        return new Response(
-          JSON.stringify({ success: false, error: "Text messages can't include links." }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }

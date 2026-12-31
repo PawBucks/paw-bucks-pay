@@ -210,12 +210,10 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const data: NotificationRequest = await req.json();
-    console.log("Support ticket notification:", data.type, data.ticketNumber);
-
-    const { type, ticketId, ticketNumber, ticketSubject } = data;
-
-    if (!type || !ticketId || !ticketNumber || !ticketSubject) {
+    const body = await req.json();
+    const type = body?.type as NotificationType;
+    const ticketId = body?.ticketId;
+    if (!["ticket_created", "status_changed", "admin_reply", "user_reply"].includes(type) || typeof ticketId !== "string") {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -225,7 +223,7 @@ serve(async (req) => {
     // Look up the ticket (result is not revealed until the caller is authorized)
     const { data: ticket } = await supabaseAdmin
       .from("support_tickets")
-      .select("user_id, submitter_type")
+      .select("user_id, submitter_type, ticket_number, subject, status, resolution_notes")
       .eq("id", ticketId)
       .maybeSingle();
 
@@ -252,15 +250,17 @@ serve(async (req) => {
         });
       }
       const isOwner = !!ticket && callerId === ticket.user_id;
-      let isAdmin = false;
-      if (!isOwner) {
+      // Support actions need a support role, even on your own ticket.
+      const supportAction = type === "admin_reply" || type === "status_changed";
+      let allowed = isOwner && !supportAction;
+      if (supportAction) {
         const { data: roles } = await supabaseAdmin
           .from("user_roles")
           .select("role")
           .eq("user_id", callerId);
-        isAdmin = !!roles?.some((r: { role: string }) => r.role === "admin" || r.role === "superadmin");
+        allowed = !!roles?.some((r: { role: string }) => r.role === "admin" || r.role === "superadmin");
       }
-      if (!isOwner && !isAdmin) {
+      if (!allowed) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -280,6 +280,35 @@ serve(async (req) => {
       .select("full_name, email")
       .eq("id", ticket.user_id)
       .single();
+
+    // Everything shown to recipients comes from the saved ticket, never from the request.
+    let replyMessage: string | undefined;
+    if (type === "admin_reply" || type === "user_reply") {
+      const { data: reply } = await supabaseAdmin
+        .from("support_ticket_replies")
+        .select("message")
+        .eq("ticket_id", ticketId)
+        .eq("is_admin_reply", type === "admin_reply")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!reply) {
+        return new Response(JSON.stringify({ error: "Reply not found" }), {
+          status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      replyMessage = reply.message;
+    }
+    const ticketNumber = ticket.ticket_number as string;
+    const ticketSubject = ticket.subject as string;
+    const data: NotificationRequest = {
+      type, ticketId, ticketNumber, ticketSubject, replyMessage,
+      newStatus: ticket.status,
+      oldStatus: Object.hasOwn(STATUS_LABELS, String(body.oldStatus)) ? String(body.oldStatus) : undefined,
+      resolutionNotes: ticket.status === "resolved" ? ticket.resolution_notes ?? undefined : undefined,
+      senderName: ownerProfile?.full_name || "User",
+      submitterType: ticket.submitter_type,
+    };
 
     // Get all superadmins for admin notifications
     const { data: adminRoles } = await supabaseAdmin

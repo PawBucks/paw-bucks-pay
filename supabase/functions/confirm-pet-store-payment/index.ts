@@ -55,6 +55,8 @@ serve(async (req) => {
       .from('transactions')
       .select('id')
       .eq('stripe_payment_intent_id', paymentIntentId)
+      // Someone else's payment falls through to the ownership check below.
+      .eq('user_id', user.id)
       .maybeSingle();
 
     if (existingTx) {

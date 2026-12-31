@@ -72,6 +72,7 @@ Deno.serve(async (req) => {
       .eq('merchant_id', merchant.id)
       .eq('service_id', service.id)
       .eq('status', 'active')
+      .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
       .maybeSingle();
 
     if (!purchase) {

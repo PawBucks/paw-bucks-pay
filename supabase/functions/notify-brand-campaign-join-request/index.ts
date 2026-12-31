@@ -103,7 +103,7 @@ serve(async (req: Request) => {
       .from("brand_campaign_join_requests")
       .select(`
         id, status, message, response_message, requested_at, responded_at,
-        merchants:merchant_id ( id, business_name, user_id, contact_email, logo_url ),
+        merchants:merchant_id ( id, business_name, user_id, contact_email, logo_url, approval_status, is_paused ),
         brand_campaigns:campaign_id (
           id, name, campaign_color,
           brand_accounts:brand_id ( id, brand_name, contact_email, contact_name, user_id )
@@ -127,7 +127,7 @@ serve(async (req: Request) => {
     // brand owners announce their own decisions, and the status must match.
     const callerId = userData.user.id;
     const allowed = body.event === "submitted"
-      ? merchant?.user_id === callerId && joinReq.status === "pending"
+      ? merchant?.user_id === callerId && joinReq.status === "pending" && merchant?.approval_status === "approved" && !merchant?.is_paused
       : brand?.user_id === callerId && joinReq.status === body.event;
     if (!allowed) {
       return new Response(JSON.stringify({ error: "Join request not found" }), {
@@ -162,13 +162,24 @@ serve(async (req: Request) => {
           status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      // One announcement per request, however often it is triggered.
+      const { error: claimErr } = await supabase.from("email_send_claims").insert({
+        idempotency_key: `brand-join-request-${joinReq.id}`, source: "notify-brand-campaign-join-request", recipient: brandEmail,
+      });
+      if (claimErr) {
+        if (claimErr.code !== "23505") throw claimErr;
+        return new Response(JSON.stringify({ success: true, skipped: "already_sent" }), {
+          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
       const subject = plain(`New campaign join request — ${merchant?.business_name || "the merchant"} → ${campaign?.name || "the campaign"}`);
       const html = shell({
         headerColor: headerSafe,
         headerLabel: "Brand Campaigns",
         title: `New join request 🐾`,
         intro: `<strong>${merchantName}</strong> has requested to join your campaign <strong>${campaignName}</strong>. Review the request and approve or decline from your Brand dashboard.`,
-        extras: joinReq.message ? quoteBlock("Their message", joinReq.message as string) : "",
+        // The business's own wording stays in the dashboard; it is never emailed.
+        extras: joinReq.message ? `<p style="color:#374151;font-size:14px;margin:0 0 16px;">They included a message you can read with the request.</p>` : "",
         ctaUrl: `${APP_URL}/brand-dashboard?tab=requests`,
         ctaLabel: "Review request",
       });
@@ -178,6 +189,7 @@ serve(async (req: Request) => {
       });
       if (sendErr) {
         console.error("Resend error (submitted)", sendErr);
+        await supabase.from("email_send_claims").delete().eq("idempotency_key", `brand-join-request-${joinReq.id}`);
         return new Response(JSON.stringify({ error: "Failed to send email" }), {
           status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });

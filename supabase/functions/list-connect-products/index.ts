@@ -204,14 +204,18 @@ serve(async (req) => {
 
     console.log(`Found ${productsData.length} one-time products (filtered ${products.data.length - productsData.length} subscription products)`);
 
-    // STEP 6: Return the products list (including connectedAccountId for checkout)
+    // The payment account id is only for a signed-in customer opening checkout.
+    const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+    const { data: caller } = bearer ? await supabaseAdmin.auth.getUser(bearer) : { data: { user: null } };
+
+    // STEP 6: Return the products list
     return new Response(
       JSON.stringify({
         success: true,
         products: productsData,
         catalogItems,
         has_more: products.has_more,
-        connectedAccountId: stripeAccountId ?? null, // Return for subscription checkout flow
+        connectedAccountId: caller?.user ? stripeAccountId ?? null : null,
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

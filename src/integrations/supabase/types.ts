@@ -7727,6 +7727,7 @@ export type Database = {
           name: string
           quantity: number
           sale_id: string
+          stock_deducted: number | null
           unit_price: number
         }
         ComputedFields: never
@@ -7737,6 +7738,7 @@ export type Database = {
           name: string
           quantity: number
           sale_id: string
+          stock_deducted?: number | null
           unit_price: number
         }
         Update: {
@@ -7746,6 +7748,7 @@ export type Database = {
           name?: string
           quantity?: number
           sale_id?: string
+          stock_deducted?: number | null
           unit_price?: number
         }
         Relationships: [
@@ -15634,6 +15637,7 @@ export type Database = {
           sku: string | null
           source_id: string | null
           source_type: string
+          stock_deducted: number | null
           total: number | null
           transaction_id: string
           unit_price: number
@@ -15651,6 +15655,7 @@ export type Database = {
           sku?: string | null
           source_id?: string | null
           source_type: string
+          stock_deducted?: number | null
           total?: never
           transaction_id: string
           unit_price?: number
@@ -15667,6 +15672,7 @@ export type Database = {
           sku?: string | null
           source_id?: string | null
           source_type?: string
+          stock_deducted?: number | null
           total?: never
           transaction_id?: string
           unit_price?: number
@@ -19567,6 +19573,14 @@ export type Database = {
           expires_at: string
           message: string
           success: boolean
+        }[]
+      }
+      issue_welcome_pet_fund: {
+        Args: { p_cluster_id: string; p_referred_by: string; p_user_id: string }
+        Returns: {
+          created: boolean
+          ledger_id: string
+          series_tier: string
         }[]
       }
       list_care_quotes: {

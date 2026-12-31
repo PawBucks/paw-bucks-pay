@@ -22,7 +22,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { phone: rawPhone, code } = await req.json();
+    const { phone: rawPhone, code, request_id: requestId } = await req.json();
     if (!rawPhone || !code || typeof code !== "string" || !/^\d{6}$/.test(code)) {
       return new Response(JSON.stringify({ error: "Phone and 6-digit code are required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -39,11 +39,20 @@ serve(async (req) => {
       { auth: { autoRefreshToken: false, persistSession: false } },
     );
 
-    // Find most recent unconsumed code for this phone
+    // A guess only counts against the request its sender started, so a stranger who
+    // knows the number cannot use up the owner's attempts. App versions without the
+    // request id are matched to the connection that asked for the code.
+    const hasRequestId = typeof requestId === "string" && /^[0-9a-f-]{36}$/i.test(requestId);
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+    if (!hasRequestId && !ip) {
+      return new Response(JSON.stringify({ error: "No active verification code. Please request a new one." }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     const { data: rows } = await supabase
       .from("phone_verifications")
       .select("id, code_hash, expires_at, attempts, consumed_at, verified_at")
       .eq("phone", phone)
+      .eq(hasRequestId ? "id" : "ip_address", hasRequestId ? requestId : ip)
       .is("consumed_at", null)
       .order("created_at", { ascending: false })
       .limit(1);

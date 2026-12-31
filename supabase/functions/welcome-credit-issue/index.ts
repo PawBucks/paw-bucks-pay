@@ -191,31 +191,30 @@ serve(async (req) => {
     // === DETERMINE TIER ===
     const { data: promoData } = await supabaseAdmin.rpc('get_active_promotion');
     const clusterId = promoData?.[0]?.cluster_id ?? null;
-    let seriesTier = promoData?.[0]?.series_tier ?? 'standard';
-
-    logStep("Promotion tier determined", { seriesTier, clusterId });
-
-    // Claim spot
-    if (clusterId) {
-      const { data: claimedTier } = await supabaseAdmin.rpc('claim_pet_fund_spot', { p_cluster_id: clusterId });
-      seriesTier = claimedTier || 'standard';
-    }
 
     const referredBy = profile?.referred_by || null;
-    const tierConfig = TIER_CONFIG[seriesTier] || TIER_CONFIG.standard;
 
-    // Initialize Pet Fund with tier
-    const { data: ledgerId, error: fundError } = await supabaseAdmin.rpc('initialize_pet_fund', {
+    // One database step: checks for an existing fund, then claims the spot and creates it.
+    const { data: issued, error: fundError } = await supabaseAdmin.rpc('issue_welcome_pet_fund', {
       p_user_id: user.id,
       p_referred_by: referredBy,
-      p_series_tier: seriesTier,
       p_cluster_id: clusterId,
     });
+    const fund = issued?.[0];
 
     if (fundError) {
       logStep("Error initializing pet fund", { error: fundError.message });
       throw new Error('Failed to initialize Pet Fund');
     }
+    if (!fund?.created) {
+      return new Response(
+        JSON.stringify({ success: false, message: 'Pet Fund already exists' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    const ledgerId = fund.ledger_id;
+    const seriesTier: string = fund.series_tier;
+    const tierConfig = TIER_CONFIG[seriesTier] || TIER_CONFIG.standard;
 
     logStep("Pet Fund initialized", { ledgerId, seriesTier, referredBy });
 

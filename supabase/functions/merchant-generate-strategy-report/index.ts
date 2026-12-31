@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { hasActiveMarketService } from "../_shared/market-entitlement.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -46,15 +47,7 @@ serve(async (req) => {
     }
 
     // Check service access
-    const { data: servicePurchase } = await supabase
-      .from('merchant_service_purchases')
-      .select('*, merchant_market_services(name)')
-      .eq('merchant_id', merchant.id)
-      .eq('status', 'active');
-
-    const hasAccess = servicePurchase?.some(
-      (p: any) => p.merchant_market_services?.name === 'Dedicated Strategy Consultation'
-    );
+    const hasAccess = await hasActiveMarketService(supabase, merchant.id, ['Dedicated Strategy Consultation']);
 
     if (!hasAccess) {
       return new Response(JSON.stringify({ error: 'No active Strategy Consultation service' }), {
@@ -81,7 +74,8 @@ serve(async (req) => {
         .from('merchant_service_purchases')
         .select('*, merchant_market_services(name)')
         .eq('merchant_id', merchant.id)
-        .eq('status', 'active'),
+        .eq('status', 'active')
+        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`),
     ]);
 
     const transactions = txResult.data || [];

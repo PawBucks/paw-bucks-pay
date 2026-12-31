@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { describeInvoiceChanges, invoiceSnapshot, priorInvoiceRecipients, type InvoiceSnapshot } from "../_shared/invoice-changes.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -35,21 +36,13 @@ serve(async (req) => {
     const { data: userData, error: authError } = await supabase.auth.getUser(token);
     if (authError || !userData.user) throw new Error("Unauthorized");
 
-    const { invoiceId, changes } = await req.json();
+    // Only the invoice id is accepted; the change summary is worked out below.
+    const { invoiceId } = await req.json();
     if (!invoiceId) throw new Error("invoiceId is required");
-    const changesList: string[] = Array.isArray(changes)
-      ? changes.filter((c: unknown): c is string => typeof c === "string" && c.trim().length > 0).map((c) => c.replace(/https?:\/\/\S+/gi, "").slice(0, 200)).slice(0, 20)
-      : [];
-    if (changesList.length === 0) {
-      return new Response(JSON.stringify({ success: true, skipped: "no_changes" }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      });
-    }
 
     const { data: invoice, error: invErr } = await supabase
       .from("invoices")
-      .select("*")
+      .select("*, invoice_items(*)")
       .eq("id", invoiceId)
       .single();
     if (invErr || !invoice) throw new Error("Invoice not found");
@@ -62,6 +55,36 @@ serve(async (req) => {
       .eq("user_id", userData.user.id)
       .single();
     if (mErr || !merchant) throw new Error("Unauthorized - merchant not found");
+    if (merchant.approval_status !== "approved" || merchant.is_paused) {
+      throw new Error("Your business must be approved before it can email invoices");
+    }
+
+    const skip = (reason: string) => new Response(JSON.stringify({ success: true, skipped: reason }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 200,
+    });
+
+    // Updates only follow an invoice that was already emailed, and only to those addresses.
+    const { data: history, error: historyErr } = await supabase
+      .from("invoice_activity")
+      .select("action, description, metadata, created_at")
+      .eq("invoice_id", invoiceId)
+      .in("action", ["sent", "modified"])
+      .order("created_at", { ascending: false });
+    if (historyErr) throw new Error("Could not check this invoice's history");
+    const prior = priorInvoiceRecipients(history ?? []);
+    const alreadySentTo = (email: unknown) => prior.has(String(email ?? "").trim().toLowerCase());
+    if (!alreadySentTo(invoice.client_email)) return skip("recipient_not_sent_before");
+
+    const snapshot = invoiceSnapshot(invoice, invoice.invoice_items || []);
+    const previous = (history ?? [])
+      .map((h) => (h.metadata as { snapshot?: InvoiceSnapshot } | null)?.snapshot)
+      .find(Boolean);
+    // Invoices emailed before snapshots were saved get a neutral line once.
+    const changesList = previous
+      ? describeInvoiceChanges(previous, snapshot).slice(0, 20)
+      : ["The invoice details were updated. Open the invoice to see the current version."];
+    if (changesList.length === 0) return skip("no_changes");
 
     const { data: extraRecipients } = await supabase
       .from("invoice_recipients")
@@ -119,10 +142,10 @@ serve(async (req) => {
     if (RESEND_API_KEY) {
       const toRecipients = [invoice.client_email].filter(Boolean);
       const ccRecipients = (extraRecipients || [])
-        .filter((r: any) => r.recipient_type === "cc")
+        .filter((r: any) => r.recipient_type === "cc" && alreadySentTo(r.email))
         .map((r: any) => r.email);
       const bccRecipients = (extraRecipients || [])
-        .filter((r: any) => r.recipient_type === "bcc")
+        .filter((r: any) => r.recipient_type === "bcc" && alreadySentTo(r.email))
         .map((r: any) => r.email);
 
       const payload: any = {
@@ -156,7 +179,7 @@ serve(async (req) => {
       action: "modified",
       description: `Invoice modified. Changes: ${changesList.join("; ")}`,
       performed_by: userData.user.id,
-      metadata: { changes: changesList },
+      metadata: { changes: changesList, snapshot },
     });
 
     return new Response(

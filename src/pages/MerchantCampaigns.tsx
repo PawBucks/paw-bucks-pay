@@ -376,6 +376,7 @@ export default function MerchantCampaigns() {
  value={title}
  onChange={(e) => setTitle(e.target.value)}
  placeholder="e.g., Weekend Special"
+ maxLength={80}
  />
  </div>
 
@@ -386,6 +387,7 @@ export default function MerchantCampaigns() {
  value={message}
  onChange={(e) => setMessage(e.target.value)}
  placeholder="Write your message to customers..."
+ maxLength={channel ==="sms" ? 300 : 1000}
  rows={4}
  />
  {channel ==="sms" && (
