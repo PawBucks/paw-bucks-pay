@@ -9,6 +9,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useCommunityMediaUrl } from './CommunityMedia';
 import { ContentSafety } from './ContentSafety';
+import { PromotedBadge } from '@/components/business/PromotedBadge';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
 import { TaggedPlaceCard } from './TaggedPlaceCard';
@@ -70,7 +71,7 @@ export function SocialPost({ post, liked, saved, onChanged, onProfile }: { post:
   );
 
   return (
-    <article id={post.id} className="rounded-3xl bg-card text-card-foreground p-4 space-y-3 shadow-[var(--shadow-card)]">
+    <article id={post.id} className={cn('rounded-3xl text-card-foreground p-4 space-y-3', post.is_promoted ? 'promoted-post' : 'bg-card shadow-[var(--shadow-card)]')}>
       <header className="flex items-center gap-3">
         <Avatar className="h-11 w-11 rounded-2xl">
           <AvatarImage src={post.author_photo_url || undefined} className="object-cover" />
@@ -80,6 +81,7 @@ export function SocialPost({ post, liked, saved, onChanged, onProfile }: { post:
           <Button variant="link" className="h-auto p-0 text-foreground text-base font-semibold whitespace-normal text-left" onClick={() => onProfile(post.author_id, post.author_name)}>{post.author_name}</Button>
           <div className="text-xs text-muted-foreground">{formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}</div>
         </div>
+        {post.is_promoted && <PromotedBadge />}
         <ContentSafety id={post.id} target="post" authorId={post.author_id} onChanged={onChanged} onEdit={() => setEditing(true)} />
       </header>
 

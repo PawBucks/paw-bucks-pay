@@ -1,22 +1,17 @@
-import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
-import { CheckCircle2, Circle, Megaphone, Trash2, ArrowRight } from "lucide-react";
+import { CheckCircle2, Circle, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
+import { BusinessUpdateComposer } from "./BusinessUpdateComposer";
 import { profileCompleteness, interestFunnel } from "@/lib/businessPresence";
 
 const since = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
-const fmt = (s: string) => new Date(s).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
 
 /** Free business presence tools: profile checklist, updates to pet parents, and interest funnel. */
 export function BusinessPresencePanel() {
   const qc = useQueryClient();
-  const [title, setTitle] = useState(""); const [body, setBody] = useState(""); const [link, setLink] = useState(""); const [busy, setBusy] = useState(false);
 
   const { data } = useQuery({
     queryKey: ["business-presence"],
@@ -28,7 +23,7 @@ export function BusinessPresencePanel() {
       const [hours, services, updates, ev] = await Promise.all([
         supabase.from("merchant_business_hours").select("id", { count: "exact", head: true }).eq("merchant_id", m.id),
         supabase.from("merchant_services").select("id", { count: "exact", head: true }).eq("merchant_id", m.id),
-        supabase.from("merchant_updates").select("id, title, body, link_url, created_at, is_hidden").eq("merchant_id", m.id).order("created_at", { ascending: false }).limit(10),
+        supabase.from("merchant_updates").select("id, title, body, link_url, created_at, is_hidden, is_promoted").eq("merchant_id", m.id).order("created_at", { ascending: false }).limit(10),
         supabase.from("care_action_events").select("user_id, action").eq("merchant_id", m.id).gte("created_at", since(30)).limit(10000),
       ]);
       const ups = updates.data ?? [];
@@ -43,17 +38,6 @@ export function BusinessPresencePanel() {
   const { completeness: c, funnel: f } = data;
   const pct = (v: number | null) => (v == null ? "—" : `${v}%`);
 
-  const post = async () => {
-    const l = link.trim();
-    if (title.trim().length < 3 || !body.trim()) return toast.error("Add a title (3+ characters) and a message");
-    if (l && !/^https:\/\//.test(l)) return toast.error("Links must start with https://");
-    setBusy(true);
-    const { error } = await supabase.from("merchant_updates").insert({ merchant_id: data.merchant.id, title: title.trim().slice(0, 80), body: body.trim().slice(0, 600), link_url: l || null });
-    setBusy(false);
-    if (error) return toast.error("Could not post update");
-    setTitle(""); setBody(""); setLink(""); toast.success("Update posted to your profile");
-    qc.invalidateQueries({ queryKey: ["business-presence"] });
-  };
   const remove = async (id: string) => {
     const { error } = await supabase.from("merchant_updates").delete().eq("id", id);
     if (error) toast.error("Could not remove update"); else qc.invalidateQueries({ queryKey: ["business-presence"] });
@@ -92,24 +76,7 @@ export function BusinessPresencePanel() {
         </CardContent>
       </Card>
 
-      <Card className="lg:col-span-2">
-        <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2"><Megaphone className="h-5 w-5 text-primary" />Share an update</CardTitle>
-          <CardDescription>Openings, new services, events or news. Shown on your profile and in the community feed.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Input placeholder="Title, e.g. Saturday openings this week" maxLength={80} value={title} onChange={e => setTitle(e.target.value)} />
-          <Textarea placeholder="What should pet parents know?" maxLength={600} value={body} onChange={e => setBody(e.target.value)} />
-          <Input placeholder="Optional link (https://…)" value={link} onChange={e => setLink(e.target.value)} />
-          <Button onClick={post} disabled={busy}>{busy ? "Posting…" : "Post update"}</Button>
-          {data.updates.length > 0 && <div className="divide-y border-t mt-4">
-            {data.updates.map(u => <div key={u.id} className="py-3 flex justify-between gap-3">
-              <div className="min-w-0"><p className="font-medium text-sm break-words">{u.title}{u.is_hidden && <span className="text-destructive text-xs ml-2">Hidden by moderators</span>}</p><p className="text-xs text-muted-foreground">{fmt(u.created_at)}</p></div>
-              <Button variant="ghost" size="icon" aria-label="Remove update" onClick={() => remove(u.id)}><Trash2 className="h-4 w-4" /></Button>
-            </div>)}
-          </div>}
-        </CardContent>
-      </Card>
+      <BusinessUpdateComposer merchantId={data.merchant.id} updates={data.updates} onRemove={remove} />
     </div>
   );
 }

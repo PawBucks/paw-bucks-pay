@@ -46,6 +46,7 @@ type Service = {
  priceUSD: number;
  pricePawBucks: number;
  billingPeriod?:"one_time" |"monthly" |"quarterly" |"yearly";
+ entitlementKey?: string | null;
 };
 
 type StripePaymentFormProps = {
@@ -362,7 +363,10 @@ export const ServicePurchaseDialog = ({
  },
  });
 
- if (error) throw error;
+ if (error) {
+ const details = await (error as { context?: Response }).context?.json?.().catch(() => null);
+ throw new Error(details?.error || error.message);
+ }
  if (data?.error) throw new Error(data.error);
 
  setPaymentData(data);
@@ -653,6 +657,14 @@ export const ServicePurchaseDialog = ({
  </div>
  )}
  </div>
+
+ {service.entitlementKey === "business_update_unlimited" && (
+ <p className="text-xs text-muted-foreground">
+ {paymentMethod === 'pawbucks'
+ ? "Covers 30 days of unlimited updates. PawBucks plans do not renew automatically."
+ : `Your card is saved and charged ${Formatters.currency(service.priceUSD)} every 30 days until you cancel. Cancel anytime from Business Updates; you keep access until the period ends.`}
+ </p>
+ )}
 
  <div className="flex gap-3">
  <Button type="button" variant="outline" onClick={handleCancel} className="flex-1" disabled={isLoading}>

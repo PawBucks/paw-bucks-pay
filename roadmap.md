@@ -102,3 +102,6 @@
 - [x] Expand completed-booking reports across services, private photos and intentional Community sharing; non-grooming bookings can select a pet.
 - [x] Verify owner/recipient/stranger RLS, symmetric blocks, revocation, completed-visit rules and notification idempotency with rolled-back fixtures; phone/desktop sharing flows checked with simulated requests.
 - [ ] Verify a real business-to-pet-parent photo delivery — available sign-in is a pet parent and there are no saved reports; no real booking, notification or Community test post was created.
+
+- [x] Paid Business Updates: 1 free per 30 days from approval, $10 promoted post, $50/month unlimited with renewal and cancel, Promoted styling; allowance rules checked with rolled-back records, screens checked with simulated purchases.
+- [ ] Verify a real card purchase and first 30-day renewal of Business Updates — needs a live card payment from a business account.

@@ -323,6 +323,11 @@ serve(async (req) => {
           reversedCents = dispute.amount ?? 0;
           reason = 'dispute';
         }
+        // A full refund or a dispute ends the Business Update credit or plan it paid for.
+        if (paymentIntentId && (reason === 'dispute' || (event.data.object as Stripe.Charge).refunded)) {
+          const { error: updateReversalError } = await supabaseAdmin.rpc('reverse_business_update_payment', { p_payment_intent_id: paymentIntentId });
+          if (updateReversalError) console.error('[BUSINESS-UPDATE] reversal failed', updateReversalError.message);
+        }
         if (paymentIntentId && reversedCents > 0) {
           const { data: reversal, error: reversalError } = await supabaseAdmin.rpc('reverse_store_rewards_funding', {
             p_payment_intent_id: paymentIntentId,
@@ -1638,6 +1643,43 @@ serve(async (req) => {
         user_id,
         metadataType: metadata.type,
       });
+
+      // ========================================
+      // BUSINESS UPDATES: the business is the buyer here, so none of the
+      // sale, reward or fee bookkeeping below applies.
+      // ========================================
+      if (metadata.purchase_type === 'business_update') {
+        const stripeId = (v: string | { id: string } | null) => (typeof v === 'string' ? v : v?.id ?? null);
+        const { data: recorded, error: recordError } = await supabaseAdmin.rpc('record_business_update_payment', {
+          p_merchant_id: metadata.merchant_id,
+          p_service_id: metadata.service_id,
+          p_amount_usd: paymentIntent.amount / 100,
+          p_payment_intent_id: paymentIntent.id,
+          p_customer_id: stripeId(paymentIntent.customer),
+          p_payment_method_id: stripeId(paymentIntent.payment_method),
+        });
+        if (recordError) {
+          console.error('[BUSINESS-UPDATE] could not record payment', recordError.message);
+          // Forget this delivery so the retry is processed instead of being skipped as a duplicate.
+          await supabaseAdmin.from('webhook_logs').delete().eq('event_id', event.id);
+          return new Response(JSON.stringify({ error: 'record_failed' }), { status: 500 });
+        }
+        if (recorded?.created) {
+          try {
+            const { data: buyer } = await supabaseAdmin.from('merchants').select('business_name').eq('id', metadata.merchant_id).maybeSingle();
+            await new Resend(Deno.env.get('RESEND_API_KEY')).emails.send({
+              from: 'PawBucks <noreply@pawbucks.app>',
+              to: ['admin@pawbucks.app'],
+              subject: `Merchant Market purchase: ${metadata.service_name}`,
+              html: `<p><strong>${escapeHtml(buyer?.business_name || 'A business')}</strong> purchased <strong>${escapeHtml(metadata.service_name)}</strong> for $${(paymentIntent.amount / 100).toFixed(2)} USD.</p>`,
+            });
+          } catch (e) {
+            console.error('[BUSINESS-UPDATE] admin email failed', e instanceof Error ? e.message : e);
+          }
+        }
+        await supabaseAdmin.from('webhook_logs').update({ processed: true }).eq('event_id', event.id);
+        return new Response(JSON.stringify({ received: true, type: 'business_update' }), { status: 200 });
+      }
 
       // ========================================
       // EARLY SKIP: Invoice payments are handled by checkout.session.completed

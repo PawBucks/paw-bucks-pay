@@ -476,19 +476,39 @@ serve(async (req) => {
       );
     }
 
-    const { serviceId, serviceName, priceUSD, pricePawBucks, payWithPawBucks, billingPeriod, joinWaitlist } = validation.data;
+    const { serviceId, payWithPawBucks, joinWaitlist } = validation.data;
 
-    logStep('Validated request', { serviceId, priceUSD, pricePawBucks, payWithPawBucks, billingPeriod, joinWaitlist });
 
     const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
+    // Name, price and billing period always come from the catalog, never from the browser.
+    const { data: catalogService } = await supabaseAdmin
+      .from('merchant_market_services')
+      .select('name, price_usd, price_pawbucks, billing_type, entitlement_key, stripe_product_id, stripe_price_id')
+      .eq('id', serviceId)
+      .eq('is_active', true)
+      .maybeSingle();
+    if (!catalogService) throw new Error('This service is no longer available');
+
+    const serviceName: string = catalogService.name;
+    const priceUSD = Number(catalogService.price_usd);
+    const pricePawBucks = Number(catalogService.price_pawbucks);
+    const billingPeriod: string = catalogService.billing_type;
+    if (priceUSD !== validation.data.priceUSD || pricePawBucks !== validation.data.pricePawBucks) {
+      throw new Error('The price of this service has changed. Refresh the page and try again.');
+    }
+    const isBusinessUpdate = ['business_update_credit', 'business_update_unlimited'].includes(catalogService.entitlement_key);
+    const isUpdatePlan = catalogService.entitlement_key === 'business_update_unlimited';
+
+    logStep('Validated request', { serviceId, priceUSD, pricePawBucks, payWithPawBucks, billingPeriod, joinWaitlist });
+
     // Fetch full merchant details for the email
     const { data: merchant, error: merchantError } = await supabaseAdmin
       .from('merchants')
-      .select('id, business_name, business_type, contact_person, email, phone, address, owner_name')
+      .select('id, business_name, business_type, contact_person, email, phone, address, owner_name, approval_status, is_paused')
       .eq('user_id', user.id)
       .single();
 
@@ -497,6 +517,22 @@ serve(async (req) => {
     }
 
     logStep('Merchant verified', { merchantId: merchant.id, businessName: merchant.business_name });
+
+    if (isBusinessUpdate && (merchant.approval_status !== 'approved' || merchant.is_paused)) {
+      throw new Error('Business Updates can be purchased once your business is approved and active.');
+    }
+    if (isUpdatePlan) {
+      const { data: activePlans, error: activePlanError } = await supabaseAdmin
+        .from('merchant_service_purchases')
+        .select('id, expires_at')
+        .eq('merchant_id', merchant.id)
+        .eq('service_id', serviceId)
+        .eq('status', 'active');
+      if (activePlanError) throw new Error('Could not check your current plan. Please try again.');
+      if ((activePlans ?? []).some((p: { expires_at: string | null }) => !p.expires_at || new Date(p.expires_at) > new Date())) {
+        throw new Error('Your unlimited Business Updates plan is already active.');
+      }
+    }
 
     // ========================================
     // ANTI-MONOPOLY CHECKS (before scarcity)
@@ -635,12 +671,15 @@ serve(async (req) => {
 
       const newBalance = wallet.balance - pricePawBucks;
       
-      const { error: updateError } = await supabaseAdmin
+      // Matching on the balance just read stops two simultaneous purchases from paying once.
+      const { data: deducted, error: updateError } = await supabaseAdmin
         .from('merchant_pawbucks_wallet')
         .update({ balance: newBalance, last_updated: new Date().toISOString() })
-        .eq('merchant_id', merchant.id);
+        .eq('merchant_id', merchant.id)
+        .eq('balance', wallet.balance)
+        .select('merchant_id');
 
-      if (updateError) {
+      if (updateError || !deducted?.length) {
         throw new Error('Failed to deduct PawBucks from merchant wallet');
       }
 
@@ -741,10 +780,30 @@ serve(async (req) => {
 
     const stripeAmountInCents = Math.round(priceUSD * 100);
 
+    // The unlimited plan renews off-session, so its card is saved to a customer.
+    let customerId: string | undefined;
+    if (isUpdatePlan) {
+      const { data: previous } = await supabaseAdmin
+        .from('merchant_service_purchases')
+        .select('stripe_customer_id')
+        .eq('merchant_id', merchant.id)
+        .not('stripe_customer_id', 'is', null)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      customerId = previous?.stripe_customer_id ?? (await stripe.customers.create(
+        { name: merchant.business_name, email: merchant.email || user.email, metadata: { merchant_id: merchant.id } },
+        { idempotencyKey: `business-update-customer-${merchant.id}` },
+      )).id;
+    }
+
     const paymentIntent = await stripe.paymentIntents.create({
       amount: stripeAmountInCents,
       currency: 'usd',
-      automatic_payment_methods: { enabled: true },
+      ...(isBusinessUpdate
+        ? { payment_method_types: ['card'], description: serviceName }
+        : { automatic_payment_methods: { enabled: true } }),
+      ...(customerId ? { customer: customerId, setup_future_usage: 'off_session' as const } : {}),
       metadata: {
         service_id: serviceId,
         service_name: serviceName,
@@ -752,7 +811,9 @@ serve(async (req) => {
         user_id: user.id,
         total_price: priceUSD.toString(),
         billing_period: billingPeriod || 'one-time',
-        purchase_type: 'market_service',
+        purchase_type: isBusinessUpdate ? 'business_update' : 'market_service',
+        stripe_product_id: catalogService.stripe_product_id || '',
+        stripe_price_id: catalogService.stripe_price_id || '',
         geo_cell_id: scarcityResult.geoCellId || '',
         slot_time_window_days: slotTimeWindowDays.toString(),
         business_category: merchant.business_type || '',

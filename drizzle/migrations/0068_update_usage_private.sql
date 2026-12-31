@@ -1,0 +1,1 @@
+REVOKE ALL ON public.merchant_update_usage FROM PUBLIC, anon, authenticated;

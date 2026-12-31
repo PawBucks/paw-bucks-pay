@@ -103,6 +103,8 @@ verify_jwt = true
     verify_jwt = false
   [functions.expire-merchant-services]
     verify_jwt = false
+  [functions.renew-business-update-plans]
+    verify_jwt = false
   [functions.featured-partner-dashboard]
 verify_jwt = true
   [functions.fetch-external-labs]

@@ -29,6 +29,7 @@ type Service = {
   popular?: boolean;
   newService?: boolean;
   billingPeriod?: "one_time" | "monthly" | "quarterly" | "yearly";
+  entitlementKey?: string | null;
 };
 
 type GeoCellAvailability = {
@@ -125,6 +126,7 @@ const MerchantMarket = () => {
           popular: s.is_popular,
           newService: s.is_new,
           billingPeriod: s.billing_type as Service["billingPeriod"],
+          entitlementKey: s.entitlement_key,
         }));
         setServices(transformed);
 

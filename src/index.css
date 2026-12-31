@@ -569,3 +569,22 @@
   }
 }
 
+/* Paid Business Updates: lit border and raised depth. */
+@layer components {
+  .promoted-post {
+    border: 2px solid transparent;
+    background:
+      linear-gradient(hsl(var(--card)), hsl(var(--card))) padding-box,
+      linear-gradient(145deg, hsl(var(--primary) / 0.45), hsl(var(--primary)) 35%, hsl(var(--accent)) 70%, hsl(var(--primary) / 0.6)) border-box;
+    box-shadow:
+      0 0 0 4px hsl(var(--primary) / 0.1),
+      0 0 28px hsl(var(--primary) / 0.35),
+      0 6px 0 -1px hsl(var(--accent) / 0.35),
+      0 22px 34px -12px hsl(var(--accent) / 0.45);
+    transform: translateY(-3px);
+    transition: transform 0.25s ease;
+  }
+  .promoted-post:hover {
+    transform: translateY(-6px);
+  }
+}

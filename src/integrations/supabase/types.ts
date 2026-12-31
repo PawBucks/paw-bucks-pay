@@ -2300,6 +2300,7 @@ export type Database = {
           created_at: string
           id: string
           is_hidden: boolean
+          is_promoted: boolean
           likes_count: number
           location_label: string | null
           media_path: string | null
@@ -2328,6 +2329,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_hidden?: boolean
+          is_promoted?: boolean
           likes_count?: number
           location_label?: string | null
           media_path?: string | null
@@ -2355,6 +2357,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_hidden?: boolean
+          is_promoted?: boolean
           likes_count?: number
           location_label?: string | null
           media_path?: string | null
@@ -7244,6 +7247,7 @@ export type Database = {
           created_at: string | null
           description: string | null
           display_order: number | null
+          entitlement_key: string | null
           features: Json | null
           icon: string | null
           id: string
@@ -7254,6 +7258,8 @@ export type Database = {
           price_pawbucks: number
           price_usd: number
           short_description: string | null
+          stripe_price_id: string | null
+          stripe_product_id: string | null
           tax_behavior: string
           tax_category_key: string | null
           tax_review_required: boolean
@@ -7267,6 +7273,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           display_order?: number | null
+          entitlement_key?: string | null
           features?: Json | null
           icon?: string | null
           id?: string
@@ -7277,6 +7284,8 @@ export type Database = {
           price_pawbucks?: number
           price_usd?: number
           short_description?: string | null
+          stripe_price_id?: string | null
+          stripe_product_id?: string | null
           tax_behavior?: string
           tax_category_key?: string | null
           tax_review_required?: boolean
@@ -7289,6 +7298,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           display_order?: number | null
+          entitlement_key?: string | null
           features?: Json | null
           icon?: string | null
           id?: string
@@ -7299,6 +7309,8 @@ export type Database = {
           price_pawbucks?: number
           price_usd?: number
           short_description?: string | null
+          stripe_price_id?: string | null
+          stripe_product_id?: string | null
           tax_behavior?: string
           tax_category_key?: string | null
           tax_review_required?: boolean
@@ -8063,38 +8075,50 @@ export type Database = {
         Row: {
           amount_paid_pawbucks: number | null
           amount_paid_usd: number | null
+          auto_renew: boolean
           created_at: string | null
           expires_at: string | null
           id: string
           merchant_id: string
+          renewal_attempts: number
           service_id: string
           status: string
+          stripe_customer_id: string | null
           stripe_payment_intent_id: string | null
+          stripe_payment_method_id: string | null
           updated_at: string | null
         }
         ComputedFields: never
         Insert: {
           amount_paid_pawbucks?: number | null
           amount_paid_usd?: number | null
+          auto_renew?: boolean
           created_at?: string | null
           expires_at?: string | null
           id?: string
           merchant_id: string
+          renewal_attempts?: number
           service_id: string
           status?: string
+          stripe_customer_id?: string | null
           stripe_payment_intent_id?: string | null
+          stripe_payment_method_id?: string | null
           updated_at?: string | null
         }
         Update: {
           amount_paid_pawbucks?: number | null
           amount_paid_usd?: number | null
+          auto_renew?: boolean
           created_at?: string | null
           expires_at?: string | null
           id?: string
           merchant_id?: string
+          renewal_attempts?: number
           service_id?: string
           status?: string
+          stripe_customer_id?: string | null
           stripe_payment_intent_id?: string | null
+          stripe_payment_method_id?: string | null
           updated_at?: string | null
         }
         Relationships: [
@@ -8799,6 +8823,53 @@ export type Database = {
           },
         ]
       }
+      merchant_update_usage: {
+        Row: {
+          merchant_id: string
+          purchase_id: string | null
+          source: string
+          update_id: string
+          used_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          merchant_id: string
+          purchase_id?: string | null
+          source: string
+          update_id: string
+          used_at?: string
+        }
+        Update: {
+          merchant_id?: string
+          purchase_id?: string | null
+          source?: string
+          update_id?: string
+          used_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merchant_update_usage_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "merchant_update_usage_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "merchant_update_usage_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "merchant_service_purchases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       merchant_updates: {
         Row: {
           body: string
@@ -8806,6 +8877,7 @@ export type Database = {
           expires_at: string | null
           id: string
           is_hidden: boolean
+          is_promoted: boolean
           link_url: string | null
           merchant_id: string
           title: string
@@ -8818,6 +8890,7 @@ export type Database = {
           expires_at?: string | null
           id?: string
           is_hidden?: boolean
+          is_promoted?: boolean
           link_url?: string | null
           merchant_id: string
           title: string
@@ -8829,6 +8902,7 @@ export type Database = {
           expires_at?: string | null
           id?: string
           is_hidden?: boolean
+          is_promoted?: boolean
           link_url?: string | null
           merchant_id?: string
           title?: string
@@ -18895,6 +18969,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      business_update_cycle_start: {
+        Args: { p_anchor: string; p_at: string }
+        Returns: string
+      }
+      business_update_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       caller_is_platform_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -18945,6 +19027,7 @@ export type Database = {
           created_at: string
           id: string
           is_hidden: boolean
+          is_promoted: boolean
           likes_count: number
           location_label: string | null
           media_path: string | null
@@ -19566,6 +19649,17 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: number
       }
+      record_business_update_payment: {
+        Args: {
+          p_amount_usd: number
+          p_customer_id?: string
+          p_merchant_id: string
+          p_payment_intent_id: string
+          p_payment_method_id?: string
+          p_service_id: string
+        }
+        Returns: Json
+      }
       redeem_branded_pawbucks: {
         Args: {
           p_amount: number
@@ -19669,6 +19763,10 @@ export type Database = {
         Args: { p_transaction_id: string }
         Returns: undefined
       }
+      reverse_business_update_payment: {
+        Args: { p_payment_intent_id: string }
+        Returns: boolean
+      }
       reverse_store_rewards_funding: {
         Args: {
           p_payment_intent_id: string
@@ -19729,6 +19827,10 @@ export type Database = {
       send_pet_fund_expiry_reminders: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      set_business_update_auto_renew: {
+        Args: { p_enabled: boolean }
+        Returns: Json
       }
       set_pet_care_card_share: {
         Args: { p_merchant: string; p_pet: string; p_shared: boolean }
