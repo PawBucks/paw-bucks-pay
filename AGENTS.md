@@ -32,7 +32,7 @@
 - Public pet social fields come only from `get_pet_social_profile`, which denies blocks and bans — why: photos and basic facts must not expose owner, token or medical data.
 - Pet photo scan: the public `scan-pet` function meters every call in `pet_scan_usage` (service-role only, fails closed) and returns only what `scan-pet/normalize.ts` produces; the app applies its `profile` values via `src/lib/petScan.ts` — why: a guest-reachable AI call must be capped, and model output must never reach a profile unchecked.
 - Place suggestions stay private in guide_place_suggestions; only the verified-admin review_guide_place_suggestion publishes them, atomically — why: members cannot self-publish or duplicate an approval.
-- Merchant onboarding saves an unapproved business, then complete-merchant-onboarding verifies the owner and sets the persona — why: protected columns are server-only.
+- Merchant onboarding saves an unapproved business, then complete-merchant-onboarding verifies the owner and sets the persona — why: protected columns.
 - Invoice-update and POS receipt emails use server-saved recipients and wording; `invoice_activity` is server-only — why: no caller-aimed emails.
 - Event suggestions stay private in guide_event_suggestions; only the verified-admin review_guide_event_suggestion publishes them — why: same.
 - Admin edge functions that move money or rewards call `adminSessionVerified` from `_shared/admin-step-up.ts` and refuse self-targeted grants; invitation and join-request responses, referral releases and Store Rewards reversals run only through their database functions — why: role checks alone must not bypass two-step sign-in, and clients cannot rewrite approval or balance records.
