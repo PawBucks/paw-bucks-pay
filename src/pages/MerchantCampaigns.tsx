@@ -6,7 +6,6 @@ import { Button } from"@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from"@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from"@/components/ui/tabs";
 import { Input } from"@/components/ui/input";
-import { Textarea } from"@/components/ui/textarea";
 import { Label } from"@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from"@/components/ui/select";
 import { Badge } from"@/components/ui/badge";
@@ -14,6 +13,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from"
 import { Bell, CheckCircle, Clock, Mail, MessageSquare, Plus, Send, Settings, Users, XCircle } from "lucide-react";
 import { toast } from"sonner";
 import { MerchantWorkspaceLayout, WorkspacePageHeader } from "@/components/merchant/workspace/MerchantWorkspaceLayout";
+import {
+  CAMPAIGN_DAYS,
+  CAMPAIGN_DISCOUNTS,
+  CAMPAIGN_SERVICES,
+  CAMPAIGN_TEMPLATES,
+  renderCampaign,
+  type CampaignOption,
+  type CampaignTemplateId,
+} from "../../supabase/functions/_shared/campaign-templates";
 
 interface Campaign {
  id: string;
@@ -58,10 +66,15 @@ export default function MerchantCampaigns() {
   const [excludedCount, setExcludedCount] = useState(0);
 
  // Form state
- const [title, setTitle] = useState("");
- const [message, setMessage] = useState("");
+  const [businessName, setBusinessName] = useState("");
+  const [templateId, setTemplateId] = useState<CampaignTemplateId>("openings");
+  const [service, setService] = useState("grooming");
+  const [discount, setDiscount] = useState(10);
+  const [days, setDays] = useState(7);
  const [channel, setChannel] = useState<"push" |"email" |"sms">("push");
- const [recipientType, setRecipientType] = useState("all");
+  const templateOptions: readonly CampaignOption[] = CAMPAIGN_TEMPLATES[templateId].options;
+  const campaignOptions = { service, discount, days };
+  const preview = renderCampaign(templateId, campaignOptions);
 
  // Twilio settings
  const [twilioSid, setTwilioSid] = useState("");
@@ -77,7 +90,7 @@ export default function MerchantCampaigns() {
  async function loadMerchant() {
  const { data: merchant } = await supabase
  .from("merchants")
- .select("id")
+ .select("id, business_name")
  .eq("user_id", user!.id)
  .maybeSingle();
 
@@ -99,6 +112,7 @@ export default function MerchantCampaigns() {
  }
  } else {
  setMerchantId(merchant.id);
+ setBusinessName(merchant.business_name);
  }
  }
 
@@ -162,11 +176,6 @@ export default function MerchantCampaigns() {
  }, [showCreate, merchantId]);
 
  async function handleSend() {
- if (!title.trim() || !message.trim()) {
- toast.error("Please fill in title and message");
- return;
- }
-
  const filteredRecipients = recipients.filter((r) => {
  if (channel ==="sms") return !!r.phone;
  if (channel ==="email") return !!r.email;
@@ -187,7 +196,7 @@ export default function MerchantCampaigns() {
  setSending(true);
  try {
  const { data, error } = await supabase.functions.invoke("merchant-send-campaign", {
- body: { title, message, channel, recipientType, recipients: filteredRecipients },
+ body: { templateId, options: campaignOptions, channel, recipients: filteredRecipients },
  });
 
  if (error) throw error;
@@ -195,8 +204,6 @@ export default function MerchantCampaigns() {
  if (data?.success) {
  toast.success(`Campaign sent! ${data.sent} delivered, ${data.failed} failed`);
  setShowCreate(false);
- setTitle("");
- setMessage("");
  loadCampaigns();
  } else {
  toast.error(data?.error ||"Failed to send campaign");
@@ -369,33 +376,66 @@ export default function MerchantCampaigns() {
  )}
  </div>
 
- <div>
- <Label htmlFor="title">Campaign Title</Label>
- <Input
- id="title"
- value={title}
- onChange={(e) => setTitle(e.target.value)}
- placeholder="e.g., Weekend Special"
- maxLength={80}
- />
- </div>
+            <div>
+              <Label htmlFor="template">Message</Label>
+              <Select value={templateId} onValueChange={(v) => setTemplateId(v as CampaignTemplateId)}>
+                <SelectTrigger id="template" className="mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(CAMPAIGN_TEMPLATES).map(([id, t]) => (
+                    <SelectItem key={id} value={id}>{t.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
- <div>
- <Label htmlFor="message">Message</Label>
- <Textarea
- id="message"
- value={message}
- onChange={(e) => setMessage(e.target.value)}
- placeholder="Write your message to customers..."
- maxLength={channel ==="sms" ? 300 : 1000}
- rows={4}
- />
- {channel ==="sms" && (
- <p className="text-xs text-muted-foreground mt-1">
- {message.length}/160 characters ({Math.ceil(message.length / 160) || 1} SMS segment{Math.ceil(message.length / 160) > 1 ?"s" :""})
- </p>
- )}
- </div>
+            {templateOptions.includes("service") && (
+              <div>
+                <Label htmlFor="service">Service</Label>
+                <Select value={service} onValueChange={setService}>
+                  <SelectTrigger id="service" className="mt-1 capitalize"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(CAMPAIGN_SERVICES).map(([id, label]) => (
+                      <SelectItem key={id} value={id} className="capitalize">{label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {templateOptions.includes("discount") && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="discount">Discount</Label>
+                  <Select value={String(discount)} onValueChange={(v) => setDiscount(Number(v))}>
+                    <SelectTrigger id="discount" className="mt-1"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {CAMPAIGN_DISCOUNTS.map((d) => <SelectItem key={d} value={String(d)}>{d}% off</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="days">Valid for</Label>
+                  <Select value={String(days)} onValueChange={(v) => setDays(Number(v))}>
+                    <SelectTrigger id="days" className="mt-1"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {CAMPAIGN_DAYS.map((d) => <SelectItem key={d} value={String(d)}>{d} days</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+
+            {preview && (
+              <div className="rounded-lg border p-3" aria-live="polite">
+                <p className="text-xs text-muted-foreground mb-1">Preview</p>
+                {channel !== "sms" && (
+                  <p className="text-sm font-medium break-words">{businessName}: {preview.title}</p>
+                )}
+                <p className="text-sm break-words">
+                  {channel === "sms" ? `${businessName}: ` : ""}{preview.message}
+                </p>
+              </div>
+            )}
 
  <div className="bg-muted rounded-lg p-3">
  <div className="flex items-center gap-2 text-sm font-medium mb-1">
@@ -430,7 +470,7 @@ export default function MerchantCampaigns() {
  <Button
  className="w-full"
  onClick={handleSend}
- disabled={sending || !title.trim() || !message.trim()}
+ disabled={sending || !preview}
  >
  {sending ?"Sending..." :"Send Campaign"}
  </Button>

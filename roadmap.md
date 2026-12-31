@@ -105,5 +105,5 @@
 
 - [x] Paid Business Updates: 1 free per 30 days from approval, $10 promoted post, $50/month unlimited with renewal and cancel, Promoted styling; allowance rules checked with rolled-back records, screens checked with simulated purchases.
 - [ ] Verify a real card purchase and first 30-day renewal of Business Updates — needs a live card payment from a business account.
-- [ ] Merchant campaigns still allow free wording to customers (approved businesses only, no links, capped) — owner to choose fixed templates or accept.
+- [x] Merchant campaigns use fixed message templates with listed options; the server writes the text and rejects anything else.
 - [ ] Vets can create their own care shares and mark consents signed, which opens pet records — found during the security fixes, waiting on the owner's go-ahead.

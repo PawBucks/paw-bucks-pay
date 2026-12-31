@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { cleanBroadcastText } from "../_shared/broadcast-text.ts";
+import { renderCampaign } from "../_shared/campaign-templates.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,10 +17,9 @@ interface Recipient {
 }
 
 interface CampaignRequest {
-  title: string;
-  message: string;
+  templateId: string;
+  options?: { service?: string; discount?: number; days?: number };
   channel: "push" | "email" | "sms";
-  recipientType: string;
   recipients: Recipient[];
 }
 
@@ -88,7 +89,7 @@ serve(async (req) => {
     }
 
     const merchantId = merchant!.id;
-    const businessName = merchant!.business_name;
+    const businessName = cleanBroadcastText(merchant!.business_name, 60) || "Your pet care business";
 
     // Only reviewed, active businesses may message customers under the PawBucks name.
     if (merchant!.approval_status !== "approved" || merchant!.is_paused) {
@@ -99,38 +100,24 @@ serve(async (req) => {
     }
 
     // Parse request
-    const { title, message, channel, recipientType, recipients }: CampaignRequest = await req.json();
+    const { templateId, options, channel, recipients }: CampaignRequest = await req.json();
 
-    if (!title || !message || !channel || !recipients || recipients.length === 0) {
+    if (!["push", "email", "sms"].includes(channel) || !Array.isArray(recipients) || recipients.length === 0) {
       return new Response(
         JSON.stringify({ success: false, error: "Missing required fields" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    if (typeof title !== "string" || typeof message !== "string" || title.length > 80 || message.length > 1000) {
+    // The wording always comes from our fixed templates, never from the request.
+    const content = renderCampaign(templateId, options);
+    if (!content) {
       return new Response(
-        JSON.stringify({ success: false, error: "Titles can be up to 80 characters and messages up to 1,000." }),
+        JSON.stringify({ success: false, error: "Please choose one of the available campaign messages." }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-
-    const linkPattern = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|co|app|ly|me|link|info|biz|xyz|us)\b)/i;
-    if (linkPattern.test(title) || linkPattern.test(message)) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Campaigns can't include links." }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    if (channel === "sms") {
-      if (typeof message !== "string" || message.length > 300) {
-        return new Response(
-          JSON.stringify({ success: false, error: "Text messages must be 300 characters or fewer." }),
-          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-    }
+    const { title, message } = content;
 
     // Hard cap blast radius
     const MAX_RECIPIENTS = 5000;
@@ -221,7 +208,7 @@ serve(async (req) => {
       const p = r.userId ? profileById.get(r.userId) : contactById.get(r.contactId!);
       r.email = p?.email ?? undefined;
       r.phone = p?.phone ?? undefined;
-      if (!r.name) r.name = (p as any)?.full_name ?? (p as any)?.name ?? "";
+      r.name = cleanBroadcastText((p as any)?.full_name ?? (p as any)?.name, 80);
     }
 
     // Create campaign record
@@ -232,7 +219,7 @@ serve(async (req) => {
         title,
         message,
         channel,
-        recipient_type: recipientType,
+        recipient_type: "all",
         recipient_count: safeRecipients.length,
         status: "sending",
       })
