@@ -86,7 +86,9 @@ BEGIN
   RESET ROLE;
 
   -- Shared access follows the owner's ban.
+  PERFORM set_config('request.jwt.claims', '', true);
   INSERT INTO shared_account_members(owner_id, member_id, member_email, status) VALUES (m.user_id, stranger, mail, 'accepted');
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', stranger, 'role', 'authenticated')::text, true);
   IF NOT is_shared_member_of(m.user_id) THEN RAISE EXCEPTION 'shared access broken'; END IF;
   PERFORM set_config('request.jwt.claims', '', true);
   UPDATE profiles SET is_banned = true WHERE id = m.user_id;

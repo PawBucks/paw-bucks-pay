@@ -19499,6 +19499,14 @@ export type Database = {
         }[]
       }
       get_spendable_pawbucks: { Args: { p_user_id: string }; Returns: number }
+      get_taggable_pets: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          name: string
+          owner_name: string
+        }[]
+      }
       get_tax_report: {
         Args: { p_end?: string; p_start?: string }
         Returns: Json

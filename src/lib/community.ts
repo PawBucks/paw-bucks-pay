@@ -1,3 +1,5 @@
+import { supabase } from '@/integrations/supabase/client';
+
 export const postKinds = [{ value: 'update', label: 'Update' }, { value: 'milestone', label: 'Milestone' }, { value: 'funny', label: 'Funny moment' }, { value: 'question', label: 'Question' }] as const;
 export function validateCommunityMedia(file: {type:string;size:number}, duration?:number) {
   if (!['image/jpeg','image/png','image/webp','video/mp4','video/webm','video/quicktime'].includes(file.type)) return 'Choose a JPG, PNG, WebP, MP4, MOV or WebM file.';
@@ -38,3 +40,12 @@ export function petStats(posts: MomentLike[]) {
 
 export const postKindLabel = (kind: string, category?: string | null) =>
   kind === 'update' ? (!category || category === 'general' ? 'Update' : category) : kind === 'funny' ? 'Funny moment' : kind.charAt(0).toUpperCase() + kind.slice(1);
+
+/** Own pets plus pets on a shared account; the server decides who qualifies. */
+export type TaggablePet = { id: string; name: string; owner_name: string | null };
+export async function fetchTaggablePets(): Promise<TaggablePet[]> {
+  const { data, error } = await supabase.rpc('get_taggable_pets');
+  if (error) throw error;
+  return data ?? [];
+}
+export const petTagLabel = (pet: TaggablePet) => (pet.owner_name ? `${pet.name} (${pet.owner_name})` : pet.name);

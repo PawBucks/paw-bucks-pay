@@ -107,3 +107,5 @@
 - [ ] Verify a real card purchase and first 30-day renewal of Business Updates — needs a live card payment from a business account.
 - [x] Merchant campaigns use fixed message templates with listed options; the server writes the text and rejects anything else.
 - [ ] Vets can create their own care shares and mark consents signed, which opens pet records — found during the security fixes, waiting on the owner's go-ahead.
+- [x] Shared account members and owners can tag each other’s pets in Community posts; server rules checked with rolled-back records.
+- [ ] Shared account invitations: people invited before they had a PawBucks account cannot join, and declining fails — found while adding pet tagging, waiting on the owner’s go-ahead.
