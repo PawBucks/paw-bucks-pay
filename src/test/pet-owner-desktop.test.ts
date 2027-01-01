@@ -22,7 +22,10 @@ describe("pet owner desktop scope", () => {
   it.each(["/home", "/community", "/pets/pet-id", "/discover", "/care", "/care-card/pet-id", "/wallet", "/pet-store/item", "/my-bookings", "/profile"])("includes the consumer screen %s", path => {
     expect(isOwnerDesktopPath(path)).toBe(true);
   });
-  it.each(["/", "/auth", "/merchant-dashboard", "/merchant/scheduling", "/merchant/123", "/vet-dashboard", "/brand-dashboard", "/admin/dashboard", "/pay/123", "/pet-id/public/token", "/community-other", "/book/slug"])("preserves the existing presentation at %s", path => {
+  it.each(["/directory", "/scan", "/pros/listing", "/merchant/00000000-0000-4000-8000-000000000123", "/storefront/account", "/store/account", "/book/slug", "/pay/123", "/invoice/id/pay", "/cat-breeds/siamese", "/breeds/poodle", "/pet-care/los-angeles", "/guides/pet-friendly-los-angeles", "/petfest/rsvp", "/create-pet-profile", "/vet-loan/apply", "/welcome", "/about", "/privacy", "/terms", "/saved", "/checkin"])("keeps the owner desktop experience at %s", path => {
+    expect(isOwnerDesktopPath(path)).toBe(true);
+  });
+  it.each(["/", "/auth", "/merchant-dashboard", "/merchant/scheduling", "/merchant/workspace", "/merchant/business-profile", "/merchant/123", "/merchant/market", "/merchant-onboarding", "/merchant-analytics", "/vet-dashboard", "/brand-dashboard", "/admin/dashboard", "/admin-invoice/id/pay", "/pet-id/public/token", "/petfest/passport/print", "/community-other"])("preserves the existing presentation at %s", path => {
     expect(isOwnerDesktopPath(path)).toBe(false);
   });
 });

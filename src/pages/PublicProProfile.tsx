@@ -42,7 +42,7 @@ export default function PublicProProfile() {
     <>
       <SEO title={p ? `${p.business_name} | PawBucks` : "Pet Pro listing | PawBucks"} description={p ? `${p.business_name}: ${category}${p.address ? ` at ${p.address}` : ""}. Contact details, booking and social links on PawBucks.` : "Local pet business listing on PawBucks."} canonical={`/pros/${listingId ?? ""}`} />
       <Header isAuthenticated={!!user} onLogout={user ? signOut : undefined} />
-      <main className="min-h-screen bg-background pb-24">
+      <main className="owner-public-profile min-h-screen bg-background pb-24">
         <div className="max-w-4xl mx-auto px-4 py-6 space-y-5">
           <Button variant="ghost" size="sm" asChild><Link to="/directory"><ArrowLeft className="h-4 w-4 mr-1" />Pet Pro directory</Link></Button>
           {!valid || (!isLoading && !error && !p) ? (

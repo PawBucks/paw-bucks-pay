@@ -410,7 +410,7 @@ const MerchantProfile = memo(() => {
       />
       <Header isAuthenticated={!!user} onLogout={user ? handleLogout : undefined} />
 
-      <div className="min-h-screen bg-muted/30">
+      <div className="min-h-screen bg-muted/30 owner-business-profile">
         <div className="max-w-7xl mx-auto">
           {/* ══════ Sticky top bar ══════ */}
           <div className="sticky top-0 z-30 bg-card border-b border-border px-3 py-3 flex items-center justify-between gap-2">
@@ -441,7 +441,7 @@ const MerchantProfile = memo(() => {
           </div>
 
           {/* ══════ DARK HERO ══════ */}
-          <section className="relative bg-[hsl(218_35%_10%)] text-white px-4 pt-5 pb-4 overflow-hidden">
+          <section className="owner-business-intro relative bg-[hsl(218_35%_10%)] text-white px-4 pt-5 pb-4 overflow-hidden">
             <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,hsl(var(--primary)/0.18),transparent_60%)]" />
             <div className="relative">
               <div className="flex gap-4 items-start">
@@ -714,7 +714,7 @@ const MerchantProfile = memo(() => {
             <Tabs value={tab} onValueChange={setTab} className="w-full">
 
               {/* ─── ABOUT ─── */}
-              <TabsContent value="about" className="mt-2 space-y-5 focus-visible:ring-0">
+              <TabsContent value="about" className="owner-business-details mt-2 space-y-5 focus-visible:ring-0">
                 {/* Earn PawBucks here info card */}
                 {merchant.accepts_pawbucks && paymentsActive && (
                   <div className="rounded-2xl bg-[hsl(218_35%_10%)] text-white p-4 flex items-start gap-3 shadow-lg">
@@ -1113,7 +1113,7 @@ const MerchantProfile = memo(() => {
 
         {/* ══════ Sticky bottom CTA bar ══════ */}
         <div
-          className={`fixed inset-x-0 z-40 bg-card border-t border-border px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-3 ${
+          className={`owner-business-actions fixed inset-x-0 z-40 bg-card border-t border-border px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-3 ${
             user ? "bottom-[64px] md:bottom-0" : "bottom-0"
           }`}
         >

@@ -125,3 +125,6 @@
 
 - [x] Pet owner desktop: owner-only sidebar and top search/notifications bar; photo-forward Home, wider Community, multi-panel Care and Wallet, and listings/map Discover. Mobile and business presentation unchanged.
 - [x] Verify owner desktop navigation, collapsed/expanded sidebar, compose dialog, search handoff, 1024/1123/1280/1440px and 390px phone restoration with isolated sample responses; merchant Community and guest Discover retain legacy layouts. All 308 tests pass; real signed-in live data and map loading were not exercised.
+
+- [x] Extend owner desktop presentation to consumer profiles, storefronts, booking, guides and secondary pages; mobile and merchant accounts remain outside the redesign.
+- [x] Expanded route tests (335 tests passed) and isolated browser checks for business/listing profiles, booking, storefronts, guides, legal pages, scan and bookings; owner navigation, phone restoration and merchant/vet/brand/admin isolation passed. Live account data and every individual page were not exercised.

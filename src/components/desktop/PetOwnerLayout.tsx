@@ -96,7 +96,7 @@ export function PetOwnerLayout() {
           <Link to="/profile" aria-label="Your profile" className="flex h-10 w-10 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-primary"><PawPrint className="h-5 w-5" /></Link>
         </div>
       </header>
-      <div id="owner-content" className="owner-content" tabIndex={-1}><Outlet /></div>
+      <div id="owner-content" className="owner-content" tabIndex={-1} data-owner-path={pathname}><Outlet /></div>
     </div>
   </DesktopContext.Provider>;
 }

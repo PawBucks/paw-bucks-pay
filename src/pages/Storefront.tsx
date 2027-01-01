@@ -340,7 +340,7 @@ const Storefront = memo(() => {
  }
 
  return (
- <div className="min-h-screen bg-gradient-to-b from-background via-background to-muted/20">
+ <div className="owner-storefront min-h-screen bg-gradient-to-b from-background via-background to-muted/20">
  <SEO 
  title={`${merchantName ||"Store"} - Shop Products`}
  description={`Browse and purchase products from ${merchantName ||"this store"}.${paymentsActive ? " Earn PawBucks on every purchase!" : ""}`}
@@ -661,7 +661,7 @@ const Storefront = memo(() => {
  </div>
 
    {/* Sticky bottom CTA — always visible on storefront */}
-   <div className="fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur border-t border-border px-4 py-3 pb-safe shadow-[0_-4px_12px_-4px_hsl(var(--foreground)/0.08)]">
+   <div className="owner-business-actions fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur border-t border-border px-4 py-3 pb-safe shadow-[0_-4px_12px_-4px_hsl(var(--foreground)/0.08)]">
     <div className="container mx-auto max-w-7xl flex gap-2.5">
      {merchantId && (
       <AskQuestionButton
