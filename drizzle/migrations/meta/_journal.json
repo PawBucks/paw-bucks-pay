@@ -540,6 +540,13 @@
       "when": 1798827035462,
       "tag": "0076_search_website_price_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798827550562,
+      "tag": "0077_search_website_speed",
+      "breakpoints": true
     }
   ]
 }
