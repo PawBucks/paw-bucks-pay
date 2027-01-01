@@ -12,7 +12,7 @@ import { detectGuidedIntent } from "@/lib/searchQualifiers";
 import { GuidedCareSearch } from "./GuidedCareSearch";
 import { ProLinks } from "@/components/pros/ProLinks";
 import { SearchFilters } from "./SearchFilters";
-import { effectiveSort, openingLabel, parseRadius, parseSort } from "@/lib/careSearch";
+import { effectiveSort, openingLabel, openNowLabel, parseRadius, parseSort, websiteLine } from "@/lib/careSearch";
 import { GetQuotes } from "@/components/quotes/GetQuotes";
 import { quoteCandidates } from "@/lib/careQuotes";
 
@@ -153,7 +153,7 @@ export function PetCareSearch({ bookingPetId, bookingIntent, initialQuery }: { b
             {data.providers.length > 0 && (
               <Group icon={<Store className="h-4 w-4" />} title="Providers">
                 {data.providers.map((p) => (
-                  <Card key={`${p.source}-${p.id}`} title={p.business_name} sub={`${p.matched_service ? `Offers: ${p.matched_service}` : p.category?.replace(/_/g, " ") ?? ""}${p.used_before ? " · Booked before" : ""}`} meta={[miles(p.dist), p.price_from != null ? `From ${usd(p.price_from)}` : null, openingLabel(p.next_opening), p.address]}>
+                  <Card key={`${p.source}-${p.id}`} title={p.business_name} sub={`${p.matched_service ? `Offers: ${p.matched_service}` : p.category?.replace(/_/g, " ") ?? ""}${p.used_before ? " · Booked before" : ""}`} note={websiteLine(p)} meta={[miles(p.dist), p.source === "network" && p.price_from != null ? `From ${usd(p.price_from)}` : null, openingLabel(p.next_opening), openNowLabel(p.open_now), p.address]}>
                     {p.source === "network" ? (
                       <Button asChild size="sm" variant="outline"><Link to={`/merchant/${p.id}${bookingQs}`}>View</Link></Button>
                     ) : (
@@ -195,13 +195,14 @@ function Group({ icon, title, children }: { icon: React.ReactNode; title: string
   );
 }
 
-function Card({ title, sub, meta, children }: { title: string; sub?: string | null; meta: (string | null | undefined)[]; children?: React.ReactNode }) {
+function Card({ title, sub, note, meta, children }: { title: string; sub?: string | null; note?: string | null; meta: (string | null | undefined)[]; children?: React.ReactNode }) {
   const m = meta.filter(Boolean).join(" · ");
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-xl border p-3 [overflow-wrap:anywhere]">
       <div className="min-w-0">
         <div className="font-medium">{title}</div>
         {sub && <div className="text-xs leading-relaxed text-muted-foreground">{sub}</div>}
+        {note && <div className="mt-1 text-sm leading-snug">{note}</div>}
         {m && <div className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{m}</div>}
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-end gap-1 border-t pt-2">{children}</div>

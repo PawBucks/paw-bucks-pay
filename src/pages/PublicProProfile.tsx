@@ -10,6 +10,7 @@ import { SEO } from "@/components/SEO";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AREAS, addressInArea, areaPath } from "@/lib/areas";
+import { ProWebsiteDetails } from "@/components/pros/ProWebsiteDetails";
 import { ProLinks } from "@/components/pros/ProLinks";
 import { ClaimListingDialog, sourceLabel } from "@/components/pros/ClaimListingDialog";
 
@@ -66,6 +67,7 @@ export default function PublicProProfile() {
                 </div>
                 <p className="text-xs text-muted-foreground">Details come from public sources and have not been confirmed by this business. <a className="underline" href={p.source_url} target="_blank" rel="noopener noreferrer">{sourceLabel(p.source_url)}</a></p>
               </article>
+              <ProWebsiteDetails listingId={p.id} websiteUrl={p.website_url} />
               <section className="border border-border rounded-md bg-card p-5 space-y-3">
                 <h2 className="font-semibold flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" />Own this business?</h2>
                 <p className="text-sm text-muted-foreground">Claim your profile to update your details, post updates, take bookings and reward your customers with PawBucks. It is free.</p>

@@ -24,7 +24,7 @@ import { useUserLocation } from "@/hooks/useUserLocation";
 import { detectGuidedIntent } from "@/lib/searchQualifiers";
 import { GuidedCareSearch } from "./GuidedCareSearch";
 import { SearchFilters } from "./SearchFilters";
-import { effectiveSort, openingLabel, type NextOpening, type SearchSort } from "@/lib/careSearch";
+import { effectiveSort, openingLabel, openNowLabel, websiteLine, type NextOpening, type SearchSort } from "@/lib/careSearch";
 import { GetQuotes } from "@/components/quotes/GetQuotes";
 import { quoteCandidates } from "@/lib/careQuotes";
 
@@ -63,6 +63,9 @@ type ProviderResult = {
   website_url?: string | null;
   instagram_url?: string | null;
   booking_url?: string | null;
+  site_offer?: string | null;
+  site_checked_at?: string | null;
+  open_now?: boolean | null;
 };
 
 type ProductResult = {
@@ -222,7 +225,8 @@ export function LandingCareSearch() {
                       <ResultCopy
                         title={provider.business_name}
                         sub={provider.matched_service ? `Offers: ${provider.matched_service}` : provider.category?.replace(/_/g, " ")}
-                        meta={[miles(provider.dist), provider.price_from != null ? `From ${usd(provider.price_from)}` : null, openingLabel(provider.next_opening), provider.booking_url ? "Online booking" : null, provider.address]}
+                        note={websiteLine(provider)}
+                        meta={[miles(provider.dist), provider.source === "network" && provider.price_from != null ? `From ${usd(provider.price_from)}` : null, openingLabel(provider.next_opening), openNowLabel(provider.open_now), provider.booking_url ? "Online booking" : null, provider.address]}
                       />
                       {provider.source === "network" ? (
                         <Link className="pl-result-action" to={`/merchant/${provider.id}`} aria-label={`View ${provider.business_name}`}>View</Link>
@@ -298,12 +302,13 @@ function ResultGroup({ title, children }: { title: string; children: React.React
   );
 }
 
-function ResultCopy({ title, sub, meta }: { title: string; sub?: string | null; meta: (string | null | undefined)[] }) {
+function ResultCopy({ title, sub, note, meta }: { title: string; sub?: string | null; note?: string | null; meta: (string | null | undefined)[] }) {
   const details = meta.filter(Boolean).join(" · ");
   return (
     <div className="pl-result-copy">
       <strong>{title}</strong>
       {sub && <span>{sub}</span>}
+      {note && <span>{note}</span>}
       {details && <small>{details}</small>}
     </div>
   );

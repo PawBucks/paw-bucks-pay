@@ -112,8 +112,9 @@
 - [ ] Verify a real shared account invitation end to end (email, signup, accept) — needs a second person with their own inbox.
 
 - [x] Search phase 1: best match / closest / lowest price order, distance limit, shared location, starting prices and next openings; rules checked with rolled-back records, screens checked on phone and desktop.
-- [ ] Search phase 2: read public listings' websites in the background for services, brands, prices, hours and booking links — waits on the owner's go-ahead.
-- [ ] Search phase 3: on-demand nearby website check for uncommon products and services — follows phase 2.
+- [x] Search phase 2: public listings' websites are read in the background (services, products, listed prices, hours, booking links), re-read every 30 days; rules checked with rolled-back records, search and listing pages checked on phone and desktop.
+- [ ] Look at the Website reading progress in the admin Pet Pros screen — needs an administrator's two-step sign-in.
+- [ ] Search phase 3: on-demand nearby website check for uncommon products and services — phase 2 is done; waits on the owner's go-ahead.
 
 - [x] Taken times are hidden from every customer and refused by the server, for new bookings and reschedules; rules checked with rolled-back records, screens checked at phone size with simulated bookings.
 - [x] Business time zones follow the address (all 11 businesses now Pacific); reminders, no-show checks and booking emails use the business's time zone.

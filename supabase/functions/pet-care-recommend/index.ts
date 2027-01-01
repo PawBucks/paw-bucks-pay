@@ -152,7 +152,7 @@ Deno.serve(async (req) => {
         ref, kind: "provider", id: p.id, source: p.source, title: clean(p.business_name, 120),
         sub: clean(p.matched_service ? `Offers: ${p.matched_service}` : label(p.category), 120) || null,
         price: null, merchant_id: p.source === "network" ? p.id : null, phone: p.phone ?? null, address: p.address ?? null,
-        dist: p.dist ?? null, detail: clean(`${p.category ?? ""} ${p.matched_service ?? ""} ${p.description ?? ""}`, 300),
+        dist: p.dist ?? null, detail: clean(`${p.category ?? ""} ${p.matched_service ?? ""} ${p.description ?? ""} ${p.site_offer ? `Its website lists: ${p.site_offer}` : ""}`, 300),
       });
     }
   }
