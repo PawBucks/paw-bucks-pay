@@ -63,18 +63,18 @@ serve(async (req) => {
     // Generate invite token and update the invitation record
     const inviteToken = generateInviteToken();
     
-    const { error: updateError } = await supabaseAdmin
+    const { data: saved, error: updateError } = await supabaseAdmin
       .from("shared_account_members")
       .update({ invite_token: inviteToken })
       .eq("owner_id", user.id)
       .eq("member_email", inviteeEmail.toLowerCase())
-      .eq("status", "pending");
+      .eq("status", "pending")
+      .select("id");
 
-    if (updateError) {
-      logStep("Failed to update invite token", { error: updateError });
-      // Don't fail - continue with invitation without token
-    } else {
-      logStep("Invite token saved", { inviteToken: inviteToken.substring(0, 8) + "..." });
+    // Only email people who have an open invitation from this account; otherwise the link would not work.
+    if (updateError || !saved?.length) {
+      logStep("No open invitation to send", { error: updateError });
+      throw new Error("No open invitation for this email address");
     }
 
     logStep("Sending invitation email", { inviteeEmail, inviterName });
@@ -118,13 +118,13 @@ serve(async (req) => {
                 </div>
                 
                 <p style="font-size: 14px; color: #666; margin: 0 0 24px 0;">
-                  Click the button below to create your account and automatically join their shared account:
+                  Create your account or sign in with this email address, then choose <strong>Accept invitation</strong>:
                 </p>
                 
                 <!-- CTA Button -->
                 <div style="text-align: center; margin-top: 32px;">
                   <a href="${signupUrl}" style="display: inline-block; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-weight: 600; font-size: 16px;">
-                    Accept Invitation & Join
+                    View Invitation
                   </a>
                 </div>
                 

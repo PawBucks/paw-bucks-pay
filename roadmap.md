@@ -108,4 +108,5 @@
 - [x] Merchant campaigns use fixed message templates with listed options; the server writes the text and rejects anything else.
 - [ ] Vets can create their own care shares and mark consents signed, which opens pet records — found during the security fixes, waiting on the owner's go-ahead.
 - [x] Shared account members and owners can tag each other’s pets in Community posts; server rules checked with rolled-back records.
-- [ ] Shared account invitations: people invited before they had a PawBucks account cannot join, and declining fails — found while adding pet tagging, waiting on the owner’s go-ahead.
+- [x] Shared account invitations: matched by confirmed email so people invited before signup can join; declining works; the sharing card is back on Profile.
+- [ ] Verify a real shared account invitation end to end (email, signup, accept) — needs a second person with their own inbox.

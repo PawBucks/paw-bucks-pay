@@ -19453,6 +19453,14 @@ export type Database = {
         Args: { p_merchant_id: string }
         Returns: string
       }
+      get_my_share_invitations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          invited_at: string
+          owner_name: string
+        }[]
+      }
       get_pawbucks_breakdown: {
         Args: { p_user_id: string }
         Returns: {
@@ -19497,6 +19505,11 @@ export type Database = {
           full_name: string
           id: string
         }[]
+      }
+      get_share_invitation_owner: { Args: { p_token: string }; Returns: string }
+      get_shared_account_owner_name: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       get_spendable_pawbucks: { Args: { p_user_id: string }; Returns: number }
       get_taggable_pets: {
@@ -19746,6 +19759,10 @@ export type Database = {
           p_reply: string
         }
         Returns: undefined
+      }
+      respond_share_invitation: {
+        Args: { p_accept: boolean; p_invitation: string }
+        Returns: string
       }
       respond_to_brand_campaign_invitation: {
         Args: { p_accept: boolean; p_invitation_id: string }

@@ -177,73 +177,14 @@ const Auth = () => {
  if (!inviteToken) return;
  
  try {
- const { data: invite } = await supabase
- .from("shared_account_members")
- .select("owner_id, status")
- .eq("invite_token", inviteToken)
- .eq("status","pending")
- .maybeSingle();
-
- if (invite) {
- const { data: ownerProfile } = await supabase
- .from("profiles")
- .select("full_name, email")
- .eq("id", invite.owner_id)
- .single();
-
- setInviteInfo({
- ownerName: ownerProfile?.full_name || ownerProfile?.email ||"A PawBucks member",
- });
- }
+ const { data: ownerName } = await supabase.rpc("get_share_invitation_owner", { p_token: inviteToken });
+ if (ownerName) setInviteInfo({ ownerName });
  } catch (err) {
  console.warn("Failed to load invite info:", err);
  }
  };
 
  loadInviteInfo();
- }, [inviteToken]);
-
- // Helper function to accept invite after authentication
- const acceptInviteIfPresent = useCallback(async (userId: string, userEmail: string) => {
- if (!inviteToken) return;
-
- try {
- // Find the invitation by token
- const { data: invite, error: findError } = await supabase
- .from("shared_account_members")
- .select("id, member_email, status")
- .eq("invite_token", inviteToken)
- .eq("status","pending")
- .maybeSingle();
-
- if (findError || !invite) {
- console.warn("Invite not found or already used:", findError);
- return;
- }
-
- // Accept the invitation - update with user's ID and mark as accepted
- const { error: acceptError } = await supabase
- .from("shared_account_members")
- .update({
- member_id: userId,
- member_email: userEmail.toLowerCase(),
- status:"accepted",
- accepted_at: new Date().toISOString(),
- })
- .eq("id", invite.id);
-
- if (acceptError) {
- console.error("Failed to accept invitation:", acceptError);
- toast.error("Failed to join the shared account. Please try accepting from your dashboard.");
- } else {
- toast.success("You've joined the shared PawBucks account!", {
- description:"You now have access to the shared wallet.",
- duration: 5000,
- });
- }
- } catch (err) {
- console.error("Error accepting invite:", err);
- }
  }, [inviteToken]);
 
  // Helper function to redirect user based on their actual stored role/type.
@@ -481,12 +422,6 @@ const Auth = () => {
   // Use the user returned directly by signInWithPassword — no extra getSession() roundtrip.
   const loggedInUser = signInData?.user ?? null;
 
-  // Accept invitation in background — don't block the redirect.
-  if (loggedInUser && inviteToken) {
-  acceptInviteIfPresent(loggedInUser.id, validatedData.email)
-  .catch((e) => console.warn("acceptInviteIfPresent failed:", e));
-  }
-
   toast.success("Signed in successfully!");
 
   // Defer biometric enrollment check — never block redirect on a dynamic import.
@@ -504,9 +439,6 @@ const Auth = () => {
   // If there's a specific redirect URL, use it (e.g., invoice payment)
   if (redirectUrl) {
   navigate(redirectUrl);
-  } else if (inviteToken) {
-  // If they joined via invite, go directly to dashboard
-  navigate(ROUTES.DASHBOARD);
   } else {
     await redirectBasedOnRole(loggedInUser.id, undefined, false);
   }
@@ -646,7 +578,7 @@ const Auth = () => {
  <span className="h-4 w-4 text-warning" aria-hidden="true">👥</span>
  <AlertDescription className="text-warning">
  <strong>{inviteInfo.ownerName}</strong> has invited you to share their PawBucks account! 
- Sign up or sign in to accept the invitation automatically.
+ Sign up or sign in with the email address the invitation was sent to, then choose Accept.
  </AlertDescription>
  </Alert>
  )}

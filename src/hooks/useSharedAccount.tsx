@@ -44,15 +44,11 @@ export const useSharedAccount = (userId: string | undefined): SharedAccountInfo 
  }
 
  if (membership?.owner_id) {
- const { data: ownerProfile } = await supabase
- .from("profiles")
- .select("full_name, email")
- .eq("id", membership.owner_id)
- .single();
+ const { data: name } = await supabase.rpc("get_shared_account_owner_name");
 
  setIsSharedMember(true);
  setOwnerId(membership.owner_id);
- setOwnerName(ownerProfile?.full_name || ownerProfile?.email || null);
+ setOwnerName(name || "the account owner");
  } else {
  setIsSharedMember(false);
  setOwnerId(null);

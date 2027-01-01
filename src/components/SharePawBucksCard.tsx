@@ -5,6 +5,7 @@ import { Button } from"@/components/ui/button";
 import { Input } from"@/components/ui/input";
 import { Check, X, Trash2, Info } from "lucide-react";
 import { toast } from"sonner";
+import { useRespondToShareInvitation, useShareInvitations } from "@/hooks/useShareInvitations";
 import { useSharedAccount } from"@/hooks/useSharedAccount";
 import {
  Dialog,
@@ -27,16 +28,8 @@ type SharedMember = {
  accepted_at: string | null;
 };
 
-type PendingInvite = SharedMember & {
- owner_profile?: {
- full_name: string;
- email: string;
- };
-};
-
 const SharePawBucksCardComponent = () => {
  const [sharedMembers, setSharedMembers] = useState<SharedMember[]>([]);
- const [pendingInvites, setPendingInvites] = useState<PendingInvite[]>([]);
  const [email, setEmail] = useState("");
  const [loading, setLoading] = useState(true);
  const [inviting, setInviting] = useState(false);
@@ -46,6 +39,8 @@ const SharePawBucksCardComponent = () => {
  // Check if user is a shared member (not an owner)
  const sharedAccount = useSharedAccount(currentUserId || undefined);
  const isSharedMember = sharedAccount.isSharedMember;
+ const { data: pendingInvites = [] } = useShareInvitations(currentUserId || undefined);
+ const respond = useRespondToShareInvitation(currentUserId || undefined);
 
  const loadSharedMembers = useCallback(async () => {
  try {
@@ -63,40 +58,6 @@ const SharePawBucksCardComponent = () => {
 
  setSharedMembers(members || []);
 
- // Get invites sent to me
- const { data: profile } = await supabase
- .from("profiles")
- .select("email")
- .eq("id", user.id)
- .single();
-
- if (profile?.email) {
- const { data: invites } = await supabase
- .from("shared_account_members")
- .select("*")
- .eq("member_email", profile.email)
- .eq("status","pending");
-
- if (invites && invites.length > 0) {
- // Fetch owner profiles
- const ownerIds = invites.map(i => i.owner_id);
- const { data: ownerProfiles } = await supabase
- .from("profiles")
- .select("id, full_name, email")
- .in("id", ownerIds);
-
- const profileMap = new Map(ownerProfiles?.map(p => [p.id, p]) || []);
- 
- const enrichedInvites = invites.map(invite => ({
- ...invite,
- owner_profile: profileMap.get(invite.owner_id),
- }));
-
- setPendingInvites(enrichedInvites);
- } else {
- setPendingInvites([]);
- }
- }
  } catch (error) {
  console.error("Error loading shared members:", error);
  } finally {
@@ -114,6 +75,8 @@ const SharePawBucksCardComponent = () => {
  return;
  }
 
+ const inviteEmail = email.trim().toLowerCase();
+
  // Check limit of 2 members
  if (sharedMembers.length >= 2) {
  toast.error("You can only share with up to 2 members");
@@ -124,6 +87,10 @@ const SharePawBucksCardComponent = () => {
  try {
  const { data: { user } } = await supabase.auth.getUser();
  if (!user) throw new Error("Not authenticated");
+ if (inviteEmail === user.email?.toLowerCase()) {
+ toast.error("Enter someone else's email address");
+ return;
+ }
 
  // Get inviter's profile for the email
  const { data: inviterProfile } = await supabase
@@ -137,7 +104,7 @@ const SharePawBucksCardComponent = () => {
  .from("shared_account_members")
  .select("id")
  .eq("owner_id", user.id)
- .eq("member_email", email.toLowerCase())
+ .eq("member_email", inviteEmail)
  .maybeSingle();
 
  if (existing) {
@@ -146,20 +113,12 @@ const SharePawBucksCardComponent = () => {
  return;
  }
 
- // Check if the email exists in profiles
- const { data: memberProfile } = await supabase
- .from("profiles")
- .select("id")
- .eq("email", email.toLowerCase())
- .maybeSingle();
-
  // Insert the invitation record
  const { error } = await supabase
  .from("shared_account_members")
  .insert({
  owner_id: user.id,
- member_email: email.toLowerCase(),
- member_id: memberProfile?.id || null,
+ member_email: inviteEmail,
  status:"pending",
  });
 
@@ -168,7 +127,7 @@ const SharePawBucksCardComponent = () => {
  // Send invitation email via edge function
  const { error: emailError } = await supabase.functions.invoke("send-share-invitation", {
  body: {
- inviteeEmail: email.toLowerCase(),
+ inviteeEmail: inviteEmail,
  inviterName: inviterProfile?.full_name || null,
  inviterEmail: inviterProfile?.email || user.email,
  },
@@ -208,28 +167,16 @@ const SharePawBucksCardComponent = () => {
  }
  }, [loadSharedMembers]);
 
- const handleRespondToInvite = useCallback(async (inviteId: string, accept: boolean) => {
+ const handleRespondToInvite = async (id: string, accept: boolean) => {
  try {
- const { data: { user } } = await supabase.auth.getUser();
- if (!user) throw new Error("Not authenticated");
-
- const { error } = await supabase
- .from("shared_account_members")
- .update({
- status: accept ?"accepted" :"declined",
- member_id: accept ? user.id : null,
- accepted_at: accept ? new Date().toISOString() : null,
- })
- .eq("id", inviteId);
-
- if (error) throw error;
-
- toast.success(accept ?"Invitation accepted!" :"Invitation declined");
- loadSharedMembers();
- } catch (error: any) {
- toast.error("Failed to respond to invitation");
+ await respond.mutateAsync({ id, accept });
+ // A full load makes every screen pick up the shared wallet and pets.
+ if (accept) window.location.reload();
+ else toast.success("Invitation declined");
+ } catch (error) {
+ toast.error((error as Error)?.message || "We couldn't save your answer. Please try again.");
  }
- }, [loadSharedMembers]);
+ };
 
  const getStatusBadge = (status: string) => {
  switch (status) {
@@ -250,9 +197,9 @@ const SharePawBucksCardComponent = () => {
 
  return (
  <GradientCard className="md:col-span-3">
- <div className="flex items-center justify-between mb-4">
+ <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
  <div className="flex items-center gap-2">
- <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+ <div className="w-10 h-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
  <span className="w-5 h-5 text-primary" aria-hidden="true">👥</span>
  </div>
  <div>
@@ -267,7 +214,7 @@ const SharePawBucksCardComponent = () => {
  {!isSharedMember && (
  <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
  <DialogTrigger asChild>
- <Button size="sm" className="gap-1" disabled={sharedMembers.length >= 2}>
+ <Button size="sm" className="gap-1 shrink-0" disabled={sharedMembers.length >= 2}>
  <span className="w-4 h-4" aria-hidden="true">👤</span>
  Add Member
  </Button>
@@ -322,24 +269,26 @@ const SharePawBucksCardComponent = () => {
  {pendingInvites.map((invite) => (
  <div
  key={invite.id}
- className="flex items-center justify-between p-2 bg-background rounded"
+ className="flex flex-wrap items-center justify-between gap-2 p-2 bg-background rounded"
  >
  <span className="text-sm">
- {invite.owner_profile?.full_name || invite.owner_profile?.email ||"Someone"} wants to share PawBucks with you
+ {invite.owner_name} wants to share PawBucks with you
  </span>
  <div className="flex gap-2">
  <Button
  size="sm"
+ disabled={respond.isPending}
  variant="outline"
  onClick={() => handleRespondToInvite(invite.id, false)}
  >
- <X className="w-4 h-4" />
+ Decline
  </Button>
  <Button
  size="sm"
+ disabled={respond.isPending}
  onClick={() => handleRespondToInvite(invite.id, true)}
  >
- <Check className="w-4 h-4" />
+ Accept
  </Button>
  </div>
  </div>
@@ -362,13 +311,13 @@ const SharePawBucksCardComponent = () => {
  className="flex items-center justify-between p-3 bg-muted rounded-lg"
  >
  <div className="flex items-center gap-3">
- <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+ <div className="w-8 h-8 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
  <span className="w-4 h-4 text-primary" aria-hidden="true">📧</span>
  </div>
  <div>
- <span className="text-sm font-medium">{member.member_email}</span>
+ <span className="text-sm font-medium break-all">{member.member_email}</span>
  <p className="text-xs text-muted-foreground">
- Invited {new Date(member.invited_at).toLocaleDateString()}
+ Invited {new Date(member.invited_at).toLocaleDateString("en-US", { timeZone: "America/New_York" })}
  </p>
  </div>
  </div>
@@ -377,6 +326,7 @@ const SharePawBucksCardComponent = () => {
  <Button
  variant="ghost"
  size="icon"
+ aria-label={`Remove ${member.member_email}`}
  className="h-8 w-8 text-destructive hover:text-destructive"
  onClick={() => handleRemoveMember(member.id)}
  >

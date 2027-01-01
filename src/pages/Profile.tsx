@@ -16,6 +16,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { SponsoredAdBar } from "@/components/SponsoredAdBar";
 import { FeedbackButton } from "@/components/FeedbackButton";
 import { PullToRefresh } from "@/components/PullToRefresh";
+import { SharePawBucksCard } from "@/components/SharePawBucksCard";
 import { DeleteMyAccountCard } from "@/components/profile/DeleteMyAccountCard";
 import {
   LogOut,
@@ -531,6 +532,9 @@ const Profile = () => {
                 })}
               </div>
             </GradientCard>
+
+            {/* Shared account */}
+            <div className="mb-5"><SharePawBucksCard /></div>
 
             {/* Sign out */}
             <Button
