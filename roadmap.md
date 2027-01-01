@@ -121,4 +121,4 @@
 - [ ] Verify a real reminder and booking email end to end — waits for the first real booking.
 
 - [x] Cat breed guides: 50 pages with sourced facts and grooming estimates from local cat prices, linked separately from Dog breeds, in the sitemap and built for search engines.
-- [ ] Search ignores the word "cat", so dog-only businesses can top cat searches, and "sitter" can match "Sit Means Sit" training — waits on the owner's go-ahead.
+- [x] Species-aware search: explicit cat/dog wording boosts matching business and website evidence without hiding neutral listings; pet-sitter searches favor real sitting services. SQL fixtures, 279 app tests and desktop/phone checks passed.

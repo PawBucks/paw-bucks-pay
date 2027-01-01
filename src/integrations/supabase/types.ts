@@ -19766,14 +19766,33 @@ export type Database = {
           weight: number
         }[]
       }
+      pet_search_intent_boost: {
+        Args: {
+          _category: string
+          _doc: string
+          _query: string
+          _site_offer?: string
+        }
+        Returns: number
+      }
       pet_search_roots: { Args: { p_query: string }; Returns: string[] }
       pet_search_score: {
         Args: { p_doc: string; p_roots: string[] }
         Returns: number
       }
+      pet_search_species: { Args: { _query: string }; Returns: string }
       pet_site_query: {
         Args: { _op: string; _roots: string[]; _weight: string }
         Returns: unknown
+      }
+      pet_species_boost: {
+        Args: {
+          _doc: string
+          _has_cat?: boolean
+          _has_dog?: boolean
+          _species: string
+        }
+        Returns: number
       }
       process_checkin: {
         Args: { p_token: string; p_user_id: string }
