@@ -11478,6 +11478,87 @@ export type Database = {
         }
         Relationships: []
       }
+      pet_pro_site_items: {
+        Row: {
+          id: number
+          label: string
+          listing_id: string
+          page_url: string
+          price: number | null
+          section: string | null
+          tsv: unknown
+        }
+        ComputedFields: never
+        Insert: {
+          id?: never
+          label: string
+          listing_id: string
+          page_url: string
+          price?: number | null
+          section?: string | null
+          tsv?: never
+        }
+        Update: {
+          id?: never
+          label?: string
+          listing_id?: string
+          page_url?: string
+          price?: number | null
+          section?: string | null
+          tsv?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_pro_site_items_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "public_pet_pros"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_pro_sites: {
+        Row: {
+          checked_at: string | null
+          failures: number
+          hours: Json | null
+          listing_id: string
+          next_check_at: string
+          pages: number
+          rendered_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string | null
+          failures?: number
+          hours?: Json | null
+          listing_id: string
+          next_check_at?: string
+          pages?: number
+          rendered_at?: string | null
+          status?: string
+        }
+        Update: {
+          checked_at?: string | null
+          failures?: number
+          hours?: Json | null
+          listing_id?: string
+          next_check_at?: string
+          pages?: number
+          rendered_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_pro_sites_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
+            referencedRelation: "public_pet_pros"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pet_profiles: {
         Row: {
           age_estimate: string | null
@@ -19027,6 +19108,15 @@ export type Database = {
       checkin_date: { Args: { ts: string }; Returns: string }
       claim_brand_account: { Args: { p_token: string }; Returns: Json }
       claim_pet_fund_spot: { Args: { p_cluster_id: string }; Returns: string }
+      claim_pet_pro_sites: {
+        Args: { _limit: number }
+        Returns: {
+          address: string
+          listing_id: string
+          needs_booking: boolean
+          website_url: string
+        }[]
+      }
       close_care_quote: {
         Args: { p_recipient?: string; p_request: string }
         Returns: undefined
@@ -19488,6 +19578,7 @@ export type Database = {
         Returns: Json
       }
       get_pet_digital_id: { Args: { p_token: string }; Returns: Json }
+      get_pet_pro_site_details: { Args: { _listing_id: string }; Returns: Json }
       get_pet_social_profile: { Args: { p_pet_id: string }; Returns: Json }
       get_petfest_passport_booths_admin: {
         Args: Record<PropertyKey, never>
@@ -19663,6 +19754,11 @@ export type Database = {
       normalize_email: { Args: { raw_email: string }; Returns: string }
       pet_follow_stats: { Args: { p_pet_id: string }; Returns: Json }
       pet_followers: { Args: { p_pet_id: string }; Returns: Json }
+      pet_pro_open_now: {
+        Args: { _hours: Json; _tz: string }
+        Returns: boolean
+      }
+      pet_pro_site_progress: { Args: Record<PropertyKey, never>; Returns: Json }
       pet_search_affinity: {
         Args: { p_uid: string }
         Returns: {
@@ -19674,6 +19770,10 @@ export type Database = {
       pet_search_score: {
         Args: { p_doc: string; p_roots: string[] }
         Returns: number
+      }
+      pet_site_query: {
+        Args: { _op: string; _roots: string[]; _weight: string }
+        Returns: unknown
       }
       process_checkin: {
         Args: { p_token: string; p_user_id: string }
@@ -19862,6 +19962,19 @@ export type Database = {
       revoke_pet_digital_id_token: { Args: { p_pet_id: string }; Returns: Json }
       save_pet_care_card: {
         Args: { p_notes: Json; p_pet: string }
+        Returns: undefined
+      }
+      save_pet_pro_site: {
+        Args: {
+          _booking_url: string
+          _hours: Json
+          _items: Json
+          _listing_id: string
+          _pages: number
+          _rendered: boolean
+          _status: string
+          _website_url: string
+        }
         Returns: undefined
       }
       save_visit_report: {
