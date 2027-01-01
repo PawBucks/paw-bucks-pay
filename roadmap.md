@@ -132,3 +132,5 @@
 - [x] Add still-photo attachments to Business Updates and combine visible business/Community photos with customer review photos on the profile.
 - [x] Verify photo upload failure handling, gallery navigation and visibility: 344 tests passed, rolled-back ownership/block/moderation checks passed, real existing photos loaded on desktop/phone.
 - [ ] Verify a new attached-photo Business Update from a real business account — available sign-in is a pet owner; upload and publication were checked with mocks and rolled-back server records.
+
+- [x] Remove profile Latest updates and combine business photos/videos and review photos in Photos/Videos; real existing video playback and photo navigation verified on desktop/phone, guest permissions unchanged, 345 tests passed.

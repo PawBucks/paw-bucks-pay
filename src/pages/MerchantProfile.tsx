@@ -1,7 +1,6 @@
 import { trackCareAction } from "@/lib/careActions";
 import { useState, useMemo, useCallback, useEffect, memo, useRef } from "react";
 import { useParams, useNavigate, Link, useSearchParams } from "react-router-dom";
-import { BusinessUpdates } from "@/components/business/BusinessUpdates";
 import { useAuth } from "@/hooks/useAuth";
 import { useOptimizedQuery } from "@/hooks/useOptimizedQuery";
 import { supabase } from "@/integrations/supabase/client";
@@ -581,8 +580,6 @@ const MerchantProfile = memo(() => {
             </div>
           </section>
 
-          {merchantId && <div className="px-4 pt-4"><BusinessUpdates merchantId={merchantId} /></div>}
-
           {/* ══════ Acquisition-only notice ══════ */}
           {acquisitionOnly && (
             <div className="bg-accent/5 border-b border-accent/20 px-4 py-3">
@@ -730,10 +727,10 @@ const MerchantProfile = memo(() => {
                   </div>
                 )}
 
-                {/* Photos */}
+                {/* Photos and videos */}
                 {merchantId && (
                   <div>
-                    <h3 className="text-xl font-extrabold tracking-tight mb-3">Photos</h3>
+                    <h3 className="text-xl font-extrabold tracking-tight mb-3">Photos/Videos</h3>
                     <PhotoGallery merchantId={merchantId} />
                   </div>
                 )}
