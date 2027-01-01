@@ -505,6 +505,13 @@
       "when": 1798821126115,
       "tag": "0071_share_invitation_matching",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798824845056,
+      "tag": "0072_search_sorting_radius_openings",
+      "breakpoints": true
     }
   ]
 }

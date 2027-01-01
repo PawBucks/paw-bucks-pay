@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -23,12 +23,25 @@ async function persistLastKnownLocation(latitude: number, longitude: number) {
 
 export type UserLocation = { latitude: number; longitude: number } | null;
 
+// One location for the whole visit, so sharing it in one search carries to the next screen.
+// Kept in memory only: a reload asks again.
+let sharedLocation: UserLocation = null;
+const listeners = new Set<() => void>();
+const setSharedLocation = (next: UserLocation) => {
+  sharedLocation = next;
+  listeners.forEach((notify) => notify());
+};
+const subscribe = (notify: () => void) => {
+  listeners.add(notify);
+  return () => { listeners.delete(notify); };
+};
+
 /**
  * Browser geolocation hook with high-accuracy → low-accuracy fallback
  * and friendly toasts. Returns the resolved coords or null.
  */
 export function useUserLocation() {
-  const [userLocation, setUserLocation] = useState<UserLocation>(null);
+  const userLocation = useSyncExternalStore(subscribe, () => sharedLocation, () => null);
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
@@ -44,7 +57,7 @@ export function useUserLocation() {
     setLocationError(null);
 
     const onSuccess = (position: GeolocationPosition) => {
-      setUserLocation({
+      setSharedLocation({
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
       });

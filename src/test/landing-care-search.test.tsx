@@ -65,6 +65,8 @@ describe("LandingCareSearch", () => {
       p_user_lat: null,
       p_user_lng: null,
       p_limit: 6,
+      p_sort: "best",
+      p_radius_miles: null,
     });
   });
 

@@ -110,3 +110,7 @@
 - [x] Shared account members and owners can tag each other’s pets in Community posts; server rules checked with rolled-back records.
 - [x] Shared account invitations: matched by confirmed email so people invited before signup can join; declining works; the sharing card is back on Profile.
 - [ ] Verify a real shared account invitation end to end (email, signup, accept) — needs a second person with their own inbox.
+
+- [x] Search phase 1: best match / closest / lowest price order, distance limit, shared location, starting prices and next openings; rules checked with rolled-back records, screens checked on phone and desktop.
+- [ ] Search phase 2: read public listings' websites in the background for services, brands, prices, hours and booking links — waits on the owner's go-ahead.
+- [ ] Search phase 3: on-demand nearby website check for uncommon products and services — follows phase 2.

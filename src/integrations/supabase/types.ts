@@ -19204,6 +19204,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      geo_miles: {
+        Args: { lat1: number; lat2: number; lng1: number; lng2: number }
+        Returns: number
+      }
       get_accountant_invitation_token: {
         Args: { p_invitation_id: string }
         Returns: string
@@ -19854,6 +19858,8 @@ export type Database = {
         Args: {
           p_limit?: number
           p_query: string
+          p_radius_miles?: number
+          p_sort?: string
           p_user_lat?: number
           p_user_lng?: number
         }
@@ -19867,6 +19873,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      service_next_opening: { Args: { _service_id: string }; Returns: Json }
       set_business_update_auto_renew: {
         Args: { p_enabled: boolean }
         Returns: Json

@@ -18,10 +18,13 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { formatDistance } from "@/lib/geo";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useUserLocation } from "@/hooks/useUserLocation";
 import { detectGuidedIntent } from "@/lib/searchQualifiers";
 import { GuidedCareSearch } from "./GuidedCareSearch";
+import { SearchFilters } from "./SearchFilters";
+import { effectiveSort, openingLabel, type NextOpening, type SearchSort } from "@/lib/careSearch";
 import { GetQuotes } from "@/components/quotes/GetQuotes";
 import { quoteCandidates } from "@/lib/careQuotes";
 
@@ -43,6 +46,7 @@ type ServiceResult = {
   price?: number | null;
   duration_minutes?: number | null;
   dist?: number | null;
+  next_opening?: NextOpening;
 };
 
 type ProviderResult = {
@@ -51,6 +55,8 @@ type ProviderResult = {
   business_name: string;
   category?: string | null;
   matched_service?: string | null;
+  price_from?: number | null;
+  next_opening?: NextOpening;
   address?: string | null;
   phone?: string | null;
   dist?: number | null;
@@ -66,6 +72,7 @@ type ProductResult = {
   business_name?: string | null;
   category?: string | null;
   price?: number | null;
+  in_stock?: boolean;
 };
 
 type PlaceResult = {
@@ -74,6 +81,7 @@ type PlaceResult = {
   area?: string | null;
   tag_label?: string | null;
   leash_rules?: string | null;
+  dist?: number | null;
 };
 
 type SearchResults = {
@@ -83,8 +91,7 @@ type SearchResults = {
   places: PlaceResult[];
 };
 
-const miles = (distance?: number | null) =>
-  distance == null ? null : `${distance < 10 ? distance.toFixed(1) : Math.round(distance)} mi`;
+const miles = (distance?: number | null) => formatDistance(distance ?? undefined) || null;
 const usd = (amount?: number | null) => (amount == null ? null : `$${Number(amount).toFixed(2)}`);
 const directions = (destination: string) =>
   `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
@@ -96,9 +103,13 @@ export function LandingCareSearch() {
   const { userLocation, locationLoading, requestLocation } = useUserLocation();
   const latitude = userLocation?.latitude ?? null;
   const longitude = userLocation?.longitude ?? null;
+  const [chosenSort, setChosenSort] = useState<SearchSort | null>(null);
+  const [chosenRadius, setRadius] = useState<number | null>(null);
+  const sort = effectiveSort(chosenSort, !!userLocation);
+  const radius = userLocation ? chosenRadius : null;
 
   const { data, isFetching, isError } = useQuery({
-    queryKey: ["landing-pet-care-search", query, latitude, longitude],
+    queryKey: ["landing-pet-care-search", query, latitude, longitude, sort, radius],
     enabled: query.length >= 2,
     staleTime: 60_000,
     queryFn: async () => {
@@ -107,16 +118,22 @@ export function LandingCareSearch() {
         p_user_lat: latitude,
         p_user_lng: longitude,
         p_limit: 6,
+        p_sort: sort,
+        p_radius_miles: radius,
       } as any);
       if (error) throw error;
       return results as unknown as SearchResults;
     },
   });
 
-  const showAll = () => {
-    const value = text.trim();
-    navigate(value ? `/discover?q=${encodeURIComponent(value)}` : "/discover");
+  const resultsPath = (value: string) => {
+    if (!value) return "/discover";
+    const params = new URLSearchParams({ q: value });
+    if (chosenSort) params.set("sort", chosenSort);
+    if (radius) params.set("within", String(radius));
+    return `/discover?${params}`;
   };
+  const showAll = () => navigate(resultsPath(text.trim()));
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -126,7 +143,7 @@ export function LandingCareSearch() {
   const total = data
     ? data.services.length + data.products.length + data.providers.length + data.places.length
     : 0;
-  const allResultsPath = `/discover?q=${encodeURIComponent(query || text.trim())}`;
+  const allResultsPath = resultsPath(query || text.trim());
   const guidedIntent = detectGuidedIntent(query);
 
   return (
@@ -184,7 +201,14 @@ export function LandingCareSearch() {
 
       {query.length >= 2 && data && (
         <div className="pl-discovery-results" aria-live="polite">
-          {total === 0 && !isFetching ? (
+          <SearchFilters sort={sort} onSort={setChosenSort} radius={radius} onRadius={setRadius}
+            located={!!userLocation} locating={locationLoading} onLocate={requestLocation} />
+          {total === 0 && !isFetching && radius ? (
+            <div className="pl-discovery-empty">
+              <strong>Nothing for “{query}” within {radius} miles</strong>
+              <button type="button" className="pl-result-action self-start" onClick={() => setRadius(null)}>Show any distance</button>
+            </div>
+          ) : total === 0 && !isFetching ? (
             <div className="pl-discovery-empty">
               <strong>No matches for “{query}”</strong>
               <span>Try a broader term like “walker”, “groomer” or “pet store”.</span>
@@ -197,8 +221,8 @@ export function LandingCareSearch() {
                     <div className="pl-result-row" key={`${provider.source}-${provider.id}`}>
                       <ResultCopy
                         title={provider.business_name}
-                        sub={provider.matched_service ? `Offers: ${provider.matched_service}` : provider.category}
-                        meta={[miles(provider.dist), provider.address]}
+                        sub={provider.matched_service ? `Offers: ${provider.matched_service}` : provider.category?.replace(/_/g, " ")}
+                        meta={[miles(provider.dist), provider.price_from != null ? `From ${usd(provider.price_from)}` : null, openingLabel(provider.next_opening), provider.booking_url ? "Online booking" : null, provider.address]}
                       />
                       {provider.source === "network" ? (
                         <Link className="pl-result-action" to={`/merchant/${provider.id}`} aria-label={`View ${provider.business_name}`}>View</Link>
@@ -217,7 +241,7 @@ export function LandingCareSearch() {
                       <ResultCopy
                         title={service.name}
                         sub={`${service.business_name}${service.duration_minutes ? ` · ${service.duration_minutes} min` : ""}`}
-                        meta={[usd(service.price), miles(service.dist)]}
+                        meta={[usd(service.price), miles(service.dist), openingLabel(service.next_opening)]}
                       />
                       <Link className="pl-result-action" to={`/merchant/${service.merchant_id}?intent=book`} aria-label={`View ${service.name}`}>View</Link>
                     </div>
@@ -229,7 +253,7 @@ export function LandingCareSearch() {
                 <ResultGroup title="Food & products">
                   {data.products.map((product) => (
                     <div className="pl-result-row" key={product.id}>
-                      <ResultCopy title={product.name} sub={product.business_name ?? "PawBucks Store"} meta={[usd(product.price), product.category]} />
+                      <ResultCopy title={product.name} sub={product.business_name ?? "PawBucks Store"} meta={[usd(product.price), product.in_stock === false ? "Out of stock" : null, product.category]} />
                       <Link className="pl-result-action" to={product.merchant_id ? `/merchant/${product.merchant_id}` : `/pet-store/${product.id}`} aria-label={`View ${product.name}`}>View</Link>
                     </div>
                   ))}
@@ -240,7 +264,7 @@ export function LandingCareSearch() {
                 <ResultGroup title="Places & activities">
                   {data.places.map((place) => (
                     <div className="pl-result-row" key={place.id}>
-                      <ResultCopy title={place.name} sub={place.area} meta={[place.tag_label, place.leash_rules]} />
+                      <ResultCopy title={place.name} sub={place.area} meta={[miles(place.dist), place.tag_label, place.leash_rules]} />
                       <a className="pl-result-action" href={directions(`${place.name} ${place.area ?? ""}`)} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${place.name}`}>
                         <Navigation className="h-3.5 w-3.5" aria-hidden="true" /> Go
                       </a>
