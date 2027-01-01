@@ -114,3 +114,7 @@
 - [x] Search phase 1: best match / closest / lowest price order, distance limit, shared location, starting prices and next openings; rules checked with rolled-back records, screens checked on phone and desktop.
 - [ ] Search phase 2: read public listings' websites in the background for services, brands, prices, hours and booking links — waits on the owner's go-ahead.
 - [ ] Search phase 3: on-demand nearby website check for uncommon products and services — follows phase 2.
+
+- [x] Taken times are hidden from every customer and refused by the server, for new bookings and reschedules; rules checked with rolled-back records, screens checked at phone size with simulated bookings.
+- [x] Business time zones follow the address (all 11 businesses now Pacific); reminders, no-show checks and booking emails use the business's time zone.
+- [ ] Verify a real reminder and booking email end to end — waits for the first real booking.
