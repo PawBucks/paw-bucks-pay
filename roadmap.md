@@ -128,3 +128,7 @@
 
 - [x] Extend owner desktop presentation to consumer profiles, storefronts, booking, guides and secondary pages; mobile and merchant accounts remain outside the redesign.
 - [x] Expanded route tests (335 tests passed) and isolated browser checks for business/listing profiles, booking, storefronts, guides, legal pages, scan and bookings; owner navigation, phone restoration and merchant/vet/brand/admin isolation passed. Live account data and every individual page were not exercised.
+
+- [x] Add still-photo attachments to Business Updates and combine visible business/Community photos with customer review photos on the profile.
+- [x] Verify photo upload failure handling, gallery navigation and visibility: 344 tests passed, rolled-back ownership/block/moderation checks passed, real existing photos loaded on desktop/phone.
+- [ ] Verify a new attached-photo Business Update from a real business account — available sign-in is a pet owner; upload and publication were checked with mocks and rolled-back server records.

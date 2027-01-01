@@ -1,0 +1,47 @@
+-- All test changes roll back; no payment, notification, or file upload is made.
+BEGIN;
+DO $$
+DECLARE biz uuid; owner_id uuid; path text; plan uuid; update_id uuid; post_id uuid; viewer uuid; denied boolean;
+BEGIN
+ SELECT m.id,m.user_id,p.media_path INTO biz,owner_id,path FROM community_posts p JOIN merchants_public m ON m.user_id=p.author_id JOIN storage.objects o ON o.bucket_id='community-media' AND o.name=p.media_path WHERE p.media_type='image' AND NOT p.is_hidden AND o.metadata->>'mimetype' IN ('image/jpeg','image/png','image/webp') LIMIT 1;
+ SELECT id INTO plan FROM merchant_market_services WHERE entitlement_key='business_update_unlimited' AND is_active LIMIT 1;
+ SELECT id INTO viewer FROM profiles WHERE id<>owner_id AND NOT coalesce(is_banned,false) AND user_type='pet_owner' LIMIT 1;
+ IF biz IS NULL OR plan IS NULL OR viewer IS NULL THEN RAISE EXCEPTION 'Photo test fixtures missing'; END IF;
+ PERFORM record_business_update_payment(biz,plan,50,'pi_photo_regression_'||gen_random_uuid());
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+ PERFORM set_config('request.jwt.claim.sub',owner_id::text,true);
+ EXECUTE 'SET LOCAL ROLE authenticated';
+ INSERT INTO merchant_updates(merchant_id,title,body,photo_path) VALUES(biz,'Photo regression','Private rolled-back fixture',path) RETURNING id INTO update_id;
+ SELECT id INTO post_id FROM community_posts WHERE merchant_update_id=update_id AND media_path=path AND media_type='image';
+ IF post_id IS NULL THEN RAISE EXCEPTION 'Photo not mirrored to feed'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM get_business_profile_photos(biz) WHERE id=post_id) THEN RAISE EXCEPTION 'Profile gallery missing photo'; END IF;
+ denied:=false;
+ BEGIN UPDATE merchant_updates SET photo_path=viewer::text||'/missing.jpg' WHERE id=update_id; EXCEPTION WHEN OTHERS THEN denied:=SQLERRM LIKE 'Upload your own%'; END;
+ IF NOT denied THEN RAISE EXCEPTION 'Another user photo allowed'; END IF;
+ denied:=false;
+ BEGIN UPDATE merchant_updates SET photo_path=owner_id::text||'/missing.jpg' WHERE id=update_id; EXCEPTION WHEN OTHERS THEN denied:=SQLERRM LIKE 'Upload your own%'; END;
+ IF NOT denied THEN RAISE EXCEPTION 'Nonexistent photo allowed'; END IF;
+ EXECUTE 'RESET ROLE';
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',viewer,'role','authenticated')::text,true);
+ PERFORM set_config('request.jwt.claim.sub',viewer::text,true);
+ EXECUTE 'SET LOCAL ROLE authenticated';
+ IF NOT EXISTS(SELECT 1 FROM get_business_profile_photos(biz) WHERE id=post_id) THEN RAISE EXCEPTION 'Viewer cannot see visible photo'; END IF;
+ EXECUTE 'RESET ROLE';
+ INSERT INTO community_blocks(blocker_id,blocked_id) VALUES(viewer,owner_id) ON CONFLICT DO NOTHING;
+ EXECUTE 'SET LOCAL ROLE authenticated';
+ IF EXISTS(SELECT 1 FROM get_business_profile_photos(biz) WHERE id=post_id) THEN RAISE EXCEPTION 'Blocked photo leaked'; END IF;
+ EXECUTE 'RESET ROLE';
+ DELETE FROM community_blocks WHERE blocker_id=viewer AND blocked_id=owner_id;
+ PERFORM set_config('request.jwt.claims','{"role":"service_role"}',true);
+ PERFORM set_config('request.jwt.claim.sub','',true);
+ UPDATE merchant_updates SET is_hidden=true WHERE id=update_id;
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',viewer,'role','authenticated')::text,true);
+ PERFORM set_config('request.jwt.claim.sub',viewer::text,true);
+ EXECUTE 'SET LOCAL ROLE authenticated';
+ IF EXISTS(SELECT 1 FROM get_business_profile_photos(biz) WHERE id=post_id) THEN RAISE EXCEPTION 'Hidden photo leaked'; END IF;
+ EXECUTE 'RESET ROLE';
+ DELETE FROM merchant_updates WHERE id=update_id;
+ IF EXISTS(SELECT 1 FROM community_posts WHERE id=post_id) THEN RAISE EXCEPTION 'Deleted update retained feed photo'; END IF;
+ IF has_function_privilege('anon','get_business_profile_photos(uuid)','execute') THEN RAISE EXCEPTION 'Guest media access widened'; END IF;
+END $$;
+ROLLBACK;

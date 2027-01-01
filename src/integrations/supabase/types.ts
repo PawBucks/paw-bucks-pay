@@ -8883,6 +8883,7 @@ export type Database = {
           is_promoted: boolean
           link_url: string | null
           merchant_id: string
+          photo_path: string | null
           title: string
           updated_at: string
         }
@@ -8896,6 +8897,7 @@ export type Database = {
           is_promoted?: boolean
           link_url?: string | null
           merchant_id: string
+          photo_path?: string | null
           title: string
           updated_at?: string
         }
@@ -8908,6 +8910,7 @@ export type Database = {
           is_promoted?: boolean
           link_url?: string | null
           merchant_id?: string
+          photo_path?: string | null
           title?: string
           updated_at?: string
         }
@@ -19392,6 +19395,15 @@ export type Database = {
       get_brand_invitation_token: {
         Args: { p_brand_id: string }
         Returns: string
+      }
+      get_business_profile_photos: {
+        Args: { p_merchant_id: string }
+        Returns: {
+          created_at: string
+          id: string
+          media_path: string
+          media_url: string
+        }[]
       }
       get_checkin_user_emails: {
         Args: {

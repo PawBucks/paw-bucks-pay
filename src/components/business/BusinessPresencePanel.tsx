@@ -40,7 +40,9 @@ export function BusinessPresencePanel() {
 
   const remove = async (id: string) => {
     const { error } = await supabase.from("merchant_updates").delete().eq("id", id);
-    if (error) toast.error("Could not remove update"); else qc.invalidateQueries({ queryKey: ["business-presence"] });
+    if (error) toast.error("Could not remove update"); else {
+      for (const key of ["business-presence", "business-updates", "merchant-photos", "social"]) void qc.invalidateQueries({ queryKey: [key] });
+    }
   };
 
   return (

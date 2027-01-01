@@ -561,6 +561,20 @@
       "when": 1798829155286,
       "tag": "0079_species_aware_search_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1798832471551,
+      "tag": "0080_business_update_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1798832609502,
+      "tag": "0081_business_update_photo_validation_fix",
+      "breakpoints": true
     }
   ]
 }

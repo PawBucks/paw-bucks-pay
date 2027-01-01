@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Megaphone, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -38,6 +38,14 @@ export function BusinessUpdateComposer({ merchantId, updates, onRemove }: { merc
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [link, setLink] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  useEffect(() => {
+    if (!photo) { setPreview(""); return; }
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [buying, setBuying] = useState<"business_update_credit" | "business_update_unlimited" | null>(null);
@@ -64,18 +72,33 @@ export function BusinessUpdateComposer({ merchantId, updates, onRemove }: { merc
     const l = link.trim();
     if (title.trim().length < 3 || !body.trim()) return toast.error("Add a title (3+ characters) and a message");
     if (l && !/^https:\/\//.test(l)) return toast.error("Links must start with https://");
+    if (!user || busy) return;
     setBusy(true);
-    const { error } = await supabase.from("merchant_updates").insert({ merchant_id: merchantId, title: title.trim().slice(0, 80), body: body.trim().slice(0, 600), link_url: l || null, is_promoted: promoted });
-    setBusy(false);
-    void qc.invalidateQueries({ queryKey: STATUS_KEY });
-    if (error) {
-      return toast.error(error.message.includes("PAYMENT_REQUIRED") ? "Your free update is used. Choose a paid option to post now."
-        : error.message.includes("NOT_APPROVED") ? "You can post once your business is approved and active."
-        : "Could not post update");
+    let path: string | null = null;
+    try {
+      if (photo) {
+        const ext = photo.type === "image/jpeg" ? "jpg" : photo.type === "image/png" ? "png" : "webp";
+        path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+        const { error } = await supabase.storage.from("community-media").upload(path, photo);
+        if (error) throw error;
+      }
+      const { error } = await supabase.from("merchant_updates").insert({ merchant_id: merchantId, title: title.trim().slice(0, 80), body: body.trim().slice(0, 600), link_url: l || null, is_promoted: promoted, photo_path: path });
+      if (error) throw error;
+      setTitle(""); setBody(""); setLink(""); setPhoto(null);
+      toast.success("Update posted to your profile and the community feed");
+      for (const key of ["business-presence", "business-updates", "merchant-photos", "social"]) {
+        void qc.invalidateQueries({ queryKey: [key] });
+      }
+    } catch (error) {
+      if (path) await supabase.storage.from("community-media").remove([path]).catch(() => {});
+      const message = error instanceof Error ? error.message : String((error as { message?: string })?.message ?? "");
+      toast.error(message.includes("PAYMENT_REQUIRED") ? "Your free update is used. Choose a paid option to post now."
+        : message.includes("NOT_APPROVED") ? "You can post once your business is approved and active."
+        : "Could not post update. Your photo and message are kept so you can try again.");
+    } finally {
+      setBusy(false);
+      void qc.invalidateQueries({ queryKey: STATUS_KEY });
     }
-    setTitle(""); setBody(""); setLink("");
-    toast.success("Update posted to your profile and the community feed");
-    void qc.invalidateQueries({ queryKey: ["business-presence"] });
   };
 
   // Card payments are confirmed a moment after checkout closes.
@@ -133,6 +156,19 @@ export function BusinessUpdateComposer({ merchantId, updates, onRemove }: { merc
         <Input aria-label="Update title" placeholder="Title, e.g. Saturday openings this week" maxLength={80} value={title} onChange={e => setTitle(e.target.value)} />
         <Textarea aria-label="Update message" placeholder="What should pet parents know?" maxLength={600} value={body} onChange={e => setBody(e.target.value)} />
         <Input aria-label="Update link" placeholder="Optional link (https://…)" value={link} onChange={e => setLink(e.target.value)} />
+        <div className="space-y-2">
+          <label className="text-sm font-medium" htmlFor="business-update-photo">Photo (optional)</label>
+          <Input id="business-update-photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file) return;
+            if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return toast.error("Choose a JPEG, PNG or WebP photo");
+            if (file.size > 10 * 1024 * 1024) return toast.error("Choose a photo under 10 MB");
+            setPhoto(file);
+          }} />
+          <p className="text-xs text-muted-foreground">JPEG, PNG or WebP, up to 10 MB. Also shown in your profile’s Photos section and Community.</p>
+          {preview && <div className="space-y-2"><img src={preview} alt="Update photo preview" className="max-h-64 rounded-lg object-contain" /><Button variant="outline" size="sm" disabled={busy} onClick={() => setPhoto(null)}>Remove photo</Button></div>}
+        </div>
         {confirming && <p className="text-sm text-muted-foreground" role="status">Confirming your payment…</p>}
         {s?.can_post && (
           <div className="flex flex-wrap gap-2">
