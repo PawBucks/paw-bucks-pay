@@ -27,6 +27,7 @@ import { UpdatePrompt } from"@/components/UpdatePrompt";
 import { lazyWithRetry, clearChunkReloadFlag } from"@/lib/lazyWithRetry";
 import { ProtectedRoute } from"@/components/ProtectedRoute";
 import { PublicOrAuthRoute } from"@/components/PublicOrAuthRoute";
+import { PetOwnerLayout } from "@/components/desktop/PetOwnerLayout";
 
 // Critical pages - Auth loaded immediately, Index lazy (734 lines + heavy images)
 import Auth from"./pages/Auth";
@@ -197,6 +198,7 @@ const queryClient = createQueryClient();
 const AppRoutes = () => {
  return (
  <Routes>
+ <Route element={<PetOwnerLayout />}>
  {/* Public routes */}
  <Route path="/" element={<PageTransition><Index /></PageTransition>} />
  <Route path="/auth" element={<PageTransition><Auth /></PageTransition>} />
@@ -360,6 +362,7 @@ const AppRoutes = () => {
  <Route path="/brand-dashboard" element={<ProtectedRoute allowedRoles={['brand']}><PageTransition><BrandDashboard /></PageTransition></ProtectedRoute>} />
 
  <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
+ </Route>
  </Routes>
  );
 };

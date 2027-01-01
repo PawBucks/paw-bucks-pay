@@ -122,3 +122,6 @@
 
 - [x] Cat breed guides: 50 pages with sourced facts and grooming estimates from local cat prices, linked separately from Dog breeds, in the sitemap and built for search engines.
 - [x] Species-aware search: explicit cat/dog wording boosts matching business and website evidence without hiding neutral listings; pet-sitter searches favor real sitting services. SQL fixtures, 279 app tests and desktop/phone checks passed.
+
+- [x] Pet owner desktop: owner-only sidebar and top search/notifications bar; photo-forward Home, wider Community, multi-panel Care and Wallet, and listings/map Discover. Mobile and business presentation unchanged.
+- [x] Verify owner desktop navigation, collapsed/expanded sidebar, compose dialog, search handoff, 1024/1123/1280/1440px and 390px phone restoration with isolated sample responses; merchant Community and guest Discover retain legacy layouts. All 308 tests pass; real signed-in live data and map loading were not exercised.

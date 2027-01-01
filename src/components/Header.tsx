@@ -11,6 +11,7 @@ import {
 } from"@/components/ui/dropdown-menu";
 import { NotificationsDropdown } from"@/components/NotificationsDropdown";
 import logo from"@/assets/logo.png";
+import { usePetOwnerDesktop } from "@/components/desktop/PetOwnerLayout";
 
 interface MenuItem {
  label: string;
@@ -28,6 +29,7 @@ interface HeaderProps {
 const HeaderComponent = ({ menuItems, isAuthenticated = false, onLogout, userId, variant ="petowner" }: HeaderProps) => {
  const navigate = useNavigate();
  const location = useLocation();
+ const desktop = usePetOwnerDesktop();
  const isActive = (path: string) =>
  location.pathname === path || location.pathname.startsWith(path +"/");
  
@@ -58,8 +60,10 @@ const HeaderComponent = ({ menuItems, isAuthenticated = false, onLogout, userId,
  { label:"PawBucks Wallet", path:"/merchant/pawbucks" }
  ];
 
+ if (desktop) return null;
  return (
  <header 
+ data-owner-legacy-header=""
  className="border-b border-border/40 bg-card/98 backdrop-blur-xl sticky top-0 z-50 shadow-[var(--shadow-soft)]" 
  role="banner"
  style={{

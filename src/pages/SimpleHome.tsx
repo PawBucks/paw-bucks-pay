@@ -25,6 +25,7 @@ import { BirthdayBanner } from "@/components/birthday/BirthdayBanner";
 import { getTodayBirthdays } from "@/components/birthday/birthdayUtils";
 import { CheckInFollowupBanner } from "@/components/checkin";
 import { HomeTimelinePreview } from "@/components/timeline/HomeTimelinePreview";
+import { DesktopWelcome } from "@/components/desktop/DesktopWelcome";
 
 const PB_TO_USD = 0.001;
 
@@ -125,12 +126,13 @@ const SimpleHome = () => {
         )}
         <Header isAuthenticated onLogout={signOut} userId={user?.id} />
 
-        <main className="w-full max-w-6xl min-w-0 flex-1 container mx-auto overflow-x-hidden px-4 sm:px-6 lg:px-8 pt-6 lg:pt-12 pb-28 md:pb-10">
+        <main className="owner-home w-full max-w-6xl min-w-0 flex-1 container mx-auto overflow-x-hidden px-4 sm:px-6 lg:px-8 pt-6 lg:pt-12 pb-28 md:pb-10">
+          <DesktopWelcome firstName={firstName} />
           {/* Greeting */}
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mb-6 lg:mb-10"
+            className="owner-mobile-greeting mb-6 lg:mb-10"
           >
             <p className="text-sm text-muted-foreground">Hi {firstName} 👋</p>
             <h1 className="text-2xl sm:text-3xl lg:text-5xl font-semibold tracking-tight lg:leading-tight max-w-5xl">

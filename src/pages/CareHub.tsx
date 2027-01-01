@@ -61,7 +61,7 @@ export default function CareHub() {
     <div className="min-h-screen bg-background pb-24">
       <SEO title="Care Hub | PawBucks" description="Your pets, upcoming care, saved places and history in one place." />
       <Header />
-      <main className="mx-auto max-w-4xl space-y-8 px-4 py-6">
+      <main className="owner-care mx-auto max-w-4xl space-y-8 px-4 py-6">
         <div>
           <h1 className="text-2xl font-bold">Care Hub 🐾</h1>
           <p className="text-sm text-muted-foreground">Everything your pets need, in one place.</p>

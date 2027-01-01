@@ -13,6 +13,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { PetProMap } from "./PetProMap";
 import { ProLinks } from "./ProLinks";
 import { ClaimListingDialog, sourceLabel } from "./ClaimListingDialog";
+import { usePetOwnerDesktop } from "@/components/desktop/PetOwnerLayout";
 const categories = ["all", "grooming", "veterinary", "training", "boarding", "daycare", "walker", "pet_store", "mobile_groomer"];
 const PAGE_SIZE = 60;
 /** One screenful of public listings, searched and filtered in the database, with the total that match. */
@@ -34,6 +35,7 @@ export async function loadDirectoryPros(): Promise<DirectoryPro[]> {
 }
 export function PetProDirectory({ bookingPetId, bookingIntent }: { bookingPetId?: string | null; bookingIntent?: string | null } = {}) {
   const { user } = useAuth();
+  const desktop = usePetOwnerDesktop();
   // Keep "Book for my pet" context when navigating from the directory to a PawBucks merchant profile.
   const withBooking = (href?: string) => {
     if (!href || !bookingPetId) return href;
@@ -42,7 +44,9 @@ export function PetProDirectory({ bookingPetId, bookingIntent }: { bookingPetId?
     return `${href}?${sp.toString()}`;
   };
   const [q, setQ] = useState(""); const [category, setCategory] = useState("all"); const [network, setNetwork] = useState<"all" | "pawbucks" | "public">("all");
-  const [map, setMap] = useState(false); const [claim, setClaim] = useState<DirectoryPro | null>(null); const [selected, setSelected] = useState<DirectoryPro | null>(null);
+  const [viewChoice, setMap] = useState<boolean | null>(null);
+  const map = viewChoice ?? desktop;
+  const [claim, setClaim] = useState<DirectoryPro | null>(null); const [selected, setSelected] = useState<DirectoryPro | null>(null);
   // PawBucks network members load in full (a short list); public listings are searched and paged in the database.
   const search = useDebounce(q, 300).trim();
   const networkQuery = useQuery({ queryKey: ["public-pet-pro-directory", "network"], queryFn: loadNetworkPros });
@@ -67,13 +71,13 @@ export function PetProDirectory({ bookingPetId, bookingIntent }: { bookingPetId?
     {p.sourceUrl && <a className="text-xs text-muted-foreground underline" href={p.sourceUrl} target="_blank" rel="noopener noreferrer">{sourceLabel(p.sourceUrl)}</a>}
     {p.network === "public" && <Button className="w-full" variant="ghost" onClick={() => setClaim(p)}><ShieldCheck className="h-4 w-4 mr-2" />Claim this listing</Button>}
   </article>;
-  return <section className="max-w-7xl mx-auto px-4 py-6 space-y-5">
+  return <section className="owner-directory max-w-7xl mx-auto px-4 py-6 space-y-5">
     <div className="flex flex-wrap justify-between items-center gap-3"><div><p className="text-sm text-primary font-semibold">LOCAL CARE NETWORK</p><h1 className="text-2xl font-bold">Pet Pro directory</h1><Link to="/pet-care" className="mt-1 inline-block text-sm text-primary underline underline-offset-4">Browse by city or neighborhood</Link></div><div className="flex gap-1"><Button size="icon" variant={!map ? "default" : "outline"} aria-label="List view" onClick={() => setMap(false)}><List className="h-4 w-4" /></Button><Button size="icon" variant={map ? "default" : "outline"} aria-label="Map view" onClick={() => setMap(true)}><Map className="h-4 w-4" /></Button></div></div>
     <div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label="Search pet professionals" placeholder="Business name, service, city or ZIP" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" /></div>
     <div className="flex flex-wrap gap-2">{(["all", "pawbucks", "public"] as const).map((n) => <Button key={n} size="sm" variant={network === n ? "default" : "outline"} onClick={() => setNetwork(n)}>{n === "all" ? "All pet pros" : n === "pawbucks" ? "PawBucks network" : "Public listings"}</Button>)}</div>
     <div className="flex gap-2 overflow-x-auto pb-2">{categories.map((c) => <Button key={c} size="sm" variant={c === category ? "secondary" : "ghost"} className="capitalize shrink-0" onClick={() => setCategory(c)}>{c.replace(/_/g, " ")}</Button>)}</div>
     <p className="text-sm text-muted-foreground">{total.toLocaleString("en-US")} professionals{filtered.length < total ? ` · showing ${filtered.length.toLocaleString("en-US")}` : ""}{map ? ` · ${filtered.filter((p) => p.latitude != null && p.longitude != null).length} mapped` : ""}</p>
-    {isLoading ? <p>Loading professionals…</p> : error ? <div role="alert">Unable to load the directory.<Button variant="link" onClick={() => refetch()}>Try again</Button></div> : !filtered.length ? <p className="py-10 text-muted-foreground">No professionals match these filters.</p> : map ? <div className="grid lg:grid-cols-[minmax(0,1fr)_360px] gap-4"><PetProMap pros={filtered} onSelect={setSelected} /><div className="space-y-3 max-h-[640px] overflow-auto">{selected && card(selected)}{filtered.filter((p) => p.id !== selected?.id).map(card)}{more}</div></div> : <><div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">{filtered.map(card)}</div>{more}</>}
+    {isLoading ? <p>Loading professionals…</p> : error ? <div role="alert">Unable to load the directory.<Button variant="link" onClick={() => refetch()}>Try again</Button></div> : !filtered.length ? <p className="py-10 text-muted-foreground">No professionals match these filters.</p> : map ? <div className="owner-directory-split grid lg:grid-cols-[minmax(0,1fr)_360px] gap-4"><PetProMap pros={filtered} onSelect={setSelected} /><div className="space-y-3 max-h-[640px] overflow-auto">{selected && card(selected)}{filtered.filter((p) => p.id !== selected?.id).map(card)}{more}</div></div> : <><div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">{filtered.map(card)}</div>{more}</>}
     <ClaimListingDialog listing={claim} onClose={() => setClaim(null)} />
   </section>;
 }

@@ -76,7 +76,7 @@ export default function Community() {
     <div className="min-h-screen bg-muted/40 pb-28">
       <SEO title="Pet Community | PawBucks" description="Pet moments, milestones, questions and local discoveries from the PawBucks community." />
       <Header isAuthenticated={!!user} userId={user?.id} onLogout={signOut} variant={me?.user_type === 'merchant' ? 'merchant' : 'petowner'} />
-      <main className="max-w-4xl mx-auto px-4 py-5 grid md:grid-cols-[minmax(0,1fr)_250px] gap-8">
+      <main className="owner-community max-w-4xl mx-auto px-4 py-5 grid md:grid-cols-[minmax(0,1fr)_250px] gap-8">
         <div className="min-w-0 space-y-5">
           <div>
             <div className="flex items-center gap-2 text-primary text-xs font-semibold uppercase"><PawBucksIcon alt="" className="h-4 w-4" />The PawBucks community</div>

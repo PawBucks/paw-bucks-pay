@@ -25,6 +25,8 @@ const dirs = (q: string) => `https://www.google.com/maps/dir/?api=1&destination=
 
 export function PetCareSearch({ bookingPetId, bookingIntent, initialQuery }: { bookingPetId?: string | null; bookingIntent?: string | null; initialQuery?: string | null }) {
   const [text, setText] = useState((initialQuery ?? "").slice(0, 100));
+  // The desktop search bar can change the query while Discover stays mounted.
+  useEffect(() => { setText((initialQuery ?? "").slice(0, 100)); }, [initialQuery]);
   const q = useDebounce(text.trim(), 300);
   const { userLocation: loc, locationLoading, requestLocation } = useUserLocation();
   const lat = loc?.latitude ?? null;

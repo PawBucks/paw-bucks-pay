@@ -230,7 +230,7 @@ const Wallet = () => {
  progress={progress}
  className="flex-1 overflow-auto"
  >
- <main className="container mx-auto px-4 pt-4 pb-24 md:pb-8 max-w-7xl">
+ <main className="owner-wallet container mx-auto px-4 pt-4 pb-24 md:pb-8 max-w-7xl">
  {/* Ad Placement for Free Users */}
  <div className="mb-4 sm:mb-6">
  <SponsoredAdBar variant="top" />
@@ -246,13 +246,13 @@ const Wallet = () => {
  </div>
  )}
 
- <div className="mb-6">
+ <div className="owner-wallet-heading mb-6">
  <h2 className="text-2xl sm:text-3xl font-bold mb-1">Wallet</h2>
  <p className="text-sm sm:text-base text-muted-foreground">Track your rewards and spending</p>
  </div>
 
  {/* Wallet Overview */}
- <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-3 mb-6">
+ <div className="owner-wallet-summary grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-3 mb-6">
  <GradientCard gradient>
  <div className="flex items-center gap-3">
  <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
@@ -293,21 +293,21 @@ const Wallet = () => {
 
  {/* Quarter-Million Pet Fund */}
  {effectiveWalletUserId && (
- <div className="mb-6">
+ <div className="owner-wallet-panel mb-6">
  <PetFundCard userId={effectiveWalletUserId} />
  </div>
  )}
 
   {/* In-Store Rewards (Store Rewards Pro merchants) */}
   {effectiveWalletUserId && (
-    <div className="mb-6">
+    <div className="owner-wallet-panel mb-6">
       <StoreLockedPawBucksList userId={effectiveWalletUserId} />
     </div>
   )}
 
  {/* PawBucks Available vs Pending Breakdown */}
  {effectiveWalletUserId && (
- <div className="mb-6">
+ <div className="owner-wallet-panel mb-6">
  <PawBucksBreakdown userId={effectiveWalletUserId} />
  </div>
  )}
@@ -339,7 +339,7 @@ const Wallet = () => {
   </div>
 
  {/* Smart Insights */}
- <div className="mb-6">
+ <div className="owner-wallet-panel mb-6">
  <SpendingInsights transactions={completedTransactions} medicalRecords={medicalRecords} />
  </div>
 
@@ -361,12 +361,12 @@ const Wallet = () => {
  </div>
 
  {/* Budget Settings */}
- <div className="mb-6">
+ <div className="owner-wallet-panel mb-6">
  <BudgetSettings transactions={budgetTransactions} />
  </div>
 
  {/* Yearly Summary with PDF Download */}
- <div className="mb-6">
+ <div className="owner-wallet-panel mb-6">
  <YearlySummary />
  </div>
 
