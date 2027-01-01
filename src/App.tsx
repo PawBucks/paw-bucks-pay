@@ -126,6 +126,8 @@ const WellnessPlansGuide = lazyWithRetry(() => import("./pages/WellnessPlansGuid
 const PetCareAreas = lazyWithRetry(() => import("./pages/PetCareAreas"),"PetCareAreas");
 const PetCareArea = lazyWithRetry(() => import("./pages/PetCareArea"),"PetCareArea");
 const Breeds = lazyWithRetry(() => import("./pages/Breeds"),"Breeds");
+const CatBreeds = lazyWithRetry(() => import("./pages/CatBreeds"),"CatBreeds");
+const CatBreedGuide = lazyWithRetry(() => import("./pages/CatBreedGuide"),"CatBreedGuide");
 const BreedGuide = lazyWithRetry(() => import("./pages/BreedGuide"),"BreedGuide");
 const PetFriendlyLosAngelesGuide = lazyWithRetry(() => import("./pages/PetFriendlyLosAngelesGuide"),"PetFriendlyLosAngelesGuide");
 const PetFest = lazyWithRetry(() => import("./pages/PetFest"),"PetFest");
@@ -233,6 +235,8 @@ const AppRoutes = () => {
  <Route path="/pet-care/:citySlug" element={<PageTransition><PetCareArea /></PageTransition>} />
  <Route path="/pet-care/:citySlug/:areaSlug" element={<PageTransition><PetCareArea /></PageTransition>} />
  <Route path="/breeds" element={<PageTransition><Breeds /></PageTransition>} />
+ <Route path="/cat-breeds" element={<PageTransition><CatBreeds /></PageTransition>} />
+ <Route path="/cat-breeds/:breedSlug" element={<PageTransition><CatBreedGuide /></PageTransition>} />
  <Route path="/breeds/:breedSlug" element={<PageTransition><BreedGuide /></PageTransition>} />
  <Route path="/petfest" element={<PageTransition><PetFest /></PageTransition>} />
  <Route path="/petfest/rsvp" element={<PageTransition><PetFestRsvp /></PageTransition>} />

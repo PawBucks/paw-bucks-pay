@@ -11,7 +11,8 @@ import { resolve } from 'path';
 import { loadEnv } from 'vite';
 import { AREAS, MIN_AREA_ENTRIES, areaPath, placeInArea, prosInArea, type AreaPlace, type AreaPro } from '../src/lib/areas';
 import { BREEDS } from '../src/lib/breeds';
-import { areaCrumbs, areaHtml, areaHubHtml, areaHubMeta, areaJsonLd, areaMeta, breedCrumbs, breedHtml, breedHubHtml, breedHubMeta, breedMeta, renderLocalPage, type LocalPage } from '../src/lib/localSeo';
+import { CAT_BREEDS } from '../src/lib/catBreeds';
+import { areaCrumbs, areaHtml, areaHubHtml, areaHubMeta, areaJsonLd, areaMeta, breedCrumbs, breedHtml, breedHubHtml, breedHubMeta, breedMeta, catBreedCrumbs, catBreedHtml, catBreedMeta, catHubHtml, catHubMeta, renderLocalPage, type LocalPage } from '../src/lib/localSeo';
 
 interface RouteContent {
   path: string;
@@ -297,6 +298,8 @@ async function localPages(env: Record<string, string>): Promise<LocalPage[]> {
     { meta: areaHubMeta, html: areaHubHtml() },
     { meta: breedHubMeta, html: breedHubHtml() },
     ...BREEDS.map((b) => ({ meta: breedMeta(b), html: breedHtml(b), crumbs: breedCrumbs(b) })),
+    { meta: catHubMeta, html: catHubHtml() },
+    ...CAT_BREEDS.map((b) => ({ meta: catBreedMeta(b), html: catBreedHtml(b), crumbs: catBreedCrumbs(b) })),
   ];
   try {
     const all = await readListings(env);

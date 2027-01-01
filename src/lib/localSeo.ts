@@ -4,6 +4,7 @@
  */
 import { AREAS, COUNTIES, SERVICES, areaPath, fullAreaName, nearbyAreas, neighborhoodsOf, parentOf, publicAddress, serviceCounts, serviceOf, type Area, type AreaPlace, type AreaPro } from "./areas";
 import { BREEDS, COAT_LABEL, breedGuide, breedPath, similarBreeds, type Breed } from "./breeds";
+import { CAT_BREEDS, CAT_DATASET, catBreedGuide, catBreedPath, catCoatLabel, catName, similarCatBreeds, type CatBreed } from "./catBreeds";
 
 export const SITE = "https://pawbucks.app";
 export type PageMeta = { title: string; description: string; canonical: string };
@@ -37,6 +38,11 @@ export function breedMeta(b: Breed): PageMeta {
   const { rec } = breedGuide(b);
   return { title: `${b.name} Grooming Cost & Care Guide`, description: `${b.name} coat care at home, how long a full groom takes and why to plan on about $${rec.priceUsd}, plus exercise notes and local pet pros.`, canonical: breedPath(b) };
 }
+export const catHubMeta: PageMeta = { title: "Cat Breed Grooming & Care Guides", description: `Coat care, brushing, shedding and grooming cost for ${CAT_BREEDS.length} kinds of cat, with links to local groomers, vets and sitters.`, canonical: "/cat-breeds" };
+export function catBreedMeta(b: CatBreed): PageMeta {
+  const { rec } = catBreedGuide(b);
+  return { title: `${catName(b).replace(/cat$/, "Cat")} Grooming Cost & Care`, description: `How to care for a ${catName(b)}'s coat, why to plan on about $${rec.bathUsd} for a bath and brush, plus local groomers, vets and sitters.`.replace(/for a (?=[AEIO])/, "for an "), canonical: catBreedPath(b) };
+}
 /** Same rule as the SEO component, so the built page and the running page agree. */
 export const pageTitle = (t: string) => (/pawbucks/i.test(t) || t.length > 50 ? t : `${t} | PawBucks`);
 
@@ -45,13 +51,14 @@ export function areaCrumbs(area: Area): Crumb[] {
   return [{ name: "Home", url: "/" }, { name: "Pet care", url: "/pet-care" }, ...(p ? [{ name: p.name, url: areaPath(p) }] : []), { name: area.name, url: areaPath(area) }];
 }
 export const breedCrumbs = (b: Breed): Crumb[] => [{ name: "Home", url: "/" }, { name: "Dog breeds", url: "/breeds" }, { name: b.name, url: breedPath(b) }];
+export const catBreedCrumbs = (b: CatBreed): Crumb[] => [{ name: "Home", url: "/" }, { name: "Cat breeds", url: "/cat-breeds" }, { name: b.name, url: catBreedPath(b) }];
 export const areaJsonLd = (area: Area, pros: AreaPro[]) => ({
   "@context": "https://schema.org", "@type": "ItemList", name: `Pet care in ${fullAreaName(area)}`, numberOfItems: pros.length,
   itemListElement: pros.filter((p) => p.href).map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, url: `${SITE}${p.href}` })),
 });
 
 /** Every page this module describes, for the sitemap. */
-export const localSeoPaths = () => ["/pet-care", ...AREAS.map(areaPath), "/breeds", ...BREEDS.map(breedPath)];
+export const localSeoPaths = () => ["/pet-care", ...AREAS.map(areaPath), "/breeds", ...BREEDS.map(breedPath), "/cat-breeds", ...CAT_BREEDS.map(catBreedPath)];
 
 // ---- HTML ----
 export const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -72,7 +79,7 @@ export function areaHtml(area: Area, pros: AreaPro[], places: AreaPlace[]): stri
     places.length ? `<h2>Dog-friendly places in ${esc(area.name)}</h2>${ul(places.map((p) => `<strong>${esc(p.name)}</strong>${p.description ? `: ${esc(p.description)}` : ""}`))}` : "",
     hoods.length ? `<h2>${esc(area.name)} neighborhoods</h2>${ul(hoods.map((h) => link(areaPath(h), h.name)))}` : "",
     `<h2>Pet care nearby</h2>${ul(nearbyAreas(area).map((n) => link(areaPath(n), fullAreaName(n))))}`,
-    `<p>${link("/breeds", "Dog breed guides")} · ${link("/directory", "Pet Pro directory")}</p>`,
+    `<p>${link("/breeds", "Dog breed guides")} · ${link("/cat-breeds", "Cat breed guides")} · ${link("/directory", "Pet Pro directory")}</p>`,
   ].join("\n");
 }
 export const areaHubHtml = () => [
@@ -80,18 +87,20 @@ export const areaHubHtml = () => [
   ...COUNTIES.map((c) => `<h2>${esc(c)}</h2>${ul(AREAS.filter((a) => a.county === c && !a.parent).map((a) => { const h = neighborhoodsOf(a); return link(areaPath(a), a.name) + (h.length ? ul(h.map((n) => link(areaPath(n), n.name))) : ""); }))}`),
 ].join("\n");
 export const breedHubHtml = () => `<h1>Dog breed guides</h1><p>${esc(breedHubMeta.description)}</p>${ul(BREEDS.map((b) => `${link(breedPath(b), b.name)}: ${esc(b.size)}, ${esc(COAT_LABEL[b.coat].toLowerCase())}`))}`;
-export function breedHtml(b: Breed): string {
-  const g = breedGuide(b);
-  return [
-    crumbs(breedCrumbs(b)),
-    `<h1>${esc(b.name)} grooming and care</h1>`,
-    ul(g.glance.map(([k, v]) => `<strong>${esc(k)}</strong>: ${esc(v)}`)),
-    ...g.sections.map((s) => `<h2>${esc(s.title)}</h2>${s.paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}${s.sources.length ? `<p>Source: ${s.sources.map((x) => link(x.url, x.label)).join(", ")}</p>` : ""}`),
-    `<h2>Questions to ask a groomer</h2>${ul(g.questions.map(esc))}`,
-    `<h2>Find local pet care</h2>${ul(AREAS.filter((a) => !a.parent).map((a) => link(areaPath(a), a.name)))}`,
-    `<h2>Similar coats</h2>${ul(similarBreeds(b).map((x) => link(breedPath(x), x.name)))}`,
-  ].join("\n");
-}
+type GuideParts = { glance: [string, string][]; sections: { title: string; paragraphs: string[]; sources: { label: string; url: string }[] }[]; questions: string[] };
+const guideHtml = (trail: Crumb[], heading: string, g: GuideParts, similar: string[], figures = "") => [
+  crumbs(trail),
+  `<h1>${esc(heading)}</h1>`,
+  ul(g.glance.map(([k, v]) => `<strong>${esc(k)}</strong>: ${esc(v)}`)),
+  figures,
+  ...g.sections.map((s) => `<h2>${esc(s.title)}</h2>${s.paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}${s.sources.length ? `<p>Source: ${s.sources.map((x) => link(x.url, x.label)).join(", ")}</p>` : ""}`),
+  `<h2>Questions to ask a groomer</h2>${ul(g.questions.map(esc))}`,
+  `<h2>Find local pet care</h2>${ul(AREAS.filter((a) => !a.parent).map((a) => link(areaPath(a), a.name)))}`,
+  `<h2>Similar coats</h2>${ul(similar)}`,
+].join("\n");
+export const breedHtml = (b: Breed) => guideHtml(breedCrumbs(b), `${b.name} grooming and care`, breedGuide(b), similarBreeds(b).map((x) => link(breedPath(x), x.name)));
+export const catHubHtml = () => `<h1>Cat breed guides</h1><p>${esc(catHubMeta.description)}</p>${ul(CAT_BREEDS.map((b) => `${link(catBreedPath(b), b.name)}: ${esc(b.size)}, ${esc(catCoatLabel(b).toLowerCase())} coat`))}`;
+export const catBreedHtml = (b: CatBreed) => guideHtml(catBreedCrumbs(b), `${catName(b)} grooming and care`, catBreedGuide(b), similarCatBreeds(b).map((x) => link(catBreedPath(x), x.name)), `<p>Breed figures: ${[b.activity ? CAT_DATASET : undefined, b.source].filter((x) => !!x).map((x) => link(x!.url, x!.label)).join(", ")}</p>`);
 
 export type LocalPage = { meta: PageMeta; html: string; crumbs?: { name: string; url: string }[]; jsonLd?: object };
 

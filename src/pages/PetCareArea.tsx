@@ -10,6 +10,7 @@ import { LinkGrid, LocalPageShell } from "@/components/local/LocalPageShell";
 import { MIN_AREA_ENTRIES, areaPath, findArea, fullAreaName, nearbyAreas, neighborhoodsOf, parentOf, placeInArea, publicAddress, serviceCounts, serviceOf, type Area, type ServiceKey } from "@/lib/areas";
 import { areaCrumbs, areaJsonLd, areaMeta, areaSummary } from "@/lib/localSeo";
 import { POPULAR_BREEDS, breedPath } from "@/lib/breeds";
+import { POPULAR_CAT_BREEDS, catBreedPath } from "@/lib/catBreeds";
 import { loadAreaPros } from "@/lib/petProListings";
 import type { DirectoryPro } from "@/lib/petPros";
 
@@ -124,7 +125,8 @@ function AreaContent({ area }: { area: Area }) {
 
       {hoods.length > 0 && <section className="mt-12"><h2 className="mb-2 font-display text-2xl font-bold">{area.name} neighborhoods</h2><LinkGrid items={hoods.map((h) => ({ to: areaPath(h), label: h.name }))} /></section>}
       <section className="mt-12"><h2 className="mb-2 font-display text-2xl font-bold">Pet care nearby</h2><LinkGrid items={nearbyAreas(area).map((n) => ({ to: areaPath(n), label: n.name, note: parentOf(n)?.name }))} /></section>
-      <section className="mt-12"><h2 className="mb-2 font-display text-2xl font-bold">Care guides by breed</h2><LinkGrid items={POPULAR_BREEDS.map((b) => ({ to: breedPath(b), label: b.name }))} /><Link to="/breeds" className="mt-3 inline-block text-sm text-primary underline underline-offset-4">All dog breeds</Link></section>
+      <section className="mt-12"><h2 className="mb-2 font-display text-2xl font-bold">Dog care guides</h2><LinkGrid items={POPULAR_BREEDS.map((b) => ({ to: breedPath(b), label: b.name }))} /><Link to="/breeds" className="mt-3 inline-block text-sm text-primary underline underline-offset-4">All dog breeds</Link></section>
+      <section className="mt-12"><h2 className="mb-2 font-display text-2xl font-bold">Cat care guides</h2><LinkGrid items={POPULAR_CAT_BREEDS.map((b) => ({ to: catBreedPath(b), label: b.name }))} /><Link to="/cat-breeds" className="mt-3 inline-block text-sm text-primary underline underline-offset-4">All cat breeds</Link></section>
     </LocalPageShell>
   );
 }

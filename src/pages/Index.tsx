@@ -710,6 +710,7 @@ const Index = () => {
  <div style={{ display:"flex", flexWrap:"wrap", justifyContent:"center", gap:"0.75rem 1.5rem" }}>
  <Link to="/pet-care">Pet care by city</Link>
  <Link to="/breeds">Dog breeds</Link>
+ <Link to="/cat-breeds">Cat breeds</Link>
  <a href="/about">About</a>
  <a href="/privacy">Privacy</a>
  <a href="/terms">Terms</a>

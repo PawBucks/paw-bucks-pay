@@ -2,7 +2,8 @@ import { readFileSync } from "fs";
 import { describe, expect, it } from "vitest";
 import { AREAS, addressInArea, areaPath, findArea, parseAddress, placeInArea, prosInArea, publicAddress, serviceOf } from "@/lib/areas";
 import { BREEDS, breedGuide, findBreed } from "@/lib/breeds";
-import { areaHtml, areaMeta, breedMeta, localSeoPaths, renderLocalPage } from "@/lib/localSeo";
+import { CAT_BREEDS, CAT_DATASET, catBreedGuide, findCatBreed } from "@/lib/catBreeds";
+import { areaHtml, areaMeta, breedMeta, catBreedHtml, catBreedMeta, localSeoPaths, renderLocalPage } from "@/lib/localSeo";
 
 const pro = (over: object) => ({ id: "1", name: "Bark & Co", category: "grooming", address: "1 Main St, Santa Monica, CA 90401", network: "public" as const, href: "/pros/1", ...over });
 
@@ -49,13 +50,13 @@ describe("page set", () => {
   it("has unique addresses, titles and descriptions that fit search results", () => {
     const paths = localSeoPaths();
     expect(new Set(paths).size).toBe(paths.length);
-    const metas = [...AREAS.map((a) => areaMeta(a)), ...BREEDS.map(breedMeta)];
+    const metas = [...AREAS.map((a) => areaMeta(a)), ...BREEDS.map(breedMeta), ...CAT_BREEDS.map(catBreedMeta)];
     expect(new Set(metas.map((m) => m.title)).size).toBe(metas.length);
     for (const m of metas) expect(m.description.length, m.canonical).toBeLessThanOrEqual(160);
   });
   it("is listed in the sitemap in full", () => {
     const sitemap = readFileSync("public/sitemap.xml", "utf-8");
-    const listed = [...sitemap.matchAll(/<loc>https:\/\/pawbucks\.app(\/(?:pet-care|breeds)[^<]*)<\/loc>/g)].map((m) => m[1]);
+    const listed = [...sitemap.matchAll(/<loc>https:\/\/pawbucks\.app(\/(?:pet-care|breeds|cat-breeds)[^<]*)<\/loc>/g)].map((m) => m[1]);
     expect(listed.sort()).toEqual(localSeoPaths().sort());
   });
   it("gives every neighborhood a real parent city", () => {
@@ -75,5 +76,19 @@ describe("page set", () => {
     const doodle = breedGuide(findBreed("goldendoodle")!);
     expect(doodle.glance).toContainEqual(["Type", "Cross, not an AKC breed"]);
     expect(doodle.rec.priceUsd).toBe(143);
+  });
+  it("prices cats from local cat prices, never the dog table, and always says it is an estimate", () => {
+    expect(CAT_BREEDS.length).toBeGreaterThanOrEqual(40);
+    expect(CAT_BREEDS.length).toBeLessThanOrEqual(50);
+    expect(catBreedGuide(findCatBreed("persian")!).rec).toEqual({ bathUsd: 100, haircutUsd: 145 });
+    expect(catBreedGuide(findCatBreed("siamese")!).rec).toEqual({ bathUsd: 90, haircutUsd: 135 });
+    expect(catBreedGuide(findCatBreed("sphynx")!).rec.haircutUsd).toBeNull();
+    for (const b of CAT_BREEDS) expect(catBreedHtml(b), b.name).toContain("planning estimate, not a quote");
+  });
+  it("cites a source for every cat breed and credits the breed dataset", () => {
+    for (const b of CAT_BREEDS) {
+      expect(b.source?.url, b.name).toMatch(/^https:/);
+      if (b.activity) expect(catBreedHtml(b), b.name).toContain(CAT_DATASET.url);
+    }
   });
 });

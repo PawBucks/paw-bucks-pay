@@ -119,3 +119,6 @@
 - [x] Taken times are hidden from every customer and refused by the server, for new bookings and reschedules; rules checked with rolled-back records, screens checked at phone size with simulated bookings.
 - [x] Business time zones follow the address (all 11 businesses now Pacific); reminders, no-show checks and booking emails use the business's time zone.
 - [ ] Verify a real reminder and booking email end to end — waits for the first real booking.
+
+- [x] Cat breed guides: 50 pages with sourced facts and grooming estimates from local cat prices, linked separately from Dog breeds, in the sitemap and built for search engines.
+- [ ] Search ignores the word "cat", so dog-only businesses can top cat searches, and "sitter" can match "Sit Means Sit" training — waits on the owner's go-ahead.
