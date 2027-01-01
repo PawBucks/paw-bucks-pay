@@ -51,6 +51,22 @@ export interface MerchantService {
  updated_at: string;
 }
 
+export interface BusyTime {
+ start_min: number;
+ end_min: number;
+ weight: number;
+ capacity: number;
+}
+
+// Same rule as the database's booking check: a time is taken once the overlapping bookings fill the service.
+export const isTimeTaken = (startMin: number, endMin: number, busy: BusyTime[]): boolean => {
+ const overlapping = busy.filter(b => startMin < b.end_min && endMin > b.start_min);
+ return overlapping.length > 0 && overlapping.reduce((sum, b) => sum + b.weight, 0) >= overlapping[0].capacity;
+};
+
+// The database refused the booking because someone else has that time.
+export const isTimeTakenError = (error: unknown): boolean => (error as { code?: string } | null)?.code === '23P01';
+
 // Helper to check if flash sale is currently active
 export const isFlashSaleActive = (service: MerchantService): boolean => {
  if (!service.is_flash_sale || !service.flash_sale_pawbucks_price) return false;
@@ -378,13 +394,13 @@ export const schedulingService = {
  return data;
  },
 
- async getBookingsForDate(merchantId: string, date: string): Promise<ServiceBooking[]> {
- const { data, error } = await supabase
- .from('service_bookings')
- .select('*')
- .eq('merchant_id', merchantId)
- .eq('booking_date', date)
- .not('status','eq','cancelled');
+ /** Taken times at the business, buffer included. Says nothing about who booked them. */
+ async getBusyTimes(serviceId: string, date: string, excludeBookingId?: string): Promise<BusyTime[]> {
+ const { data, error } = await supabase.rpc('get_service_busy_times', {
+ _service_id: serviceId,
+ _date: date,
+ _exclude_booking: excludeBookingId,
+ });
 
  if (error) throw error;
  return data || [];
@@ -426,7 +442,7 @@ export const schedulingService = {
  generateTimeSlots(
  availability: MerchantAvailability[],
  overrides: AvailabilityOverride[],
- existingBookings: ServiceBooking[],
+ busyTimes: BusyTime[],
  date: Date,
  serviceDuration: number,
  specialHours: SpecialHours[] = []
@@ -479,12 +495,7 @@ export const schedulingService = {
  const timeStr = `${hours.toString().padStart(2,'0')}:${mins.toString().padStart(2,'0')}:00`;
  
  // Check if slot is already booked
- const isBooked = existingBookings.some(b => {
- const bookingStart = b.start_time;
- const bookingEnd = b.end_time;
- const slotEnd = `${String(Math.floor((currentMinutes + slotDuration) / 60)).padStart(2, '0')}:${String((currentMinutes + slotDuration) % 60).padStart(2, '0')}:00`;
- return timeStr < bookingEnd && slotEnd > bookingStart;
- });
+ const isBooked = isTimeTaken(currentMinutes, currentMinutes + slotDuration, busyTimes);
 
  if (!isBooked) {
  slots.push(timeStr.slice(0, 5)); // Return HH:MM format

@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { checkInternalSecret } from "../_shared/internal-auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
+import { dueReminder, tzLabel, wallClockToInstant } from "../_shared/tz.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 
 const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -56,13 +57,10 @@ serve(async (req: Request) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     const now = new Date();
-    const today = now.toISOString().split("T")[0];
-    const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-
-    const ptHour = (now.getUTCHours() - 8 + 24) % 24;
-    const ptMinute = now.getUTCMinutes();
-
-    const oneHourLaterHour = (ptHour + 1) % 24;
+    // Wide date range for every time zone; each booking is then checked at its business's local time.
+    const dayFrom = (days: number) => new Date(now.getTime() + days * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+    const startOf = (b: any) => wallClockToInstant(b.booking_date, b.start_time, b.merchants?.timezone);
+    const isDue = (b: any, kind: "24h" | "1h") => dueReminder(startOf(b), now, b.merchants?.timezone) === kind;
 
     let sent24h = 0;
     let sent1h = 0;
@@ -73,21 +71,22 @@ serve(async (req: Request) => {
       .select(`
         id, booking_date, start_time, end_time, customer_email, customer_name, notes, total_price, user_id,
         merchant_services(name),
-        merchants(business_name)
+        merchants(business_name, timezone)
       `)
-      .eq("booking_date", tomorrow)
+      .gte("booking_date", dayFrom(-1))
+      .lte("booking_date", dayFrom(2))
       .in("status", ["confirmed", "pending"])
       .eq("reminder_24h_sent", false)
       .not("customer_email", "is", null);
 
     if (err24) console.error("Error fetching 24h bookings:", err24);
 
-    for (const booking of bookings24h || []) {
+    for (const booking of (bookings24h || []).filter((b) => isDue(b, "24h"))) {
       if (!booking.customer_email) continue;
 
       const serviceName = (booking as any).merchant_services?.name || "Service";
       const merchantName = (booking as any).merchants?.business_name || "Your Provider";
-      const timeFormatted = formatTime12(booking.start_time);
+      const timeFormatted = `${formatTime12(booking.start_time)} ${tzLabel(startOf(booking), (booking as any).merchants?.timezone)}`;
       const dateFormatted = formatDateReadable(booking.booking_date);
 
       // Send in-app notification
@@ -95,7 +94,7 @@ serve(async (req: Request) => {
         await supabase.from("notifications").insert({
           user_id: booking.user_id,
           title: `⏰ Appointment Tomorrow: ${serviceName}`,
-          message: `Your ${serviceName} appointment at ${merchantName} is tomorrow at ${timeFormatted} PT.`,
+          message: `Your ${serviceName} appointment at ${merchantName} is tomorrow at ${timeFormatted}.`,
           category: "transactional",
           link_url: "/my-bookings",
         });
@@ -116,7 +115,7 @@ serve(async (req: Request) => {
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Service</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${esc(serviceName)}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Business</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${esc(merchantName)}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Date</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${dateFormatted}</td></tr>
-            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted} PT</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted}</td></tr>
           </table>
         </div>
         <p style="color:#6b7280;font-size:14px;">Need to cancel or reschedule? Visit <strong>My Bookings</strong> in your PawBucks dashboard.</p>`;
@@ -141,38 +140,34 @@ serve(async (req: Request) => {
     }
 
     // === 1-HOUR REMINDERS ===
-    const windowStart = `${String(oneHourLaterHour).padStart(2, "0")}:${String(Math.max(0, ptMinute - 15)).padStart(2, "0")}:00`;
-    const windowEnd = `${String(oneHourLaterHour).padStart(2, "0")}:${String(Math.min(59, ptMinute + 15)).padStart(2, "0")}:00`;
-
     const { data: bookings1h, error: err1h } = await supabase
       .from("service_bookings")
       .select(`
         id, booking_date, start_time, end_time, customer_email, customer_name, user_id,
         merchant_services(name),
-        merchants(business_name)
+        merchants(business_name, timezone)
       `)
-      .eq("booking_date", today)
+      .gte("booking_date", dayFrom(-1))
+      .lte("booking_date", dayFrom(2))
       .in("status", ["confirmed", "pending"])
       .eq("reminder_1h_sent", false)
-      .gte("start_time", windowStart)
-      .lte("start_time", windowEnd)
       .not("customer_email", "is", null);
 
     if (err1h) console.error("Error fetching 1h bookings:", err1h);
 
-    for (const booking of bookings1h || []) {
+    for (const booking of (bookings1h || []).filter((b) => isDue(b, "1h"))) {
       if (!booking.customer_email) continue;
 
       const serviceName = (booking as any).merchant_services?.name || "Service";
       const merchantName = (booking as any).merchants?.business_name || "Your Provider";
-      const timeFormatted = formatTime12(booking.start_time);
+      const timeFormatted = `${formatTime12(booking.start_time)} ${tzLabel(startOf(booking), (booking as any).merchants?.timezone)}`;
 
       // Send in-app notification
       if (booking.user_id) {
         await supabase.from("notifications").insert({
           user_id: booking.user_id,
           title: `🔔 Starting Soon: ${serviceName}`,
-          message: `Your ${serviceName} appointment at ${merchantName} starts in about 1 hour at ${timeFormatted} PT.`,
+          message: `Your ${serviceName} appointment at ${merchantName} starts in about 1 hour at ${timeFormatted}.`,
           category: "transactional",
           link_url: "/my-bookings",
         });
@@ -192,7 +187,7 @@ serve(async (req: Request) => {
           <table width="100%" cellpadding="0" cellspacing="0">
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Service</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${esc(serviceName)}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Business</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${esc(merchantName)}</td></tr>
-            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted} PT</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted}</td></tr>
           </table>
         </div>
         <p style="color:#6b7280;font-size:14px;">We look forward to seeing you! 🐾</p>`;

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
+import { tzLabel, wallClockToInstant } from "../_shared/tz.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
@@ -65,20 +66,9 @@ const formatDateReadable = (dateStr: string): string => {
   return d.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
 };
 
-const generateICS = (date: string, startTime: string, endTime: string, summary: string, location: string, email: string): string => {
-  const [sh, sm] = startTime.split(":").map(Number);
-  const [eh, em] = endTime.split(":").map(Number);
-  // Convert PT to UTC (+8h rough)
-  const makeUTC = (d: string, h: number, m: number) => {
-    const dt = new Date(`${d}T00:00:00`);
-    dt.setUTCHours(h + 8, m, 0, 0);
-    const Y = dt.getUTCFullYear();
-    const M = String(dt.getUTCMonth() + 1).padStart(2, "0");
-    const D = String(dt.getUTCDate()).padStart(2, "0");
-    const HH = String(dt.getUTCHours()).padStart(2, "0");
-    const MM = String(dt.getUTCMinutes()).padStart(2, "0");
-    return `${Y}${M}${D}T${HH}${MM}00Z`;
-  };
+const generateICS = (date: string, startTime: string, endTime: string, summary: string, location: string, email: string, tz: string | null): string => {
+  const makeUTC = (time: string) =>
+    wallClockToInstant(date, time, tz).toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
   const uid = `pawbucks-booking-${Date.now()}-${Math.random().toString(36).slice(2)}@pawbucks.app`;
   const now = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
 
@@ -90,8 +80,8 @@ METHOD:REQUEST
 BEGIN:VEVENT
 UID:${uid}
 DTSTAMP:${now}
-DTSTART:${makeUTC(date, sh, sm)}
-DTEND:${makeUTC(date, eh, em)}
+DTSTART:${makeUTC(startTime)}
+DTEND:${makeUTC(endTime)}
 SUMMARY:${summary}
 LOCATION:${location}
 ATTENDEE:mailto:${email}
@@ -189,6 +179,7 @@ serve(async (req: Request) => {
     let totalPrice = body.totalPrice;
     let notes = body.notes;
 
+    let merchantTz: string | null = null;
     let merchantEmail: string | null = null;
     let merchantOwnerUserId: string | null = null;
     let customerUserId: string | null = null;
@@ -202,7 +193,7 @@ serve(async (req: Request) => {
         .select(`
           *,
           merchant_services(name, merchant_id),
-          merchants(id, business_name, email, user_id)
+          merchants(id, business_name, email, user_id, timezone)
         `)
         .eq("id", body.bookingId)
         .single();
@@ -226,6 +217,7 @@ serve(async (req: Request) => {
       endTime = booking.end_time;
       totalPrice = booking.total_price;
       notes = booking.notes;
+      merchantTz = (booking as any).merchants?.timezone || null;
       merchantEmail = (booking as any).merchants?.email || null;
       merchantOwnerUserId = (booking as any).merchants?.user_id || null;
       merchantId = (booking as any).merchants?.id || null;
@@ -277,6 +269,7 @@ serve(async (req: Request) => {
 
     const dateFormatted = formatDateReadable(bookingDate!);
     const timeFormatted = formatTime12(startTime!);
+    const zone = tzLabel(wallClockToInstant(bookingDate!, startTime!, merchantTz), merchantTz);
     const endTimeFormatted = endTime ? formatTime12(endTime) : "";
     // service_bookings.total_price and merchant_services.price are stored in
     // USD, not cents. Dividing here turned an $80 booking into $0.80.
@@ -306,7 +299,7 @@ serve(async (req: Request) => {
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Service</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${serviceName}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Business</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${merchantName}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Date</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${dateFormatted}</td></tr>
-            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted}${endTimeFormatted ? ` – ${endTimeFormatted}` : ""} PT</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted}${endTimeFormatted ? ` – ${endTimeFormatted}` : ""} ${zone}</td></tr>
             ${priceFormatted ? `<tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Price</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${priceFormatted}</td></tr>` : ""}
             ${notes ? `<tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Notes</td><td style="padding:6px 0;color:#111827;text-align:right;">${notes}</td></tr>` : ""}
           </table>
@@ -329,7 +322,7 @@ serve(async (req: Request) => {
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Service</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${serviceName}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Business</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${merchantName}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Date</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${dateFormatted}</td></tr>
-            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted}${endTimeFormatted ? ` – ${endTimeFormatted}` : ""} PT</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted}${endTimeFormatted ? ` – ${endTimeFormatted}` : ""} ${zone}</td></tr>
             ${priceFormatted ? `<tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Price</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${priceFormatted}</td></tr>` : ""}
             ${notes ? `<tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Notes</td><td style="padding:6px 0;color:#111827;text-align:right;">${notes}</td></tr>` : ""}
           </table>
@@ -338,7 +331,7 @@ serve(async (req: Request) => {
         <p style="color:#6b7280;font-size:14px;">Need to change your plans? You can manage your bookings from <strong>My Bookings</strong> in your PawBucks dashboard.</p>`;
 
       if (endTime) {
-        const ics = generateICS(bookingDate!, startTime!, endTime, `${serviceName} at ${merchantName}`, merchantName!, customerEmail);
+        const ics = generateICS(bookingDate!, startTime!, endTime, `${serviceName} at ${merchantName}`, merchantName!, customerEmail, merchantTz);
         attachments.push({ filename: "appointment.ics", content: utf8ToBase64(ics) });
       }
 
@@ -358,7 +351,7 @@ serve(async (req: Request) => {
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Service</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${serviceName}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Business</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${merchantName}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Date</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${dateFormatted}</td></tr>
-            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted} PT</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted} ${zone}</td></tr>
           </table>
         </div>
         <p style="color:#6b7280;font-size:14px;">Need to cancel or reschedule? Visit <strong>My Bookings</strong> in your dashboard.</p>`;
@@ -378,7 +371,7 @@ serve(async (req: Request) => {
           <table width="100%" cellpadding="0" cellspacing="0">
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Service</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${serviceName}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Business</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${merchantName}</td></tr>
-            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted} PT</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted} ${zone}</td></tr>
           </table>
         </div>
         <p style="color:#6b7280;font-size:14px;">We look forward to seeing you! 🐾</p>`;
@@ -398,7 +391,7 @@ serve(async (req: Request) => {
           <table width="100%" cellpadding="0" cellspacing="0">
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Service</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;text-decoration:line-through;">${serviceName}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Date</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;text-decoration:line-through;">${dateFormatted}</td></tr>
-            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;text-decoration:line-through;">${timeFormatted} PT</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;text-decoration:line-through;">${timeFormatted} ${zone}</td></tr>
             ${cancellationReasonSafe ? `<tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Reason</td><td style="padding:6px 0;color:#111827;text-align:right;">${cancellationReasonSafe}</td></tr>` : ""}
           </table>
         </div>
@@ -418,20 +411,20 @@ serve(async (req: Request) => {
         ${body.previousDate ? `
         <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:14px;margin:16px 0;">
           <p style="margin:0;color:#991b1b;font-size:13px;font-weight:600;">Previous Time (Cancelled)</p>
-          <p style="margin:4px 0 0;color:#6b7280;text-decoration:line-through;">${formatDateReadable(body.previousDate)} at ${body.previousTime ? formatTime12(body.previousTime) : ""} PT</p>
+          <p style="margin:4px 0 0;color:#6b7280;text-decoration:line-through;">${formatDateReadable(body.previousDate)} at ${body.previousTime ? formatTime12(body.previousTime) : ""} ${zone}</p>
         </div>` : ""}
         <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:20px;margin:16px 0;">
           <p style="margin:0 0 12px;color:#065f46;font-size:14px;font-weight:600;">✅ New Appointment</p>
           <table width="100%" cellpadding="0" cellspacing="0">
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Service</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${serviceName}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Date</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${dateFormatted}</td></tr>
-            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted} PT</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted} ${zone}</td></tr>
           </table>
         </div>
         <p style="color:#6b7280;font-size:14px;">📎 An updated calendar invite is attached.</p>`;
 
       if (endTime) {
-        const ics = generateICS(bookingDate!, startTime!, endTime, `${serviceName} at ${merchantName}`, merchantName!, customerEmail);
+        const ics = generateICS(bookingDate!, startTime!, endTime, `${serviceName} at ${merchantName}`, merchantName!, customerEmail, merchantTz);
         attachments.push({ filename: "appointment.ics", content: utf8ToBase64(ics) });
       }
     }
@@ -590,7 +583,7 @@ serve(async (req: Request) => {
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Customer</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${customerLabel}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Service</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${serviceName}</td></tr>
             <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Date</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${dateFormatted}</td></tr>
-            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted}${endTimeFormatted ? ` – ${endTimeFormatted}` : ""} PT</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${timeFormatted}${endTimeFormatted ? ` – ${endTimeFormatted}` : ""} ${zone}</td></tr>
             ${priceFormatted ? `<tr><td style="padding:6px 0;color:#6b7280;font-size:14px;">Price</td><td style="padding:6px 0;font-weight:600;color:#111827;text-align:right;">${priceFormatted}</td></tr>` : ""}
           </table>
         </div>

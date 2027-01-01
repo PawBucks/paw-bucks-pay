@@ -7,10 +7,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { format, addDays, addHours, startOfDay } from "date-fns";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { schedulingService } from "@/services/api/scheduling.service";
+import { isTimeTakenError, schedulingService } from "@/services/api/scheduling.service";
 import { toast } from "sonner";
 import { Loader2, Calendar as CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { merchantWallClockToInstant } from "@/lib/timezone";
 import { useSpecialHours } from '@/hooks/useSpecialHours';
 
 type Booking = {
@@ -87,21 +88,30 @@ export function RescheduleBookingDialog({ open, onOpenChange, booking, initiator
     enabled: open && !!merchantId,
   });
 
-  const { data: dayBookings = [], isLoading: loadingSlots } = useQuery({
-    queryKey: ["reschedule-day-bookings", merchantId, date && format(date, "yyyy-MM-dd")],
+  const { data: merchantTz } = useQuery({
+    queryKey: ["merchant-timezone", merchantId],
     queryFn: async () => {
-      if (!merchantId || !date) return [];
-      const all = await schedulingService.getBookingsForDate(merchantId, format(date, "yyyy-MM-dd"));
-      // exclude the booking being rescheduled so its current slot is selectable
-      return all.filter((b) => b.id !== booking?.id);
+      const { data, error } = await supabase.from("merchants_public").select("timezone").eq("id", merchantId!).maybeSingle();
+      if (error) throw error;
+      return data?.timezone ?? "";
     },
-    enabled: open && !!merchantId && !!date,
+    enabled: open && !!merchantId,
+  });
+
+  const { data: busyTimes, isLoading: loadingSlots, isError: slotsError, refetch } = useQuery({
+    queryKey: ["reschedule-day-bookings", booking?.id, date && format(date, "yyyy-MM-dd")],
+    // The booking being moved is left out so its current time stays selectable.
+    queryFn: () => schedulingService.getBusyTimes(serviceId!, format(date!, "yyyy-MM-dd"), booking!.id),
+    enabled: open && !!serviceId && !!date,
+    staleTime: 0,
   });
 
   const slots = useMemo(() => {
-    if (!date || specialLoading || specialError) return [] as string[];
-    return schedulingService.generateTimeSlots(availability, overrides, dayBookings as any, date, duration, specialHours);
-  }, [availability, overrides, dayBookings, date, duration, specialHours, specialLoading, specialError]);
+    if (!date || !busyTimes || merchantTz === undefined || specialLoading || specialError) return [] as string[];
+    const earliest = Date.now() + minNoticeHours * 3600000;
+    return schedulingService.generateTimeSlots(availability, overrides, busyTimes, date, duration, specialHours)
+      .filter((s) => merchantWallClockToInstant(format(date, "yyyy-MM-dd"), s, merchantTz).getTime() >= earliest);
+  }, [availability, overrides, busyTimes, date, duration, merchantTz, minNoticeHours, specialHours, specialLoading, specialError]);
 
   useEffect(() => { if (slot && !slots.includes(slot)) setSlot(null); }, [slots, slot]);
 
@@ -144,7 +154,13 @@ export function RescheduleBookingDialog({ open, onOpenChange, booking, initiator
       onRescheduled?.();
       onOpenChange(false);
     },
-    onError: (e: any) => toast.error(e?.message || "Failed to reschedule"),
+    onError: (e: any) => {
+      if (isTimeTakenError(e)) {
+        setSlot(null);
+        refetch();
+      }
+      toast.error(e?.message || "Failed to reschedule");
+    },
   });
 
   const minDate = addHours(new Date(), minNoticeHours);
@@ -190,6 +206,10 @@ export function RescheduleBookingDialog({ open, onOpenChange, booking, initiator
                     <Skeleton key={i} className="h-9 rounded-md" />
                   ))}
                 </div>
+              ) : slotsError && !busyTimes ? (
+                <p role="alert" className="text-sm text-muted-foreground py-4 text-center">
+                  We couldn't load open times. <Button variant="link" className="h-auto p-0" onClick={() => refetch()}>Try again</Button>
+                </p>
               ) : slots.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4 text-center">
                   No available times on this date.

@@ -18952,6 +18952,16 @@ export type Database = {
         Returns: undefined
       }
       approve_pet_pro_claim: { Args: { _claim_id: string }; Returns: Json }
+      booking_time_taken: {
+        Args: {
+          _date: string
+          _end_min: number
+          _exclude?: string
+          _service_id: string
+          _start_min: number
+        }
+        Returns: boolean
+      }
       bulk_invite_to_promotion: {
         Args: {
           p_message?: string
@@ -19510,6 +19520,15 @@ export type Database = {
           id: string
         }[]
       }
+      get_service_busy_times: {
+        Args: { _date: string; _exclude_booking?: string; _service_id: string }
+        Returns: {
+          capacity: number
+          end_min: number
+          start_min: number
+          weight: number
+        }[]
+      }
       get_share_invitation_owner: { Args: { p_token: string }; Returns: string }
       get_shared_account_owner_name: {
         Args: Record<PropertyKey, never>
@@ -19902,6 +19921,7 @@ export type Database = {
           success: boolean
         }[]
       }
+      timezone_from_address: { Args: { _address: string }; Returns: string }
       use_pet_fund_credit: {
         Args: { p_amount: number; p_transaction_id?: string; p_user_id: string }
         Returns: boolean

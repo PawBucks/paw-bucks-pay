@@ -9,6 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   schedulingService,
   isFlashSaleActive,
+  isTimeTaken,
+  isTimeTakenError,
   calculateRegularPawbucksPrice,
   calculateFlashSaleSavings,
 } from "@/services/api/scheduling.service";
@@ -227,21 +229,11 @@ export const BookingWidget = ({ merchantId, merchantName, cashbackRate = 10, pre
   const viewerTz = getViewerTimeZone();
   const showViewerLocal = viewerTz !== merchantTz;
 
-  const { data: existingBookings = [] } = useQuery({
-    queryKey: ["date-bookings", merchantId, selectedDate?.toISOString()],
-    queryFn: async () => {
-      if (!selectedDate) return [];
-      const dateStr = format(selectedDate, "yyyy-MM-dd");
-      const { data, error } = await supabase
-        .from("service_bookings")
-        .select("start_time, end_time, service_id")
-        .eq("merchant_id", merchantId)
-        .eq("booking_date", dateStr)
-        .neq("status", "cancelled");
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!selectedDate,
+  const { data: busyTimes, isError: busyTimesError, refetch: refetchBusyTimes } = useQuery({
+    queryKey: ["date-bookings", merchantId, selectedService, selectedDate && format(selectedDate, "yyyy-MM-dd")],
+    queryFn: () => schedulingService.getBusyTimes(selectedService!, format(selectedDate!, "yyyy-MM-dd")),
+    enabled: !!selectedDate && !!selectedService,
+    staleTime: 0,
   });
 
   const selectedServiceData = services.find((s) => s.id === selectedService);
@@ -308,7 +300,7 @@ export const BookingWidget = ({ merchantId, merchantName, cashbackRate = 10, pre
   }, [user?.id, spendableBalance, effectivePrice, autoRedeemPrefs]);
 
   const availableSlots = useMemo(() => {
-    if (!selectedDate || !selectedServiceData || specialHoursLoading || specialHoursError) return [];
+    if (!selectedDate || !selectedServiceData || !busyTimes || specialHoursLoading || specialHoursError) return [];
     const dayOfWeek = selectedDate.getDay();
     const dateStr = format(selectedDate, "yyyy-MM-dd");
     const override = overrides.find((o) => o.override_date === dateStr);
@@ -332,21 +324,7 @@ export const BookingWidget = ({ merchantId, merchantName, cashbackRate = 10, pre
         const slotStart = `${Math.floor(cur / 60).toString().padStart(2, "0")}:${(cur % 60)
           .toString()
           .padStart(2, "0")}`;
-        const slotEndMin = cur + serviceDuration;
-        const slotEnd = `${Math.floor(slotEndMin / 60).toString().padStart(2, "0")}:${(slotEndMin % 60)
-          .toString()
-          .padStart(2, "0")}`;
-        const bufferMins = selectedServiceData.buffer_minutes || 0;
-        const hasConflict = existingBookings.some((b) => {
-          const [bEH, bEM] = b.end_time.split(":").map(Number);
-          const bufEnd = `${Math.floor((bEH * 60 + bEM + bufferMins) / 60).toString().padStart(2, "0")}:${(
-            (bEH * 60 + bEM + bufferMins) %
-            60
-          )
-            .toString()
-            .padStart(2, "0")}`;
-          return slotStart < bufEnd && slotEnd > b.start_time;
-        });
+        const hasConflict = isTimeTaken(cur, cur + serviceDuration, busyTimes);
         const minNotice = selectedServiceData.min_notice_hours || 2;
         const slotDT = merchantWallClockToInstant(format(selectedDate, "yyyy-MM-dd"), slotStart, merchantTz);
         const tooSoon = slotDT.getTime() - Date.now() < minNotice * 3600000;
@@ -355,7 +333,7 @@ export const BookingWidget = ({ merchantId, merchantName, cashbackRate = 10, pre
       }
     });
     return [...new Set(slots)];
-  }, [selectedDate, selectedServiceData, effectiveDuration, availability, overrides, existingBookings, merchantTz, specialHours, specialHoursLoading, specialHoursError]);
+  }, [selectedDate, selectedServiceData, effectiveDuration, availability, overrides, busyTimes, merchantTz, specialHours, specialHoursLoading, specialHoursError]);
 
   useEffect(() => {
     if (selectedSlot && !availableSlots.includes(selectedSlot)) setSelectedSlot(null);
@@ -481,6 +459,13 @@ export const BookingWidget = ({ merchantId, merchantName, cashbackRate = 10, pre
       setDone(true);
     },
     onError: (error) => {
+      if (isTimeTakenError(error)) {
+        setSelectedSlot(null);
+        setStep(3);
+        refetchBusyTimes();
+        toast.error("Someone just took that time", { description: "Nothing was booked. Please choose another time." });
+        return;
+      }
       toast.error("Failed to create booking", {
         description: error instanceof Error ? error.message : "Please try again",
       });
@@ -769,7 +754,18 @@ export const BookingWidget = ({ merchantId, merchantName, cashbackRate = 10, pre
               Change Date
             </Button>
           </div>
-          {availableSlots.length === 0 ? (
+          {busyTimesError && !busyTimes ? (
+            <div role="alert" className="text-center py-10 text-muted-foreground">
+              <p className="text-sm">We couldn't load open times.</p>
+              <Button variant="link" onClick={() => refetchBusyTimes()}>
+                Try again
+              </Button>
+            </div>
+          ) : !busyTimes ? (
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2" aria-label="Loading open times">
+              {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-11 rounded-md" />)}
+            </div>
+          ) : availableSlots.length === 0 ? (
             <div className="text-center py-10 text-muted-foreground">
               <Clock className="w-10 h-10 mx-auto mb-2 opacity-40" />
               <p className="text-sm">No available slots for this date.</p>

@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { checkInternalSecret } from "../_shared/internal-auth.ts";
+import { wallClockToInstant } from "../_shared/tz.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -35,19 +36,16 @@ serve(async (req) => {
   try {
     const nowUtc = new Date();
     const cutoff = new Date(nowUtc.getTime() - GRACE_MINUTES * 60 * 1000);
-    // Use a wide date filter (today and yesterday EST) — final filter happens via timestamp combine.
-    const todayISO = nowUtc.toISOString().slice(0, 10);
-    const yesterday = new Date(nowUtc.getTime() - 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10);
+    // Wide date range for every time zone; the real end time is checked per booking below.
+    const dayBack = (days: number) => new Date(nowUtc.getTime() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
     const { data: candidates, error: queryError } = await admin
       .from("service_bookings")
       .select(
-        "id, merchant_id, user_id, booking_date, end_time, stripe_payment_method_id, deposit_status, deposit_amount, customer_name, merchant_services(name, no_show_fee_amount)"
+        "id, merchant_id, user_id, booking_date, end_time, stripe_payment_method_id, deposit_status, deposit_amount, customer_name, merchants(timezone), merchant_services(name, no_show_fee_amount)"
       )
       .eq("status", "confirmed")
-      .in("booking_date", [yesterday, todayISO])
+      .in("booking_date", [dayBack(2), dayBack(1), dayBack(0)])
       .not("stripe_payment_method_id", "is", null);
 
     if (queryError) throw queryError;
@@ -55,10 +53,9 @@ serve(async (req) => {
     for (const booking of candidates ?? []) {
       summary.scanned++;
       try {
-        // Combine booking_date + end_time as UTC-naive — treat as wall-clock.
-        // We can't perfectly resolve merchant TZ here, so use a conservative
-        // grace window plus the assumption stored times reflect appointment local time.
-        const endDt = new Date(`${booking.booking_date}T${booking.end_time}Z`);
+        // Stored times are the business's local time. Reading them as UTC would
+        // charge a West Coast customer hours before the appointment.
+        const endDt = wallClockToInstant(booking.booking_date, booking.end_time, (booking as any).merchants?.timezone);
         if (isNaN(endDt.getTime()) || endDt > cutoff) {
           summary.skipped++;
           continue;
