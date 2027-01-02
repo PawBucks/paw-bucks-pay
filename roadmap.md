@@ -134,3 +134,5 @@
 - [ ] Verify a new attached-photo Business Update from a real business account — available sign-in is a pet owner; upload and publication were checked with mocks and rolled-back server records.
 
 - [x] Remove profile Latest updates and combine business photos/videos and review photos in Photos/Videos; real existing video playback and photo navigation verified on desktop/phone, guest permissions unchanged, 345 tests passed.
+
+- [x] Guest desktop layout on public pet-parent pages with public sidebar links and Sign in; 13 public pages checked signed out on desktop, phone, landing and signed-in owner views unchanged, 369 tests passed.

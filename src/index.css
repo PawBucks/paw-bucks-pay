@@ -601,6 +601,7 @@
     .owner-side-link-active:hover { background: hsl(var(--primary) / 0.14); color: hsl(var(--primary)); }
     .owner-share { display: flex; gap: 9px; align-items: center; justify-content: center; min-height: 44px; margin-top: 24px; border-radius: 12px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 12px; font-weight: 600; }
     .owner-share:hover { background: hsl(var(--accent)); }
+    .owner-sign-in { margin-top: 8px; }
     .owner-sidebar-note { display: flex; align-items: center; gap: 12px; padding: 14px 10px; border-radius: 12px; background: hsl(var(--primary) / 0.04); color: hsl(var(--muted-foreground)); font-size: 11px; line-height: 1.7; }
     .owner-workspace-collapsed .owner-side-link { justify-content: center; padding: 11px 0; }
     .owner-workspace-collapsed .owner-brand { justify-content: center; padding: 0; }

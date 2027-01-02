@@ -692,7 +692,7 @@ const LostPets = () => {
         </main>
 
         {/* Sticky bottom action bar */}
-        <div className="fixed left-0 right-0 z-40 bg-background/95 backdrop-blur border-t px-4 py-3 bottom-16 md:bottom-0 pb-3 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="owner-business-actions fixed left-0 right-0 z-40 bg-background/95 backdrop-blur border-t px-4 py-3 bottom-16 md:bottom-0 pb-3 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="container mx-auto max-w-4xl flex gap-2.5">
             <Button
               variant="outline"

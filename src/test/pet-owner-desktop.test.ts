@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isOwnerDesktopPath, isPetOwnerDesktopAccount } from "@/lib/petOwnerDesktop";
+import { isGuestDesktopPath, isOwnerDesktopPath, isPetOwnerDesktopAccount } from "@/lib/petOwnerDesktop";
 import type { UserAccessInfo } from "@/lib/userAccessCache";
 
 const owner: UserAccessInfo = { user_type: "pet_owner", system_roles: ["user"], is_merchant: false, is_vet: false, has_pets: true, has_shared_pets: false };
@@ -27,5 +27,11 @@ describe("pet owner desktop scope", () => {
   });
   it.each(["/", "/auth", "/merchant-dashboard", "/merchant/scheduling", "/merchant/workspace", "/merchant/business-profile", "/merchant/123", "/merchant/market", "/merchant-onboarding", "/merchant-analytics", "/vet-dashboard", "/brand-dashboard", "/admin/dashboard", "/admin-invoice/id/pay", "/pet-id/public/token", "/petfest/passport/print", "/community-other"])("preserves the existing presentation at %s", path => {
     expect(isOwnerDesktopPath(path)).toBe(false);
+  });
+  it.each(["/discover", "/merchant/00000000-0000-4000-8000-000000000123", "/pros/listing", "/directory", "/storefront/account", "/store/account", "/guides/wellness-plans-comparison", "/breeds/poodle", "/cat-breeds", "/pet-care/los-angeles", "/lost-pets/post", "/pet-store/item"])("shows signed-out visitors the desktop frame at %s", path => {
+    expect(isGuestDesktopPath(path)).toBe(true);
+  });
+  it.each(["/", "/auth", "/merchants", "/merchant/workspace", "/merchant-dashboard", "/vet-dashboard", "/admin", "/home", "/wallet", "/invoice/id/pay", "/pay/123", "/pet-id/public/token"])("keeps the existing signed-out presentation at %s", path => {
+    expect(isGuestDesktopPath(path)).toBe(false);
   });
 });
