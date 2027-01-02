@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, CalendarDays, Cat, Compass, Dog, Heart, Home, LogIn, LogOut, MapPin, PanelLeftClose, PanelLeftOpen, PawPrint, Plus, Search, Settings, ShoppingBag, Store, Trees, Users, Wallet } from "lucide-react";
+import { BookOpen, CalendarDays, Cat, Compass, Dog, Heart, Home, LogIn, LogOut, MapPin, PanelLeftClose, PanelLeftOpen, PawPrint, Plus, Search, Settings, ShoppingBag, Store, Trees, TriangleAlert, Users, Wallet } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { getUserAccessInfo } from "@/lib/userAccessCache";
 import { isGuestDesktopPath, isOwnerDesktopPath, isPetOwnerDesktopAccount } from "@/lib/petOwnerDesktop";
@@ -23,14 +23,14 @@ const items = [
 ];
 const extras = [
   { title: "My bookings", to: "/my-bookings", icon: CalendarDays },
-  { title: "Lost pets", to: "/lost-pets", icon: PawPrint },
+  { title: "Lost pets", to: "/lost-pets", icon: TriangleAlert },
 ];
 const guestItems = [
   { title: "Home", to: "/", icon: Home },
   { title: "Discover", to: "/discover", icon: Compass },
   { title: "Pet care by city", to: "/pet-care", icon: MapPin },
   { title: "Market", to: "/pet-store", icon: ShoppingBag },
-  { title: "Lost pets", to: "/lost-pets", icon: PawPrint },
+  { title: "Lost pets", to: "/lost-pets", icon: TriangleAlert },
 ];
 const guestExtras = [
   { title: "Dog breeds", to: "/breeds", icon: Dog },
